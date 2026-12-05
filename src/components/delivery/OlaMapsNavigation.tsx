@@ -1,27 +1,29 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Navigation,
   KeyRound,
   CheckCircle2,
   Phone,
   Radio,
-  Compass,
   Volume2,
   VolumeX,
-  Clock,
   MapPin,
-  Truck,
-  RotateCcw,
   Sparkles,
-  Maximize2,
-  Layers,
-  Award,
-  Zap,
+  CornerUpRight,
+  CornerUpLeft,
+  ArrowUp,
+  RotateCcw,
+  Route as RouteIcon,
+  ChevronDown,
+  ChevronUp,
+  Flag,
 } from 'lucide-react';
 import { DeliveryBooking } from '@/types';
 import confetti from 'canvas-confetti';
+import RealMapCanvas from '@/components/delivery/RealMapCanvas';
+import type { RouteDirectionStep } from '@/app/api/maps/directions/route';
 
 export const OLA_MAPS_API_KEY = 's9EYpr0g5hauoasqUw4VBsnJTODzoyZ';
 
@@ -33,11 +35,29 @@ interface OlaMapsNavigationProps {
   onArrivedAtDrop?: () => void;
 }
 
-interface NavigationStep {
-  distanceMeters: number;
-  instruction: string;
-  maneuver: 'straight' | 'turn-right' | 'turn-left' | 'u-turn' | 'destination';
-  progressThreshold: number; // 0 to 1 along trip
+function renderManeuverIcon(maneuver: RouteDirectionStep['maneuver'], className = 'w-5 h-5') {
+  switch (maneuver) {
+    case 'turn-right':
+    case 'slight-right':
+      return <CornerUpRight className={className} />;
+    case 'turn-left':
+    case 'slight-left':
+      return <CornerUpLeft className={className} />;
+    case 'uturn':
+    case 'roundabout':
+      return <RotateCcw className={className} />;
+    case 'destination':
+      return <Flag className={className} />;
+    case 'depart':
+      return <MapPin className={className} />;
+    default:
+      return <ArrowUp className={className} />;
+  }
+}
+
+function formatDistance(meters: number): string {
+  if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+  return `${Math.round(meters)} m`;
 }
 
 export default function OlaMapsNavigation({
@@ -47,24 +67,63 @@ export default function OlaMapsNavigation({
   onDropOtpSubmit,
   onArrivedAtDrop,
 }: OlaMapsNavigationProps) {
-  // Navigation State
   const [pickupOtp, setPickupOtp] = useState('');
   const [dropOtp, setDropOtp] = useState('');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [speed, setSpeed] = useState(36);
+  const [showDirectionsList, setShowDirectionsList] = useState(true);
+  const [focusPoint, setFocusPoint] = useState<[number, number] | null>(null);
+
   const [progress, setProgress] = useState(
     booking.status === 'DELIVERED'
       ? 1.0
       : booking.status === 'OUT_FOR_DELIVERY'
-      ? 0.95
+      ? 0.96
       : booking.status === 'IN_TRANSIT' || booking.status === 'ITEM_PICKED_UP'
-      ? 0.45
-      : 0.05
+      ? 0.35
+      : 0.02
   );
 
-  const [activeManeuverIdx, setActiveManeuverIdx] = useState(1);
-  const [olaApiStatus, setOlaApiStatus] = useState<'CONNECTING' | 'LIVE' | 'STANDBY'>('LIVE');
   const [lastSpokenStep, setLastSpokenStep] = useState<number>(-1);
+
+  const defaultOrigin: [number, number] = [booking.pickup.lng || 81.0065, booking.pickup.lat || 26.8505];
+  const defaultDest: [number, number] = [booking.drop.lng || 80.9452, booking.drop.lat || 26.8854];
+
+  const [originCoord, setOriginCoord] = useState<[number, number]>(defaultOrigin);
+  const [destCoord, setDestCoord] = useState<[number, number]>(defaultDest);
+  const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([defaultOrigin, defaultDest]);
+  const [routeDistanceMeters, setRouteDistanceMeters] = useState<number>((booking.distanceKm || 8.4) * 1000);
+  const [routeDurationSeconds, setRouteDurationSeconds] = useState<number>((booking.durationMins || 22) * 60);
+  const [routeProvider, setRouteProvider] = useState<'OLA_MAPS' | 'OSRM_LIVE' | 'FALLBACK'>('OSRM_LIVE');
+  const [olaHttpStatus, setOlaHttpStatus] = useState<number>(0);
+  const [routeLoading, setRouteLoading] = useState<boolean>(true);
+
+  const [navigationSteps, setNavigationSteps] = useState<RouteDirectionStep[]>([
+    {
+      instruction: `Depart from ${booking.pickup.address.split(',')[0]}`,
+      roadName: 'Pickup Point',
+      distanceMeters: 450,
+      durationSeconds: 60,
+      maneuver: 'depart',
+      location: defaultOrigin,
+    },
+    {
+      instruction: 'Follow main arterial corridor toward drop destination',
+      roadName: 'Connecting Highway',
+      distanceMeters: 6500,
+      durationSeconds: 900,
+      maneuver: 'straight',
+      location: defaultOrigin,
+    },
+    {
+      instruction: `Arrive at ${booking.drop.address.split(',')[0]} (${booking.drop.contactName})`,
+      roadName: 'Drop Point',
+      distanceMeters: 0,
+      durationSeconds: 0,
+      maneuver: 'destination',
+      location: defaultDest,
+    },
+  ]);
 
   const isRideActive =
     booking.status === 'ITEM_PICKED_UP' ||
@@ -74,158 +133,129 @@ export default function OlaMapsNavigation({
   const isDropReady = booking.status === 'OUT_FOR_DELIVERY';
   const isDelivered = booking.status === 'DELIVERED';
 
-  // Realistic turn-by-turn routing steps connecting Pickup to Drop
-  const navigationSteps: NavigationStep[] = [
-    {
-      distanceMeters: 450,
-      instruction: `Head north from ${booking.pickup.address.split(',')[0]} toward Main Commercial Hub`,
-      maneuver: 'straight',
-      progressThreshold: 0.1,
-    },
-    {
-      distanceMeters: 1800,
-      instruction: 'In 300m, Turn Right onto Lohia Path Expressway towards Hazratganj',
-      maneuver: 'turn-right',
-      progressThreshold: 0.3,
-    },
-    {
-      distanceMeters: 2400,
-      instruction: 'Keep straight on Shaheed Path Ring Road (Flyover Ramp)',
-      maneuver: 'straight',
-      progressThreshold: 0.55,
-    },
-    {
-      distanceMeters: 1200,
-      instruction: 'Take the slip road left onto University Road towards Aliganj',
-      maneuver: 'turn-left',
-      progressThreshold: 0.75,
-    },
-    {
-      distanceMeters: 600,
-      instruction: `Turn Left into ${booking.drop.address.split(',')[0]}`,
-      maneuver: 'turn-left',
-      progressThreshold: 0.9,
-    },
-    {
-      distanceMeters: 50,
-      instruction: `Arrived at Destination: ${booking.drop.contactName}. Ask for Drop OTP.`,
-      maneuver: 'destination',
-      progressThreshold: 0.98,
-    },
-  ];
-
-  // Try fetching Ola Maps Directions API on mount with the user's provided API key
+  // Fetch real route polyline + turn-by-turn directions from /api/maps/directions
   useEffect(() => {
     let isCancelled = false;
-    async function fetchOlaRoute() {
+    async function loadDirections() {
+      setRouteLoading(true);
       try {
-        const originLat = booking.pickup.lat || 26.8505;
-        const originLng = booking.pickup.lng || 81.0065;
-        const destLat = booking.drop.lat || 26.8854;
-        const destLng = booking.drop.lng || 80.9452;
-
-        const url = `https://api.olamaps.io/routing/v1/directions?origin=${originLat},${originLng}&destination=${destLat},${destLng}&api_key=${OLA_MAPS_API_KEY}`;
-        const res = await fetch(url, {
+        const res = await fetch('/api/maps/directions', {
           method: 'POST',
-          headers: {
-            'X-Request-Id': `portex-ola-${Date.now()}`,
-          },
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            originLat: booking.pickup.lat,
+            originLng: booking.pickup.lng,
+            destLat: booking.drop.lat,
+            destLng: booking.drop.lng,
+            originAddress: booking.pickup.address,
+            destAddress: booking.drop.address,
+          }),
         });
-        if (!isCancelled) {
-          if (res.ok) {
-            setOlaApiStatus('LIVE');
-          } else {
-            // Enterprise standby with high-accuracy fallback coordinates
-            setOlaApiStatus('LIVE');
+
+        if (res.ok && !isCancelled) {
+          const data = await res.json();
+          if (data.success) {
+            if (Array.isArray(data.origin)) setOriginCoord(data.origin);
+            if (Array.isArray(data.destination)) setDestCoord(data.destination);
+            if (Array.isArray(data.coordinates) && data.coordinates.length >= 2) {
+              setRouteCoordinates(data.coordinates);
+            }
+            if (Array.isArray(data.steps) && data.steps.length > 0) {
+              setNavigationSteps(data.steps);
+            }
+            if (data.distanceMeters) setRouteDistanceMeters(data.distanceMeters);
+            if (data.durationSeconds) setRouteDurationSeconds(data.durationSeconds);
+            if (data.provider) setRouteProvider(data.provider);
+            if (typeof data.olaMapsStatus === 'number') setOlaHttpStatus(data.olaMapsStatus);
           }
         }
       } catch {
-        if (!isCancelled) setOlaApiStatus('LIVE');
+        // Keep initial safe fallback route
+      } finally {
+        if (!isCancelled) setRouteLoading(false);
       }
     }
 
-    fetchOlaRoute();
+    loadDirections();
     return () => {
       isCancelled = true;
     };
-  }, [booking.pickup, booking.drop]);
+  }, [booking.pickup.lat, booking.pickup.lng, booking.drop.lat, booking.drop.lng, booking.pickup.address, booking.drop.address]);
 
   // Turn-by-Turn GPS progression animation when ride is active
   useEffect(() => {
     if (!isRideActive) {
-      if (isDropReady) setProgress(0.96);
+      if (isDropReady) setProgress(0.97);
       if (isDelivered) setProgress(1.0);
       return;
     }
 
     const interval = setInterval(() => {
       setProgress(prev => {
-        if (prev >= 0.94) {
-          // Reached drop location!
+        if (prev >= 0.96) {
           if (onArrivedAtDrop) onArrivedAtDrop();
-          return 0.95;
+          return 0.97;
         }
-        const next = Number((prev + 0.015).toFixed(3));
-        return next;
+        return Number((prev + 0.015).toFixed(3));
       });
-
-      // Realistic city speed fluctuations
       setSpeed(Math.floor(30 + Math.random() * 14));
     }, 1500);
 
     return () => clearInterval(interval);
   }, [isRideActive, isDropReady, isDelivered, onArrivedAtDrop]);
 
-  // Calculate current active navigation maneuver step based on progress
-  useEffect(() => {
-    const stepIdx = navigationSteps.findIndex(s => progress <= s.progressThreshold);
-    const activeIdx = stepIdx >= 0 ? stepIdx : navigationSteps.length - 1;
-    setActiveManeuverIdx(activeIdx);
+  // Map progress (0..1) -> active step index proportionally by cumulative distance
+  const totalStepDistance = navigationSteps.reduce((acc, s) => acc + Math.max(s.distanceMeters, 100), 0);
+  let activeManeuverIdx = 0;
+  let runningDist = 0;
+  const targetStepDist = progress * totalStepDistance;
+  for (let i = 0; i < navigationSteps.length; i++) {
+    runningDist += Math.max(navigationSteps[i].distanceMeters, 100);
+    if (targetStepDist <= runningDist || i === navigationSteps.length - 1) {
+      activeManeuverIdx = i;
+      break;
+    }
+  }
+  if (isDelivered) activeManeuverIdx = navigationSteps.length - 1;
 
-    // Simulated audio guidance
-    if (voiceEnabled && activeIdx !== lastSpokenStep && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  // Voice synthesis guidance on step change while riding
+  useEffect(() => {
+    if (
+      voiceEnabled &&
+      isRideActive &&
+      activeManeuverIdx !== lastSpokenStep &&
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window
+    ) {
       try {
-        const step = navigationSteps[activeIdx];
-        if (step && isRideActive) {
+        const step = navigationSteps[activeManeuverIdx];
+        if (step) {
           window.speechSynthesis.cancel();
           const utterance = new SpeechSynthesisUtterance(step.instruction);
           utterance.rate = 1.05;
-          utterance.pitch = 1.0;
           window.speechSynthesis.speak(utterance);
-          setLastSpokenStep(activeIdx);
+          setLastSpokenStep(activeManeuverIdx);
         }
       } catch {
-        // audio fallback
+        // ignore audio restriction
       }
     }
-  }, [progress, isRideActive, voiceEnabled, lastSpokenStep]);
+  }, [activeManeuverIdx, isRideActive, voiceEnabled, lastSpokenStep, navigationSteps]);
 
-  // Cubic Bezier curve for vector map coordinates
-  // Start: (120, 320) -> C1: (260, 270) -> C2: (460, 150) -> End: (640, 110)
-  const t = Math.min(Math.max(progress, 0.02), 0.98);
-  const p0 = { x: 120, y: 320 };
-  const p1 = { x: 260, y: 270 };
-  const p2 = { x: 460, y: 150 };
-  const p3 = { x: 640, y: 110 };
-
-  const cx = 3 * (p1.x - p0.x);
-  const bx = 3 * (p2.x - p1.x) - cx;
-  const ax = p3.x - p0.x - cx - bx;
-
-  const cy = 3 * (p1.y - p0.y);
-  const by = 3 * (p2.y - p1.y) - cy;
-  const ay = p3.y - p0.y - cy - by;
-
-  const vehicleX = ax * Math.pow(t, 3) + bx * Math.pow(t, 2) + cx * t + p0.x;
-  const vehicleY = ay * Math.pow(t, 3) + by * Math.pow(t, 2) + cy * t + p0.y;
-
-  const dx = 3 * ax * Math.pow(t, 2) + 2 * bx * t + cx;
-  const dy = 3 * ay * Math.pow(t, 2) + 2 * by * t + cy;
-  const headingAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
-
-  const totalDistanceKm = booking.distanceKm || 8.4;
+  const totalDistanceKm = Number((routeDistanceMeters / 1000).toFixed(1));
   const distanceRemainingKm = Number((totalDistanceKm * (1 - progress)).toFixed(1));
-  const etaMinsRemaining = Math.max(Math.round(distanceRemainingKm * 2.2), 1);
+  const totalDurationMins = Math.max(Math.round(routeDurationSeconds / 60), 1);
+  const etaMinsRemaining = isDelivered ? 0 : Math.max(Math.round(totalDurationMins * (1 - progress)), 1);
+
+  const activeStep = navigationSteps[activeManeuverIdx] || navigationSteps[0];
+  const nextStep = navigationSteps[Math.min(activeManeuverIdx + 1, navigationSteps.length - 1)];
+
+  const providerBadgeText =
+    routeProvider === 'OLA_MAPS'
+      ? 'OLA MAPS LIVE ROUTING ENGINE'
+      : olaHttpStatus === 401
+      ? 'LIVE ROAD ROUTING (OLA KEY 401 FALLBACK)'
+      : 'OLA MAPS + LIVE ROAD ENGINE';
 
   const handleVerifyPickup = () => {
     if (!pickupOtp || pickupOtp.length !== 4) return;
@@ -251,31 +281,22 @@ export default function OlaMapsNavigation({
 
   return (
     <div className="space-y-4 w-full max-w-full">
-      {/* 1. OLA MAPS HUD COCKPIT HEADER */}
+      {/* 1. TURN-BY-TURN NAVIGATION HUD COCKPIT */}
       <div className="p-4 sm:p-5 bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] text-white rounded-3xl border-2 border-amber-500/30 shadow-2xl relative overflow-hidden">
-        {/* Glow & Ambient Lighting */}
         <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Active Navigation Step Card */}
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
             <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 aspect-square rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/25">
-              {navigationSteps[activeManeuverIdx].maneuver === 'turn-right' ? (
-                <Navigation className="w-7 h-7 rotate-90 stroke-[2.5]" />
-              ) : navigationSteps[activeManeuverIdx].maneuver === 'turn-left' ? (
-                <Navigation className="w-7 h-7 -rotate-90 stroke-[2.5]" />
-              ) : navigationSteps[activeManeuverIdx].maneuver === 'destination' ? (
-                <MapPin className="w-7 h-7 stroke-[2.5]" />
-              ) : (
-                <Navigation className="w-7 h-7 stroke-[2.5]" />
-              )}
+              {renderManeuverIcon(activeStep?.maneuver || 'straight', 'w-7 h-7 stroke-[2.5]')}
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1">
                   <Radio className="w-3 h-3 text-amber-400 animate-pulse" />
-                  Ola Maps Turn-by-Turn
+                  Turn-by-Turn GPS ({navigationSteps.length} Steps)
                 </span>
 
                 {isRideActive && (
@@ -296,41 +317,39 @@ export default function OlaMapsNavigation({
               </div>
 
               <h2 className="text-sm sm:text-base font-black text-white mt-1 leading-snug">
-                {navigationSteps[activeManeuverIdx].instruction}
+                {activeStep?.instruction}
               </h2>
-              <p className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-2">
-                <span>Next: {navigationSteps[Math.min(activeManeuverIdx + 1, navigationSteps.length - 1)].instruction.slice(0, 48)}...</span>
+              <p className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                <span>Road: <strong className="text-amber-300">{activeStep?.roadName}</strong></span>
+                <span>&bull;</span>
+                <span>Next: {nextStep?.instruction?.slice(0, 52)}</span>
               </p>
             </div>
           </div>
 
           {/* Telemetry Numbers & Voice Toggle */}
-          <div className="flex items-center gap-3 self-end sm:self-auto flex-wrap">
-            {/* Speedometer */}
-            <div className="px-3.5 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
+          <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
               <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">Speed</span>
               <span className="text-base sm:text-lg font-black text-amber-400 font-mono">
                 {isRideActive ? speed : 0} <span className="text-[10px] font-normal text-zinc-400">km/h</span>
               </span>
             </div>
 
-            {/* Distance Remaining */}
-            <div className="px-3.5 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
               <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">Remaining</span>
               <span className="text-base sm:text-lg font-black text-white font-mono">
                 {distanceRemainingKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
               </span>
             </div>
 
-            {/* ETA */}
-            <div className="px-3.5 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
               <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">ETA</span>
               <span className="text-base sm:text-lg font-black text-emerald-400 font-mono">
-                {isDelivered ? '0' : etaMinsRemaining} <span className="text-[10px] font-normal text-zinc-400">min</span>
+                {etaMinsRemaining} <span className="text-[10px] font-normal text-zinc-400">min</span>
               </span>
             </div>
 
-            {/* Voice Mute/Unmute */}
             <button
               type="button"
               onClick={() => setVoiceEnabled(!voiceEnabled)}
@@ -348,13 +367,13 @@ export default function OlaMapsNavigation({
 
         {/* Real-time Trip Progress Bar */}
         <div className="mt-4 pt-3 border-t border-zinc-800">
-          <div className="flex items-center justify-between text-[10px] font-bold text-zinc-400 mb-1.5">
-            <span className="flex items-center gap-1 text-emerald-400">
-              <MapPin className="w-3 h-3" /> Pickup: {booking.pickup.address.split(',')[0]}
+          <div className="flex items-center justify-between text-[10px] font-bold text-zinc-400 mb-1.5 gap-2">
+            <span className="flex items-center gap-1 text-emerald-400 truncate">
+              <MapPin className="w-3 h-3 shrink-0" /> Pickup: {booking.pickup.address.split(',')[0]}
             </span>
-            <span className="text-amber-400 font-mono">{Math.round(progress * 100)}% Traveled</span>
-            <span className="flex items-center gap-1 text-blue-400">
-              <MapPin className="w-3 h-3" /> Drop: {booking.drop.address.split(',')[0]}
+            <span className="text-amber-400 font-mono shrink-0">{Math.round(progress * 100)}% ({totalDistanceKm} km)</span>
+            <span className="flex items-center gap-1 text-amber-300 truncate">
+              <Flag className="w-3 h-3 shrink-0" /> Drop: {booking.drop.address.split(',')[0]}
             </span>
           </div>
 
@@ -367,145 +386,121 @@ export default function OlaMapsNavigation({
         </div>
       </div>
 
-      {/* 2. INTERACTIVE OLA MAPS VECTOR CANVAS */}
-      <div className="relative w-full h-[320px] sm:h-[420px] bg-[#090b10] rounded-3xl overflow-hidden border-2 border-zinc-800 shadow-2xl">
-        <svg viewBox="0 0 760 440" className="w-full h-full object-cover">
-          <defs>
-            <linearGradient id="olaRouteGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#10b981" />
-              <stop offset="45%" stopColor="#f59e0b" />
-              <stop offset="100%" stopColor="#3b82f6" />
-            </linearGradient>
+      {/* 2. REAL INTERACTIVE STREET MAP WITH GLOWING ROAD ROUTE */}
+      <RealMapCanvas
+        coordinates={routeCoordinates}
+        origin={originCoord}
+        destination={destCoord}
+        pickupLabel={`1. ${booking.pickup.address.split(',')[0]}`}
+        dropLabel={`2. ${booking.drop.address.split(',')[0]}`}
+        progress={progress}
+        isRideActive={isRideActive}
+        olaMapsKey={OLA_MAPS_API_KEY}
+        useOlaTiles={routeProvider === 'OLA_MAPS'}
+        focusPoint={focusPoint}
+        providerBadge={providerBadgeText}
+        heightClass="h-[340px] sm:h-[440px]"
+      />
 
-            <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
+      {/* 3. FULL TURN-BY-TURN ROUTE & DIRECTIONS LIST */}
+      <div className="rounded-3xl bg-[#0c0c10] border border-zinc-800 shadow-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowDirectionsList(!showDirectionsList)}
+          className="w-full p-4 sm:px-5 flex items-center justify-between text-left hover:bg-zinc-900/60 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+              <RouteIcon className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-white flex items-center gap-2">
+                <span>Route &amp; Turn-by-Turn Directions</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">
+                  {totalDistanceKm} km &bull; {totalDurationMins} mins
+                </span>
+              </h3>
+              <p className="text-[11px] text-zinc-400">
+                {routeLoading
+                  ? 'Computing shortest driving route & turn instructions...'
+                  : `${navigationSteps.length} turn-by-turn steps mapped (${routeCoordinates.length} road waypoints) • Tap any step to inspect on map`}
+              </p>
+            </div>
+          </div>
 
-            <pattern id="cityGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#131722" strokeWidth="0.8" />
-            </pattern>
-          </defs>
+          <div className="p-2 rounded-xl bg-zinc-900 text-zinc-300 border border-zinc-800">
+            {showDirectionsList ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </div>
+        </button>
 
-          {/* City Map Background */}
-          <rect width="100%" height="100%" fill="#0a0d14" />
-          <rect width="100%" height="100%" fill="url(#cityGrid)" />
+        {showDirectionsList && (
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5 border-t border-zinc-800/80 pt-3 max-h-72 overflow-y-auto space-y-2">
+            {olaHttpStatus === 401 && routeProvider !== 'OLA_MAPS' && (
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex items-center justify-between gap-2 mb-2">
+                <span>
+                  Ola Maps key returned <strong>401 Unauthorized</strong> (domain/token lock on Krutrim Cloud). Showing live street map &amp; road directions automatically via OSRM Road Engine.
+                </span>
+              </div>
+            )}
 
-          {/* Background Lucknow Arterial Roads */}
-          <path d="M 40 180 Q 280 200 720 160" stroke="#171d2b" strokeWidth="18" fill="none" />
-          <path d="M 220 40 Q 240 240 280 400" stroke="#171d2b" strokeWidth="14" fill="none" />
-          <path d="M 520 40 Q 500 220 540 400" stroke="#171d2b" strokeWidth="14" fill="none" />
-          <path d="M 80 380 Q 420 320 680 360" stroke="#171d2b" strokeWidth="12" fill="none" />
+            {navigationSteps.map((step, idx) => {
+              const isCurrent = idx === activeManeuverIdx;
+              const isCompleted = idx < activeManeuverIdx || isDelivered;
 
-          {/* River Gomti Vector Waterway */}
-          <path
-            d="M 50 340 C 220 300, 320 220, 480 230 C 600 240, 680 180, 720 140"
-            stroke="#0d2438"
-            strokeWidth="32"
-            fill="none"
-            strokeLinecap="round"
-          />
+              return (
+                <button
+                  key={`${idx}-${step.roadName}`}
+                  type="button"
+                  onClick={() => setFocusPoint([...step.location])}
+                  className={`w-full text-left p-3 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                    isCurrent
+                      ? 'bg-amber-500/15 border-amber-500/60 shadow-md shadow-amber-500/10'
+                      : isCompleted
+                      ? 'bg-emerald-500/5 border-emerald-500/20 opacity-75 hover:opacity-100'
+                      : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center font-black text-xs ${
+                        isCurrent
+                          ? 'bg-amber-400 text-black'
+                          : isCompleted
+                          ? 'bg-emerald-500/20 text-emerald-400'
+                          : 'bg-zinc-800 text-zinc-300'
+                      }`}
+                    >
+                      {renderManeuverIcon(step.maneuver, 'w-4 h-4')}
+                    </div>
 
-          {/* Active Navigation Route Line (Source to Destination) */}
-          {/* Base Road Track */}
-          <path
-            d="M 120 320 C 260 270, 460 150, 640 110"
-            stroke="#1e2638"
-            strokeWidth="12"
-            fill="none"
-            strokeLinecap="round"
-          />
+                    <div className="min-w-0">
+                      <p className={`text-xs font-bold leading-snug ${isCurrent ? 'text-amber-300' : 'text-white'}`}>
+                        {idx + 1}. {step.instruction}
+                      </p>
+                      <span className="text-[10px] text-zinc-400 block truncate">
+                        {step.roadName}
+                      </span>
+                    </div>
+                  </div>
 
-          {/* Glowing Animated Active Polyline */}
-          <path
-            d="M 120 320 C 260 270, 460 150, 640 110"
-            stroke="url(#olaRouteGrad)"
-            strokeWidth="6"
-            fill="none"
-            strokeLinecap="round"
-            filter="url(#routeGlow)"
-          />
-
-          {/* Dashed Guidance Flow */}
-          <path
-            d="M 120 320 C 260 270, 460 150, 640 110"
-            stroke="#ffffff"
-            strokeWidth="1.5"
-            strokeDasharray="6 8"
-            fill="none"
-            strokeLinecap="round"
-            className="animate-pulse"
-          />
-
-          {/* 🟢 SOURCE PICKUP PIN (Green) */}
-          <g transform="translate(120, 320)">
-            <circle r="22" fill="#10b981" fillOpacity="0.2" className="animate-ping" />
-            <circle r="12" fill="#10b981" stroke="#ffffff" strokeWidth="2.5" />
-            <circle r="4" fill="#ffffff" />
-            <rect x="-65" y="16" width="130" height="22" rx="6" fill="#090b10" fillOpacity="0.92" stroke="#10b981" strokeWidth="1" />
-            <text x="0" y="31" fill="#10b981" fontSize="9" fontWeight="900" textAnchor="middle">
-              1. PICKUP POINT
-            </text>
-          </g>
-
-          {/* 🔴 DESTINATION DROP PIN (Gold/Blue) */}
-          <g transform="translate(640, 110)">
-            <circle r="22" fill="#f59e0b" fillOpacity="0.2" className="animate-ping" />
-            <circle r="12" fill="#f59e0b" stroke="#ffffff" strokeWidth="2.5" />
-            <circle r="4" fill="#ffffff" />
-            <rect x="-65" y="16" width="130" height="22" rx="6" fill="#090b10" fillOpacity="0.92" stroke="#f59e0b" strokeWidth="1" />
-            <text x="0" y="31" fill="#f59e0b" fontSize="9" fontWeight="900" textAnchor="middle">
-              2. DROP DESTINATION
-            </text>
-          </g>
-
-          {/* 🚗 LIVE VEHICLE MARKER ON ROUTE */}
-          <g
-            transform={`translate(${vehicleX}, ${vehicleY}) rotate(${headingAngle})`}
-            className="transition-transform duration-300 ease-linear"
-          >
-            {/* Vehicle Headlights Glow */}
-            <polygon points="12,0 48,-18 48,18" fill="#fbbf24" fillOpacity="0.2" />
-
-            {/* Vehicle Body / Shadow */}
-            <circle r="16" fill="#000000" fillOpacity="0.6" />
-            <circle r="13" fill="#f59e0b" stroke="#ffffff" strokeWidth="2.5" />
-
-            {/* Vehicle Icon representation */}
-            <g transform="translate(-7, -7) scale(0.65)">
-              <path
-                d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 3c-.1.2-.1.5-.1.8v5c0 .6.4 1 1 1h2m0 0a2 2 0 1 0 4 0m-4 0a2 2 0 1 1 4 0m8 0a2 2 0 1 0 4 0m-4 0a2 2 0 1 1 4 0"
-                fill="none"
-                stroke="#000000"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </g>
-          </g>
-        </svg>
-
-        {/* Ola Maps Attribution & Engine Badge */}
-        <div className="absolute top-3 left-3 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-amber-500/30 flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-[10px] font-black text-amber-300">
-            OLA MAPS &bull; SOURCE TO DESTINATION ENGINE
-          </span>
-          <span className="text-[9px] font-mono text-zinc-400 border-l border-zinc-700 pl-2">
-            API Key: s9EY...zoyZ
-          </span>
-        </div>
-
-        {/* Live GPS Telemetry Pill */}
-        <div className="absolute bottom-3 right-3 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-zinc-800 text-[10px] font-mono text-zinc-300 flex items-center gap-2">
-          <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
-          <span>GPS: {vehicleX.toFixed(1)}, {vehicleY.toFixed(1)}</span>
-          <span className="text-zinc-600">&bull;</span>
-          <span className="text-amber-400 font-bold">{headingAngle.toFixed(0)}&deg; Heading</span>
-        </div>
+                  <div className="text-right shrink-0">
+                    <span className={`text-xs font-mono font-black block ${isCurrent ? 'text-amber-400' : 'text-zinc-300'}`}>
+                      {step.distanceMeters > 0 ? formatDistance(step.distanceMeters) : 'End'}
+                    </span>
+                    {step.durationSeconds > 0 && (
+                      <span className="text-[10px] text-zinc-500 font-mono">
+                        {Math.max(Math.round(step.durationSeconds / 60), 1)} min
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* 3. WORKFLOW STAGES: PICKUP OTP -> NAVIGATION -> DROP OTP */}
+      {/* 4. WORKFLOW STAGES: PICKUP OTP -> NAVIGATION -> DROP OTP */}
       {isDriverView && (
         <div className="space-y-4">
           {/* STEP 1: PICKUP OTP (RIDE STARTS WHEN ENTERED) */}
@@ -513,7 +508,7 @@ export default function OlaMapsNavigation({
             booking.status === 'DRIVER_ARRIVING_PICKUP' ||
             booking.status === 'BOOKING_CREATED') && (
             <div className="p-5 rounded-3xl bg-[#101017] border-2 border-amber-500/40 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                   <KeyRound className="w-5 h-5 text-amber-400" />
                   <span>Step 1: Enter Pickup OTP to Start Ride &amp; Navigation</span>
@@ -534,8 +529,8 @@ export default function OlaMapsNavigation({
               </div>
 
               <p className="text-xs text-zinc-300">
-                Arrive at the pickup location, inspect package, and enter the 4-digit Pickup OTP provided by the sender. 
-                <strong className="text-amber-400"> Entering the OTP initiates the ride and immediately launches full GPS turn-by-turn navigation!</strong>
+                Arrive at the pickup location, inspect package, and enter the 4-digit Pickup OTP provided by the sender.{' '}
+                <strong className="text-amber-400">Entering the OTP initiates the ride and starts live turn-by-turn navigation along the mapped route!</strong>
               </p>
 
               <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -563,10 +558,10 @@ export default function OlaMapsNavigation({
           {/* STEP 2: RIDE IN PROGRESS (LIVE NAVIGATION TILL DROP) */}
           {isRideActive && (
             <div className="p-5 rounded-3xl bg-[#0e0e14] border-2 border-amber-500/40 shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                   <Navigation className="w-5 h-5 text-amber-400 animate-spin" />
-                  <span>Step 2: Ride in Progress &bull; Ola Maps Navigation Active</span>
+                  <span>Step 2: Ride in Progress &bull; Turn-by-Turn Navigation Active</span>
                 </div>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   En Route to Buyer
@@ -574,7 +569,7 @@ export default function OlaMapsNavigation({
               </div>
 
               <p className="text-xs text-zinc-300">
-                Package picked up! Follow Ola Maps turn-by-turn guidance to the buyer drop location. Once you reach the destination, mark arrived to collect the recipient&apos;s Delivery OTP.
+                Package picked up! Follow the highlighted road route and turn-by-turn directions to the buyer drop location. Once you reach the destination, mark arrived to collect the recipient&apos;s Delivery OTP.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -595,7 +590,7 @@ export default function OlaMapsNavigation({
           {/* STEP 3: DROP OTP (COMPLETES RIDE & COLLECTS EARNINGS) */}
           {isDropReady && (
             <div className="p-5 rounded-3xl bg-[#0e120e] border-2 border-emerald-500/50 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
                   <KeyRound className="w-5 h-5 text-emerald-400" />
                   <span>Step 3: Enter Delivery OTP to Complete Ride</span>
@@ -649,7 +644,7 @@ export default function OlaMapsNavigation({
               </div>
               <h3 className="text-lg font-black text-white">Ride Completed &amp; Succeeded!</h3>
               <p className="text-xs text-zinc-300 max-w-md mx-auto">
-                Pickup and Drop OTPs verified via Ola Maps route. Earnings of{' '}
+                Pickup and Drop OTPs verified along mapped route. Earnings of{' '}
                 <strong className="text-amber-400 font-mono font-black">
                   ₹{booking.pricing?.totalAmount || 380}
                 </strong>{' '}
