@@ -112,7 +112,7 @@ export default function RealMapCanvas({
   dropLabel = '2. DROP DESTINATION',
   progress = 0.05,
   isRideActive = false,
-  olaMapsKey = 's9EYpr0g5hauoasqUw4VBsnJTODzoyZ',
+  olaMapsKey = 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM',
   useOlaTiles = false,
   focusPoint = null,
   heightClass = 'h-[340px] sm:h-[440px]',
@@ -124,7 +124,7 @@ export default function RealMapCanvas({
   const dropMarkerRef = useRef<Marker | null>(null);
   const vehicleMarkerRef = useRef<Marker | null>(null);
   const vehicleElRef = useRef<HTMLDivElement | null>(null);
-  const fallbackAppliedRef = useRef(false);
+  const fallbackStageRef = useRef<number>(0);
 
   const [followDriver, setFollowDriver] = useState(false);
   const [mapReady, setMapReady] = useState(false);
@@ -222,9 +222,17 @@ export default function RealMapCanvas({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    const initialStyle: string | StyleSpecification = useOlaTiles
+    const isVercelDomain =
+      typeof window !== 'undefined' && window.location.hostname.includes('portex-theta.vercel.app');
+    const shouldTryOlaInitially = useOlaTiles || isVercelDomain;
+
+    const initialStyle: string | StyleSpecification = shouldTryOlaInitially
       ? `https://api.olamaps.io/tiles/vector/v1/styles/default-dark-standard/style.json?api_key=${olaMapsKey}`
       : CARTO_DARK_STYLE;
+
+    if (!shouldTryOlaInitially) {
+      fallbackStageRef.current = 1;
+    }
 
     const map = new MapLibreMap({
       container: containerRef.current,
@@ -256,9 +264,18 @@ export default function RealMapCanvas({
       syncRouteLayers(map);
     });
 
-    map.on('error', () => {
-      if (!fallbackAppliedRef.current) {
-        fallbackAppliedRef.current = true;
+    map.on('error', (e: any) => {
+      const status = e?.error?.status;
+      // Switch cleanly from Ola -> Carto Dark -> OSM Raster if style/tiles fail auth or network
+      if (fallbackStageRef.current === 0 && (status === 401 || status === 403 || !map.isStyleLoaded())) {
+        fallbackStageRef.current = 1;
+        try {
+          map.setStyle(CARTO_DARK_STYLE);
+        } catch {
+          // ignore
+        }
+      } else if (fallbackStageRef.current === 1 && !map.isStyleLoaded()) {
+        fallbackStageRef.current = 2;
         try {
           map.setStyle(OSM_RASTER_FALLBACK_STYLE);
         } catch {
@@ -387,7 +404,7 @@ export default function RealMapCanvas({
           {providerBadge}
         </span>
         <span className="text-[9px] font-mono text-zinc-400 border-l border-zinc-700 pl-2 hidden sm:inline">
-          Key: s9EY...zoyZ
+          Key: YGcL...6xdM
         </span>
       </div>
 

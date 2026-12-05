@@ -25,7 +25,7 @@ import confetti from 'canvas-confetti';
 import RealMapCanvas from '@/components/delivery/RealMapCanvas';
 import type { RouteDirectionStep } from '@/app/api/maps/directions/route';
 
-export const OLA_MAPS_API_KEY = 's9EYpr0g5hauoasqUw4VBsnJTODzoyZ';
+export const OLA_MAPS_API_KEY = 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM';
 
 interface OlaMapsNavigationProps {
   booking: DeliveryBooking;

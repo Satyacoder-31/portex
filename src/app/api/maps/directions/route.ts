@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-const OLA_MAPS_API_KEY = process.env.OLA_MAPS_API_KEY || 's9EYpr0g5hauoasqUw4VBsnJTODzoyZ';
+const OLA_MAPS_API_KEY = process.env.OLA_MAPS_API_KEY || 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM';
+const OLA_MAPS_CLIENT_ID = process.env.OLA_MAPS_CLIENT_ID || '4a50c812-1b1c-4446-9274-4b58f1dd94fa';
+const OLA_MAPS_CLIENT_SECRET = process.env.OLA_MAPS_CLIENT_SECRET || '44d942f054b146cfabce516489220a65';
+const OLA_TOKEN_URL = 'https://account.olamaps.io/realms/olamaps/protocol/openid-connect/token';
 
 export interface RouteDirectionStep {
   instruction: string;
@@ -13,8 +16,46 @@ export interface RouteDirectionStep {
   location: [number, number]; // [lng, lat]
 }
 
+// Simple in-memory OAuth token cache for serverless reuse
+let cachedToken: { value: string; expiresAt: number } | null = null;
+
+async function getOlaBearerToken(): Promise<string | null> {
+  if (cachedToken && Date.now() < cachedToken.expiresAt - 15000) {
+    return cachedToken.value;
+  }
+  if (!OLA_MAPS_CLIENT_ID || !OLA_MAPS_CLIENT_SECRET) return null;
+
+  try {
+    const form = new URLSearchParams();
+    form.set('grant_type', 'client_credentials');
+    form.set('scope', 'openid');
+    form.set('client_id', OLA_MAPS_CLIENT_ID);
+    form.set('client_secret', OLA_MAPS_CLIENT_SECRET);
+
+    const res = await fetch(OLA_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString(),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json?.access_token) {
+      const expiresInMs = (Number(json.expires_in) || 300) * 1000;
+      cachedToken = {
+        value: json.access_token,
+        expiresAt: Date.now() + expiresInMs,
+      };
+      return json.access_token;
+    }
+  } catch {
+    // ignore token exchange error
+  }
+  return null;
+}
+
 /**
- * Decodes Google/Ola encoded polyline strings into [lng, lat] GeoJSON coordinates.
+ * Decodes Google/Ola encoded polyline5 strings into [lng, lat] GeoJSON coordinates.
  */
 function decodePolyline(encoded: string): [number, number][] {
   const coords: [number, number][] = [];
@@ -63,6 +104,12 @@ function mapManeuverType(type?: string, modifier?: string): RouteDirectionStep['
   return 'straight';
 }
 
+function extractRoadName(instruction: string, fallback = 'Main Arterial Road'): string {
+  const match = instruction.match(/\b(?:onto|on|along|toward|towards)\s+(.+)$/i);
+  if (match && match[1]) return match[1].trim();
+  return fallback;
+}
+
 function formatOsrmInstruction(step: any, isLast: boolean, destLabel?: string): string {
   if (isLast || step.maneuver?.type === 'arrive') {
     return destLabel ? `Arrive at destination (${destLabel})` : 'Arrive at drop destination';
@@ -94,12 +141,17 @@ function formatOsrmInstruction(step: any, isLast: boolean, destLabel?: string): 
   return road ? `Continue onto ${road}` : 'Follow route ahead';
 }
 
-async function geocodeAddress(address: string): Promise<[number, number] | null> {
+async function geocodeAddress(address: string, bearerToken: string | null): Promise<[number, number] | null> {
   if (!address || address.trim().length < 4) return null;
   try {
-    // 1. Try Ola Maps Geocoding
-    const olaGeoUrl = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(address)}&api_key=${OLA_MAPS_API_KEY}`;
-    const olaRes = await fetch(olaGeoUrl, { headers: { 'X-Request-Id': crypto.randomUUID() }, cache: 'no-store' });
+    const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
+    let olaGeoUrl = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(address)}`;
+    if (bearerToken) {
+      headers['Authorization'] = `Bearer ${bearerToken}`;
+    } else {
+      olaGeoUrl += `&api_key=${OLA_MAPS_API_KEY}`;
+    }
+    const olaRes = await fetch(olaGeoUrl, { headers, cache: 'no-store' });
     if (olaRes.ok) {
       const data = await olaRes.json();
       const loc = data?.geocodingResults?.[0]?.geometry?.location;
@@ -110,7 +162,6 @@ async function geocodeAddress(address: string): Promise<[number, number] | null>
   }
 
   try {
-    // 2. Fallback Nominatim Geocoder
     const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
     const nomRes = await fetch(nomUrl, {
       headers: { 'User-Agent': 'PortexLogisticsApp/1.0' },
@@ -138,18 +189,17 @@ export async function POST(request: Request) {
     const originAddress = typeof body.originAddress === 'string' ? body.originAddress : '';
     const destAddress = typeof body.destAddress === 'string' ? body.destAddress : '';
 
-    // Geocode addresses if coordinates were not explicitly provided or are identical
+    // Acquire OAuth 2.0 Bearer Token for Ola Maps
+    const bearerToken = await getOlaBearerToken();
+
+    // Geocode addresses if coordinates were not explicitly provided
     if ((!originLat || !originLng || Number.isNaN(originLat)) && originAddress) {
-      const geo = await geocodeAddress(originAddress);
-      if (geo) {
-        [originLng, originLat] = geo;
-      }
+      const geo = await geocodeAddress(originAddress, bearerToken);
+      if (geo) [originLng, originLat] = geo;
     }
     if ((!destLat || !destLng || Number.isNaN(destLat)) && destAddress) {
-      const geo = await geocodeAddress(destAddress);
-      if (geo) {
-        [destLng, destLat] = geo;
-      }
+      const geo = await geocodeAddress(destAddress, bearerToken);
+      if (geo) [destLng, destLat] = geo;
     }
 
     // Default Lucknow coordinates (Gomti Nagar -> Aliganj) if still missing
@@ -162,67 +212,84 @@ export async function POST(request: Request) {
       destLng = 80.9452;
     }
 
-    // 1. Try Ola Maps Routing & Directions API first
+    // 1. Call Ola Maps Routing & Directions API (OAuth Bearer preferred, API Key fallback)
     let olaMapsStatus = 0;
-    try {
-      const olaUrl = `https://api.olamaps.io/routing/v1/directions?origin=${originLat},${originLng}&destination=${destLat},${destLng}&steps=true&overview=full&api_key=${OLA_MAPS_API_KEY}`;
-      const olaRes = await fetch(olaUrl, {
-        method: 'POST',
-        headers: {
-          'X-Request-Id': crypto.randomUUID(),
-        },
-        cache: 'no-store',
-      });
-      olaMapsStatus = olaRes.status;
+    const authModes: Array<{ useBearer: boolean }> = bearerToken
+      ? [{ useBearer: true }, { useBearer: false }]
+      : [{ useBearer: false }];
 
-      if (olaRes.ok) {
-        const olaData = await olaRes.json();
-        const route = olaData?.routes?.[0];
-        if (route) {
-          const encodedPoly = route.overview_polyline;
-          const coordinates =
-            typeof encodedPoly === 'string'
-              ? decodePolyline(encodedPoly)
-              : Array.isArray(route?.geometry?.coordinates)
-              ? route.geometry.coordinates
-              : [];
+    for (const mode of authModes) {
+      try {
+        const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
+        let olaUrl = `https://api.olamaps.io/routing/v1/directions?origin=${originLat},${originLng}&destination=${destLat},${destLng}&steps=true&overview=full`;
 
-          const leg = route?.legs?.[0];
-          const rawSteps = Array.isArray(leg?.steps) ? leg.steps : [];
-          const steps: RouteDirectionStep[] = rawSteps.map((s: any, idx: number) => ({
-            instruction:
-              (s.instructions || s.html_instructions || '').replace(/<[^>]*>?/gm, '').trim() ||
-              `Continue on step ${idx + 1}`,
-            roadName: s.name || s.road_name || 'Main Road',
-            distanceMeters: Number(s.distance || s.distance?.value || 250),
-            durationSeconds: Number(s.duration || s.duration?.value || 30),
-            maneuver: mapManeuverType(s.maneuver?.type || s.maneuver, s.maneuver?.modifier),
-            location: [
-              Number(s.start_location?.lng ?? s.maneuver?.location?.[0] ?? originLng),
-              Number(s.start_location?.lat ?? s.maneuver?.location?.[1] ?? originLat),
-            ],
-          }));
+        if (mode.useBearer && bearerToken) {
+          headers['Authorization'] = `Bearer ${bearerToken}`;
+        } else {
+          olaUrl += `&api_key=${OLA_MAPS_API_KEY}`;
+          headers['Referer'] = 'https://portex-theta.vercel.app/';
+          headers['Origin'] = 'https://portex-theta.vercel.app';
+        }
 
-          if (coordinates.length > 1) {
-            return NextResponse.json({
-              success: true,
-              provider: 'OLA_MAPS',
-              olaMapsStatus,
-              origin: [originLng, originLat],
-              destination: [destLng, destLat],
-              distanceMeters: Number(leg?.distance || route?.distance || 8400),
-              durationSeconds: Number(leg?.duration || route?.duration || 1200),
-              coordinates,
-              steps,
+        const olaRes = await fetch(olaUrl, {
+          method: 'POST',
+          headers,
+          cache: 'no-store',
+        });
+        olaMapsStatus = olaRes.status;
+
+        if (olaRes.ok) {
+          const olaData = await olaRes.json();
+          const route = olaData?.routes?.[0];
+          if (route) {
+            const encodedPoly = route.overview_polyline;
+            const coordinates =
+              typeof encodedPoly === 'string'
+                ? decodePolyline(encodedPoly)
+                : Array.isArray(route?.geometry?.coordinates)
+                ? route.geometry.coordinates
+                : [];
+
+            const leg = route?.legs?.[0];
+            const rawSteps = Array.isArray(leg?.steps) ? leg.steps : [];
+            const steps: RouteDirectionStep[] = rawSteps.map((s: any, idx: number) => {
+              const cleanInstruction =
+                (s.instructions || s.html_instructions || '').replace(/<[^>]*>?/gm, '').trim() ||
+                `Continue on step ${idx + 1}`;
+              return {
+                instruction: cleanInstruction,
+                roadName: s.name || s.road_name || extractRoadName(cleanInstruction, idx === rawSteps.length - 1 ? 'Drop Destination' : 'City Corridor'),
+                distanceMeters: Number(s.distance ?? s.distance?.value ?? 0),
+                durationSeconds: Number(s.duration ?? s.duration?.value ?? 0),
+                maneuver: mapManeuverType(s.maneuver?.type || s.maneuver, s.maneuver?.modifier),
+                location: [
+                  Number(s.start_location?.lng ?? s.maneuver?.location?.[0] ?? originLng),
+                  Number(s.start_location?.lat ?? s.maneuver?.location?.[1] ?? originLat),
+                ],
+              };
             });
+
+            if (coordinates.length > 1) {
+              return NextResponse.json({
+                success: true,
+                provider: 'OLA_MAPS',
+                olaMapsStatus,
+                origin: [originLng, originLat],
+                destination: [destLng, destLat],
+                distanceMeters: Number(leg?.distance || route?.distance || 8400),
+                durationSeconds: Number(leg?.duration || route?.duration || 1200),
+                coordinates,
+                steps,
+              });
+            }
           }
         }
+      } catch {
+        // try next auth mode or OSRM fallback
       }
-    } catch {
-      // Proceed to OSRM live road network fallback
     }
 
-    // 2. OSRM Real Street Routing Network (returns true turn-by-turn road polyline & steps)
+    // 2. OSRM Real Street Routing Network (fallback if Ola fails)
     try {
       const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${destLng},${destLat}?overview=full&geometries=geojson&steps=true`;
       const osrmRes = await fetch(osrmUrl, { cache: 'no-store' });
@@ -257,7 +324,7 @@ export async function POST(request: Request) {
         }
       }
     } catch {
-      // Fallback below
+      // Offline fallback
     }
 
     // 3. Offline Safe Multi-Waypoint Arterial Corridor Fallback
