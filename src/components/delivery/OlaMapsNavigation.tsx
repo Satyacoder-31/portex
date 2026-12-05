@@ -308,11 +308,26 @@ export default function OlaMapsNavigation({
 
     const watchId = navigator.geolocation.watchPosition(
       pos => {
-        const { latitude, longitude, speed: gpsSpeed, accuracy } = pos.coords;
+        const { latitude, longitude, speed: gpsSpeed, accuracy, heading } = pos.coords;
         setDriverGpsPoint([longitude, latitude]);
         setGpsAccuracy(Math.round(accuracy));
-        if (typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed)) {
-          setSpeed(Math.round(gpsSpeed * 3.6));
+        const speedKmph =
+          typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed) ? Math.round(gpsSpeed * 3.6) : 0;
+        if (speedKmph > 0) setSpeed(speedKmph);
+
+        // Broadcast real GPS telemetry to backend for live customer tracking
+        if (isDriverView) {
+          fetch(`/api/deliveries/${booking.id}/telemetry`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              lat: latitude,
+              lng: longitude,
+              heading: typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0,
+              speedKmph,
+              accuracyM: Math.round(accuracy),
+            }),
+          }).catch(() => {});
         }
 
         // Only project GPS onto route if driver is within reasonable range (~25km) of route
@@ -735,8 +750,8 @@ export default function OlaMapsNavigation({
                   <KeyRound className="w-5 h-5 text-amber-400" />
                   <span>Step 1: Enter Pickup OTP to Start Ride &amp; Navigation</span>
                 </div>
-                <span className="text-xs font-mono text-black font-black bg-gradient-to-r from-amber-400 to-yellow-400 px-3 py-1 rounded-lg shadow-sm">
-                  Sender OTP: {booking.pickup.otp || '4921'}
+                <span className="text-xs font-mono text-amber-300 font-bold bg-amber-500/15 border border-amber-500/40 px-3 py-1 rounded-lg shadow-sm">
+                  Ask Sender for 4-Digit Pickup OTP
                 </span>
               </div>
 
@@ -797,23 +812,11 @@ export default function OlaMapsNavigation({
               <div className="flex flex-col sm:flex-row items-center gap-3 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (isSimulating) {
-                      setIsSimulating(false);
-                      setSpeed(0);
-                    } else {
-                      if (progress >= 0.95) setProgress(0.0);
-                      setIsSimulating(true);
-                    }
-                  }}
-                  className={`w-full sm:w-auto px-5 py-3.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                    isSimulating
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700'
-                  }`}
+                  onClick={() => requestDriverGps(true)}
+                  className="w-full sm:w-auto px-5 py-3.5 font-bold text-xs rounded-xl border bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700 flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
-                  <Navigation className={`w-4 h-4 ${isSimulating ? 'animate-pulse text-emerald-400' : 'text-amber-400'}`} />
-                  <span>{isSimulating ? 'Pause Route Preview' : 'Simulate Drive Along Route'}</span>
+                  <LocateFixed className="w-4 h-4 text-emerald-400" />
+                  <span>Sync Live GPS Telemetry</span>
                 </button>
 
                 <button
@@ -840,8 +843,8 @@ export default function OlaMapsNavigation({
                   <KeyRound className="w-5 h-5 text-emerald-400" />
                   <span>Step 3: Enter Delivery OTP to Complete Ride</span>
                 </div>
-                <span className="text-xs font-mono text-black font-black bg-gradient-to-r from-emerald-400 to-teal-400 px-3 py-1 rounded-lg shadow-sm">
-                  Buyer OTP: {booking.drop.otp || '8302'}
+                <span className="text-xs font-mono text-emerald-300 font-bold bg-emerald-500/15 border border-emerald-500/40 px-3 py-1 rounded-lg shadow-sm">
+                  Ask Receiver for 4-Digit Delivery OTP
                 </span>
               </div>
 

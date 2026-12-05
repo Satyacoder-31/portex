@@ -1,0 +1,37 @@
+import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/server/authService';
+import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: Request) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
+  const db = readPlatformDb();
+  const list = db.notifications.filter(n => n.userId === auth.user.id);
+  const unreadCount = list.filter(n => !n.isRead).length;
+
+  return NextResponse.json({ success: true, notifications: list, unreadCount });
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const body = await request.json();
+    mutatePlatformDb(db => {
+      db.notifications.forEach(n => {
+        if (n.userId !== auth.user.id) return;
+        if (body.markAll || n.id === body.id) {
+          n.isRead = true;
+        }
+      });
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err.message }, { status: 400 });
+  }
+}

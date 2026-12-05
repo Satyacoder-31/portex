@@ -1,0 +1,37 @@
+import { NextResponse } from 'next/server';
+import { isPostgresConfigured } from '@/lib/server/prismaClient';
+import { isRazorpayConfigured } from '@/lib/server/paymentService';
+import { getOlaCredentials } from '@/lib/server/olaMapsClient';
+import { readPlatformDb } from '@/lib/server/platformStore';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const db = readPlatformDb();
+  const ola = getOlaCredentials();
+
+  return NextResponse.json({
+    success: true,
+    status: 'OK',
+    timestamp: new Date().toISOString(),
+    database: {
+      mode: isPostgresConfigured() ? 'POSTGRESQL_PRISMA' : 'LOCAL_RELATIONAL_STORE',
+      postgresConfigured: isPostgresConfigured(),
+      records: {
+        users: db.users.length,
+        drivers: db.drivers.length,
+        vehicles: db.vehicleCategories.length,
+        deliveries: db.deliveries.length,
+        listings: db.listings.length,
+      },
+    },
+    integrations: {
+      olaMaps: Boolean(ola.apiKey && ola.clientId && ola.clientSecret),
+      razorpay: isRazorpayConfigured(),
+      googleOAuth: Boolean(process.env.GOOGLE_CLIENT_ID),
+      smsProvider: Boolean(process.env.TWILIO_ACCOUNT_SID || process.env.MSG91_AUTH_KEY),
+      emailProvider: Boolean(process.env.RESEND_API_KEY || process.env.SMTP_HOST),
+      cloudStorage: Boolean(process.env.CLOUDINARY_URL || process.env.S3_BUCKET),
+    },
+  });
+}

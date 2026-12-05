@@ -180,7 +180,32 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/refund-policy" className="hover:text-amber-300 transition-colors">
-                  Escrow & Cancellation
+                  Escrow &amp; Cancellation
+                </Link>
+              </li>
+              <li>
+                <Link href="/shipping-policy" className="hover:text-amber-300 transition-colors">
+                  Shipping &amp; Delivery Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/driver-agreement" className="hover:text-amber-300 transition-colors">
+                  Driver Partner Agreement
+                </Link>
+              </li>
+              <li>
+                <Link href="/seller-agreement" className="hover:text-amber-300 transition-colors">
+                  Seller Agreement
+                </Link>
+              </li>
+              <li>
+                <Link href="/grievance" className="hover:text-amber-300 transition-colors">
+                  Grievance &amp; Help Centre
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="hover:text-amber-300 transition-colors">
+                  FAQs &amp; Contact Us
                 </Link>
               </li>
             </ul>

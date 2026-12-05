@@ -368,9 +368,9 @@ export default function GoogleAccountChooserModal() {
             To continue, Google shares your name, email, and photo with Portex.
           </p>
           <div className="flex items-center justify-center gap-3 text-[10px] text-blue-600 dark:text-blue-400">
-            <span className="cursor-pointer hover:underline">Privacy Policy</span>
+            <a href="/privacy" className="cursor-pointer hover:underline">Privacy Policy</a>
             <span>&bull;</span>
-            <span className="cursor-pointer hover:underline">Terms of Service</span>
+            <a href="/terms" className="cursor-pointer hover:underline">Terms of Service</a>
           </div>
         </div>
 

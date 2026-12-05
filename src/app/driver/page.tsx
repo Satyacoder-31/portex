@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Truck,
@@ -25,6 +25,7 @@ import {
 import { usePortex } from '@/lib/store/portexStore';
 import confetti from 'canvas-confetti';
 import OlaMapsNavigation from '@/components/delivery/OlaMapsNavigation';
+import ProofOfDeliveryModal from '@/components/delivery/ProofOfDeliveryModal';
 import { isVehicleMatched, getVehicleDisplayName } from '@/lib/data/mockData';
 
 export default function DriverDashboardPage() {
@@ -36,110 +37,253 @@ export default function DriverDashboardPage() {
     driverVehicleType,
     setDriverVehicleType,
     incomingJob,
-    acceptIncomingJob,
     rejectIncomingJob,
     currentUser,
     userRole,
     setUserRole,
-    updateDeliveryStatus,
-    acceptDeliveryJob,
-    verifyPickupOtp,
-    verifyDeliveryOtp,
-    triggerIncomingJobRadar,
     showToast,
   } = usePortex();
 
   const [activeTab, setActiveTab] = useState<'trips' | 'history' | 'earnings' | 'vehicle' | 'kyc'>('trips');
-  const [pickupOtpInput, setPickupOtpInput] = useState('');
-  const [dropOtpInput, setDropOtpInput] = useState('');
   const [filterMyVehicleOnly, setFilterMyVehicleOnly] = useState<boolean>(true);
+  const [serverDriver, setServerDriver] = useState<any>(null);
+  const [kycDocs, setKycDocs] = useState<any[]>([]);
+  const [dispatchOffers, setDispatchOffers] = useState<any[]>([]);
+  const [radarJobs, setRadarJobs] = useState<any[]>([]);
+  const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
+  const [serverDeliveries, setServerDeliveries] = useState<any[]>([]);
+  const [podModalOpen, setPodModalOpen] = useState(false);
 
-  const completedDeliveries = deliveries.filter(d => d.status === 'DELIVERED');
+  const loadDriverWorkspace = useCallback(async () => {
+    try {
+      const [dispRes, delRes] = await Promise.all([
+        fetch('/api/dispatch', { cache: 'no-store' }),
+        fetch('/api/deliveries', { cache: 'no-store' }),
+      ]);
+      if (dispRes.ok) {
+        const dData = await dispRes.json();
+        if (dData.success) {
+          setServerDriver(dData.driver);
+          setKycDocs(dData.kycDocuments || []);
+          setDispatchOffers(dData.pendingOffers || []);
+          setRadarJobs(dData.openRadarJobs || []);
+          setPayoutRecords(dData.driverPayouts || []);
+          if (dData.driver) {
+            setIsDriverOnline(Boolean(dData.driver.isOnline && dData.driver.isOnDuty));
+            if (dData.driver.vehicleType) {
+              setDriverVehicleType(dData.driver.vehicleType);
+            }
+          }
+        }
+      }
+      if (delRes.ok) {
+        const delData = await delRes.json();
+        if (delData.success && Array.isArray(delData.deliveries)) {
+          setServerDeliveries(delData.deliveries);
+        }
+      }
+    } catch {
+      // Fallback safely
+    }
+  }, [setIsDriverOnline, setDriverVehicleType]);
 
-  // Dynamic driver profile adapting to active vehicle
+  useEffect(() => {
+    loadDriverWorkspace();
+    const timer = setInterval(loadDriverWorkspace, 7000);
+    return () => clearInterval(timer);
+  }, [loadDriverWorkspace]);
+
+  const effectiveDeliveries = serverDeliveries.length > 0 ? serverDeliveries : deliveries;
+  const completedDeliveries = effectiveDeliveries.filter(d => d.status === 'DELIVERED');
+
   const driverProfile = {
-    id: currentUser.id || 'drv-imran',
-    name: currentUser.name || 'Mohd. Imran Khan',
-    phone: currentUser.phone || '+91 94150 99999',
+    id: serverDriver?.userId || currentUser.id || 'usr_drv_imran',
+    name: serverDriver?.fullName || currentUser.name || 'Mohd. Imran Khan',
+    phone: serverDriver?.phone || currentUser.phone || '+91 94150 99999',
+    kycStatus: serverDriver?.kycStatus || 'APPROVED',
     vehicleNumber:
-      driverVehicleType === 'TWO_WHEELER'
-        ? 'UP32 EZ 1024'
+      serverDriver?.vehicleRegNumber ||
+      (driverVehicleType === 'TWO_WHEELER'
+        ? 'UP32 EV 1024'
         : driverVehicleType === 'THREE_WHEELER_AUTO'
         ? 'UP32 AT 8841'
-        : 'UP32 EZ 4912',
+        : 'UP32 EZ 4912'),
     vehicleModel:
-      driverVehicleType === 'TWO_WHEELER'
-        ? '2-Wheeler (Hero Nyx Cargo)'
+      serverDriver?.vehicleModel ||
+      (driverVehicleType === 'TWO_WHEELER'
+        ? 'Hero Nyx Cargo EV'
         : driverVehicleType === 'THREE_WHEELER_AUTO'
         ? '3-Wheeler Auto (Bajaj Maxima)'
-        : 'Tata Ace Gold CNG',
-    vehicleType: driverVehicleType,
+        : 'Tata Ace Gold CNG'),
+    vehicleType: serverDriver?.vehicleType || driverVehicleType,
+    maxPayloadKg: serverDriver?.maxPayloadKg || 750,
+    rating: serverDriver?.rating ?? driverEarnings.rating,
+    totalTrips: serverDriver?.totalTrips ?? driverEarnings.completedTrips,
+    totalEarnings: serverDriver?.totalEarnings ?? driverEarnings.thisMonth,
+    incentivesEarned: serverDriver?.incentivesEarned ?? 2400,
+    commissionPaid: serverDriver?.commissionPaid ?? 6025,
+    bankAccountNo: serverDriver?.bankAccountNo || '391000249102',
+    bankIfsc: serverDriver?.bankIfsc || 'SBIN0004120',
   };
 
-  // Open broadcast jobs waiting for any driver to accept
-  const allBroadcastJobs = deliveries.filter(
-    d =>
-      (d.status === 'BOOKING_CREATED' || !d.driverId) &&
-      d.status !== 'DELIVERED' &&
-      d.status !== 'CANCELLED'
-  );
+  const allBroadcastJobs =
+    radarJobs.length > 0
+      ? radarJobs
+      : effectiveDeliveries.filter(
+          d =>
+            ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status) &&
+            !d.driverId
+        );
 
-  // Filter jobs matching the driver's vehicle
   const broadcastJobs = allBroadcastJobs.filter(d => {
     if (!filterMyVehicleOnly) return true;
     return isVehicleMatched(d.vehicleType, driverVehicleType);
   });
 
-  // Active trip assigned to this driver
   const activeTrip =
-    deliveries.find(
+    effectiveDeliveries.find(
       d =>
         (d.driverId === driverProfile.id ||
-          d.driverName === driverProfile.name ||
-          (d.driverId && d.status !== 'BOOKING_CREATED')) &&
-        d.status !== 'DELIVERED' &&
-        d.status !== 'CANCELLED'
+          d.driverName === driverProfile.name) &&
+        !['DELIVERED', 'CANCELLED', 'DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
     ) || null;
 
-  const handleAcceptJob = (jobId: string) => {
-    const success = acceptDeliveryJob(jobId, {
-      id: driverProfile.id,
-      name: driverProfile.name,
-      phone: driverProfile.phone,
-    });
-    if (success) {
+  const handleAcceptJob = async (jobId: string, offerId?: string) => {
+    try {
+      const res = await fetch('/api/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'respond', deliveryId: jobId, decision: 'ACCEPT', offerId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Booking already taken or unavailable.');
+        return;
+      }
       confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+      showToast('Ride claimed atomically! Proceed to pickup.');
+      await loadDriverWorkspace();
+    } catch {
+      showToast('Network error claiming delivery.');
     }
   };
 
-  const handleVerifyPickup = () => {
-    if (!activeTrip) return;
-    if (!pickupOtpInput || pickupOtpInput.length !== 4) {
-      showToast('Please enter the 4-digit Pickup OTP provided by the sender.');
-      return;
-    }
+  const handleRejectJob = async (jobId: string, offerId?: string) => {
+    try {
+      await fetch('/api/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'respond', deliveryId: jobId, decision: 'REJECT', offerId }),
+      });
+      showToast('Offer declined & reassigned to nearby fleet.');
+      await loadDriverWorkspace();
+    } catch {}
+  };
 
-    const success = verifyPickupOtp(activeTrip.id, pickupOtpInput);
-    if (success) {
-      setPickupOtpInput('');
+  const handleDutyToggle = async () => {
+    const nextOnline = !isDriverOnline;
+    try {
+      const res = await fetch('/api/dispatch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'toggleDuty',
+          isOnline: nextOnline,
+          isOnDuty: nextOnline,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Could not update duty status.');
+        return;
+      }
+      setIsDriverOnline(nextOnline);
+      showToast(nextOnline ? 'You are now ONLINE & ON-DUTY for dispatches!' : 'You are now OFFLINE.');
+      await loadDriverWorkspace();
+    } catch {
+      showToast('Network error toggling duty.');
     }
   };
 
-  const handleVerifyDrop = () => {
-    if (!activeTrip) return;
-    if (!dropOtpInput || dropOtpInput.length !== 4) {
-      showToast('Please enter the 4-digit Delivery OTP provided by the buyer.');
-      return;
+  const handleVerifyPickup = async (otp: string): Promise<boolean> => {
+    if (!activeTrip) return false;
+    try {
+      const res = await fetch(`/api/deliveries/${activeTrip.id}/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otpType: 'PICKUP', otp, packageCondition: 'Verified Intact at Pickup' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Invalid Pickup OTP.');
+        return false;
+      }
+      confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+      showToast('Pickup OTP Verified! Ride & live GPS tracking active.');
+      await loadDriverWorkspace();
+      return true;
+    } catch {
+      return false;
     }
+  };
 
-    const success = verifyDeliveryOtp(activeTrip.id, dropOtpInput, 'delivery');
-    if (success) {
-      setDropOtpInput('');
+  const handlePodSubmit = async (podPayload: {
+    otp: string;
+    receiverName: string;
+    packageCondition: string;
+    signatureDataUrl?: string;
+    deliveryPhotoUrl?: string;
+  }): Promise<boolean> => {
+    if (!activeTrip) return false;
+    try {
+      const res = await fetch(`/api/deliveries/${activeTrip.id}/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          otpType: 'DELIVERY',
+          ...podPayload,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Invalid Delivery OTP.');
+        return false;
+      }
+      confetti({ particleCount: 100, spread: 90, origin: { y: 0.6 } });
+      showToast('Delivery completed & Proof of Delivery saved!');
+      await loadDriverWorkspace();
+      return true;
+    } catch {
+      return false;
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      {/* Pending Admin KYC Approval Guard */}
+      {driverProfile.kycStatus !== 'APPROVED' && (
+        <div className="p-5 rounded-3xl bg-rose-500/10 border-2 border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-3 text-rose-200">
+            <AlertCircle className="w-6 h-6 text-rose-400 shrink-0" />
+            <div>
+              <h4 className="font-black text-sm text-rose-300">
+                Driver Onboarding Pending Admin Verification ({driverProfile.kycStatus})
+              </h4>
+              <p className="text-zinc-300 mt-0.5">
+                Your Aadhaar, PAN, Driving Licence &amp; RC documents are awaiting Operations Admin review. Dispatch acceptance stays locked until approval.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('kyc')}
+            className="px-4 py-2 rounded-xl bg-rose-500 text-white font-black shrink-0 cursor-pointer"
+          >
+            View KYC Status
+          </button>
+        </div>
+      )}
+
       {/* Role Verification Banner if user is not in DRIVER role */}
       {currentUser.role !== 'DRIVER' && userRole !== 'DRIVER' && (
         <div className="p-4 sm:p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
@@ -220,12 +364,12 @@ export default function DriverDashboardPage() {
 
           <button
             type="button"
-            onClick={triggerIncomingJobRadar}
-            className="p-3 sm:px-4 sm:py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 flex items-center gap-1.5 transition-transform hover:scale-105"
-            title="Simulate an incoming dispatch radar job notification"
+            onClick={loadDriverWorkspace}
+            className="p-3 sm:px-4 sm:py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer"
+            title="Refresh live dispatch radar"
           >
             <Radio className="w-4 h-4 animate-pulse" />
-            <span className="hidden sm:inline">Radar Broadcast</span>
+            <span className="hidden sm:inline">Refresh Radar</span>
             <span className="sm:hidden">Radar</span>
           </button>
 
@@ -243,11 +387,9 @@ export default function DriverDashboardPage() {
           </div>
 
           <button
-            onClick={() => {
-              setIsDriverOnline(!isDriverOnline);
-              showToast(isDriverOnline ? 'You are now OFFLINE' : 'You are now ONLINE for dispatches!');
-            }}
-            className={`p-3.5 rounded-2xl transition-all shadow-lg flex items-center gap-2 font-bold text-xs ${
+            type="button"
+            onClick={handleDutyToggle}
+            className={`p-3.5 rounded-2xl transition-all shadow-lg flex items-center gap-2 font-bold text-xs cursor-pointer ${
               isDriverOnline
                 ? 'bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-emerald-500/30'
                 : 'bg-slate-800 hover:bg-slate-700 text-slate-400'
@@ -496,9 +638,9 @@ export default function DriverDashboardPage() {
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 block uppercase font-bold">Driver Payout</span>
+                        <span className="text-[10px] text-slate-400 block uppercase font-bold">Driver Earning</span>
                         <span className="text-lg font-black text-emerald-400">
-                          ₹{(job.fare?.total || job.pricing?.totalAmount || 380).toLocaleString('en-IN')}
+                          ₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')}
                         </span>
                       </div>
                     </div>
@@ -525,14 +667,23 @@ export default function DriverDashboardPage() {
                     </div>
 
                     {isJobMatched ? (
-                      <button
-                        type="button"
-                        onClick={() => handleAcceptJob(job.id)}
-                        className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>ACCEPT RIDE (₹{(job.fare?.total || job.pricing?.totalAmount || 380).toLocaleString('en-IN')})</span>
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
+                          className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>ACCEPT RIDE (₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')})</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRejectJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
+                          className="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl border border-slate-700 cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </div>
                     ) : (
                       <div className="flex gap-2">
                         <button
@@ -671,8 +822,8 @@ export default function DriverDashboardPage() {
                       <MapPin className="w-3.5 h-3.5" />
                       1. Source (Pickup Point)
                     </span>
-                    <span className="font-mono text-[11px] text-black font-black bg-emerald-400 px-2.5 py-0.5 rounded-lg">
-                      Pickup OTP: {activeTrip.pickupOtp || activeTrip.pickup?.otp || '4921'}
+                    <span className="font-mono text-[10px] text-emerald-300 font-bold bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 rounded-lg">
+                      {activeTrip.otps?.pickup?.verifiedAt ? '✓ Pickup OTP Verified' : 'Collect OTP at Pickup'}
                     </span>
                   </div>
                   <p className="font-extrabold text-sm text-white">{activeTrip.pickup.contactName}</p>
@@ -717,15 +868,30 @@ export default function DriverDashboardPage() {
                 booking={activeTrip}
                 isDriverView={true}
                 onPickupOtpSubmit={(otp) => {
-                  return verifyPickupOtp(activeTrip.id, otp);
+                  handleVerifyPickup(otp);
+                  return true;
                 }}
-                onDropOtpSubmit={(otp) => {
-                  return verifyDeliveryOtp(activeTrip.id, otp, 'delivery');
+                onDropOtpSubmit={() => {
+                  setPodModalOpen(true);
+                  return false;
                 }}
-                onArrivedAtDrop={() => {
-                  updateDeliveryStatus(activeTrip.id, 'OUT_FOR_DELIVERY');
-                  showToast('Arrived at drop location! Ready for recipient Drop OTP.');
+                onArrivedAtDrop={async () => {
+                  await fetch(`/api/deliveries/${activeTrip.id}/telemetry`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ stage: 'OUT_FOR_DELIVERY', note: 'Driver arrived at destination' }),
+                  });
+                  await loadDriverWorkspace();
+                  showToast('Marked arrived at destination! Complete POD & verify receiver OTP.');
                 }}
+              />
+
+              <ProofOfDeliveryModal
+                open={podModalOpen}
+                defaultReceiverName={activeTrip.drop.contactName}
+                trackingNumber={activeTrip.trackingNumber}
+                onClose={() => setPodModalOpen(false)}
+                onSubmit={handlePodSubmit}
               />
             </div>
           ) : (
@@ -793,7 +959,7 @@ export default function DriverDashboardPage() {
                     </div>
 
                     <div className="text-[10px] text-slate-400 font-mono pt-1">
-                      Drop OTP: {del.drop.otp} &bull; Completed: {del.timeline.find(t => t.stage === 'DELIVERED')?.time || del.createdAt}
+                      POD Receiver: {del.proofOfDelivery?.receiverName || del.drop.contactName} &bull; Completed: {del.updatedAt}
                     </div>
                   </div>
 
@@ -830,25 +996,25 @@ export default function DriverDashboardPage() {
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white">Registered Fleet Vehicle</h3>
-              <p className="text-xs text-slate-500">Commercial permit approved by RTO Lucknow</p>
+              <p className="text-xs text-slate-500">RC &amp; Commercial Permit Details</p>
             </div>
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">
-              Active on Portex Fleet
+              {driverProfile.kycStatus}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
               <span className="text-slate-400 block text-[10px] uppercase">Make &amp; Model</span>
-              <span className="font-bold text-sm text-slate-900 dark:text-white">Tata Ace Gold CNG</span>
+              <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.vehicleModel}</span>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
               <span className="text-slate-400 block text-[10px] uppercase">Registration Number</span>
-              <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400">UP32 EZ 4912</span>
+              <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400">{driverProfile.vehicleNumber}</span>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
               <span className="text-slate-400 block text-[10px] uppercase">Cargo Payload Limit</span>
-              <span className="font-bold text-sm text-slate-900 dark:text-white">750 kg</span>
+              <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.maxPayloadKg} kg</span>
             </div>
           </div>
         </div>
@@ -860,29 +1026,44 @@ export default function DriverDashboardPage() {
           <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white">KYC Verification Status</h3>
-              <p className="text-xs text-slate-500">Verified by Mango Tech Enterprises Compliance Desk</p>
+              <p className="text-xs text-slate-500">Reviewed by Operations Admin Compliance Desk</p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> 100% KYC Approved
+            <span className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${
+              driverProfile.kycStatus === 'APPROVED'
+                ? 'bg-emerald-500/20 text-emerald-400'
+                : 'bg-amber-500/20 text-amber-400'
+            }`}>
+              <CheckCircle2 className="w-3.5 h-3.5" /> {driverProfile.kycStatus}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-slate-800 dark:text-slate-200">Commercial Driving License</span>
-                <p className="text-[11px] text-slate-500">DL No: UP32 20180092144 (Valid till 2032)</p>
+            {kycDocs.length > 0 ? kycDocs.map(doc => (
+              <div key={doc.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-slate-800 dark:text-slate-200">{doc.docType}</span>
+                  <p className="text-[11px] text-slate-500 font-mono">{doc.docNumber}</p>
+                </div>
+                <span className="text-emerald-500 font-bold text-xs">{doc.status}</span>
               </div>
-              <span className="text-emerald-500 font-bold text-xs">Verified</span>
-            </div>
-
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-slate-800 dark:text-slate-200">Aadhaar Identity Card</span>
-                <p className="text-[11px] text-slate-500">UIDAI Verified via OTP</p>
-              </div>
-              <span className="text-emerald-500 font-bold text-xs">Verified</span>
-            </div>
+            )) : (
+              <>
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">Commercial Driving Licence</span>
+                    <p className="text-[11px] text-slate-500">{serverDriver?.drivingLicense || 'UP32 20190048192'}</p>
+                  </div>
+                  <span className="text-emerald-500 font-bold text-xs">{driverProfile.kycStatus}</span>
+                </div>
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                  <div>
+                    <span className="font-bold text-slate-800 dark:text-slate-200">Aadhaar &amp; PAN</span>
+                    <p className="text-[11px] text-slate-500">{serverDriver?.aadhaarMasked || 'XXXX-XXXX-8412'} • {serverDriver?.panNumber || 'Verified'}</p>
+                  </div>
+                  <span className="text-emerald-500 font-bold text-xs">{driverProfile.kycStatus}</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -890,17 +1071,35 @@ export default function DriverDashboardPage() {
       {/* Tab 4: Earnings & Bank Payouts */}
       {activeTab === 'earnings' && (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-white">Bank Account &amp; Daily Settlement</h3>
-              <p className="text-xs text-slate-500">HDFC Bank &bull; A/C ending in 4912 &bull; IFSC: HDFC0001248</p>
+              <h3 className="font-bold text-base text-slate-900 dark:text-white">Bank Account &amp; Settlement Ledger</h3>
+              <p className="text-xs text-slate-500 font-mono">
+                A/C ****{driverProfile.bankAccountNo.slice(-4)} &bull; IFSC {driverProfile.bankIfsc} &bull; Total Earned ₹{driverProfile.totalEarnings.toLocaleString('en-IN')}
+              </p>
             </div>
-            <button
-              onClick={() => showToast('Instant withdrawal of ₹2,840 initiated to HDFC Bank!')}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-500/20"
-            >
-              Withdraw to Bank Now
-            </button>
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-xs">
+              Commission Paid: ₹{driverProfile.commissionPaid.toLocaleString('en-IN')} &bull; Incentives: ₹{driverProfile.incentivesEarned.toLocaleString('en-IN')}
+            </span>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            {payoutRecords.length === 0 ? (
+              <p className="text-slate-400">Complete trips to generate bank settlement records.</p>
+            ) : (
+              payoutRecords.map(p => (
+                <div key={p.id} className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span className="font-mono font-bold text-white">{p.referenceId}</span>
+                    <span className="block text-[11px] text-slate-400">{p.bankAccount} &bull; {new Date(p.createdAt).toLocaleString()}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-black text-emerald-400 block">₹{p.amount.toLocaleString('en-IN')}</span>
+                    <span className="text-[10px] uppercase font-bold text-amber-300">{p.status}</span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

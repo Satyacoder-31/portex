@@ -35,6 +35,7 @@ yarn-error.log*
 
 # vercel
 .vercel
+.portex-db/
 
 # android
 .gradle/
@@ -49,3 +50,4 @@ release-apks/
 next-env.d.ts
 
 .vercel
+.portex-db/

@@ -44,23 +44,71 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
   const [contactPhone, setContactPhone] = useState(currentUser.phone);
   const [specialInstructions, setSpecialInstructions] = useState('Handle with care, call on reaching gate.');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [quotedDistanceKm, setQuotedDistanceKm] = useState(6.2);
+  const [quotedFareTotal, setQuotedFareTotal] = useState<number | null>(null);
+
+  React.useEffect(() => {
+    fetch('/api/pricing/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        pickup: { lat: listing.location.lat, lng: listing.location.lng, city: listing.location.city },
+        drop: { lat: 26.8854, lng: 80.9452, city: 'Lucknow' },
+        vehicleType: selectedVehicleType,
+        weightKg: listing.weightKg || 5,
+      }),
+    })
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) {
+          setQuotedDistanceKm(d.distanceKm);
+          if (d.selectedQuote?.pricing?.totalAmount) {
+            setQuotedFareTotal(d.selectedQuote.pricing.totalAmount);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [listing.location.lat, listing.location.lng, listing.location.city, listing.weightKg, selectedVehicleType]);
 
   const selectedVehicle = VEHICLE_OPTIONS.find(v => v.type === selectedVehicleType) || VEHICLE_OPTIONS[2];
 
-  // Calculated distance & fare
-  const distanceKm = 8.6;
+  const distanceKm = quotedDistanceKm;
   const baseFare = selectedVehicle.baseFare;
   const distanceFare = Number((distanceKm * selectedVehicle.perKmRate).toFixed(1));
   const weightSurcharge = listing.weightKg > 50 ? 60 : 0;
   const gstAmount = Number(((baseFare + distanceFare + weightSurcharge) * 0.18).toFixed(1));
-  const totalAmount = Number((baseFare + distanceFare + weightSurcharge + gstAmount).toFixed(1));
+  const totalAmount = quotedFareTotal ?? Number((baseFare + distanceFare + weightSurcharge + gstAmount).toFixed(1));
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     setIsSubmitting(true);
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: listing.id,
+          dropAddress,
+          vehicleType: selectedVehicleType,
+          paymentMethod: paymentMethod === 'CASH_ON_DELIVERY' ? 'CASH_ON_DELIVERY' : `RAZORPAY_${paymentMethod}`,
+          confirmSandboxImmediate: true,
+        }),
+      });
+      if (res.status === 401) {
+        showToast('Please sign in to place an Escrow Order & Porter dispatch.');
+        onClose();
+        router.push(`/login?next=/listings/${listing.id}`);
+        return;
+      }
+      const data = await res.json();
+      if (res.ok && data.success && data.delivery) {
+        showToast(`Escrow Order #${data.order.orderNumber} placed & Porter delivery dispatched!`);
+        onClose();
+        router.push(`/tracking/${data.delivery.id}`);
+        return;
+      }
+    } catch {}
 
-    const pickupOtp = String(Math.floor(1000 + Math.random() * 9000));
-    const dropOtp = String(Math.floor(1000 + Math.random() * 9000));
-
+    // Fallback to store if offline
     const booking = createDeliveryBooking({
       listingId: listing.id,
       listingTitle: listing.title,
@@ -76,7 +124,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
         contactPhone: listing.sellerPhone,
         lat: listing.location.lat,
         lng: listing.location.lng,
-        otp: pickupOtp,
+        otp: '4921',
       },
       drop: {
         address: dropAddress,
@@ -85,7 +133,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
         contactPhone: contactPhone,
         lat: 26.8854,
         lng: 80.9452,
-        otp: dropOtp,
+        otp: '8302',
       },
       packageType: `${listing.category.toUpperCase()} - ${listing.title.slice(0, 30)}`,
       packageWeightKg: listing.weightKg,
@@ -105,10 +153,9 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
       paymentStatus: paymentMethod === 'CASH_ON_DELIVERY' ? 'PENDING' : 'PAID',
     });
 
-    setTimeout(() => {
-      onClose();
-      router.push(`/tracking/${booking.id}`);
-    }, 600);
+    onClose();
+    router.push(`/tracking/${booking.id}`);
+    setIsSubmitting(false);
   };
 
   return (

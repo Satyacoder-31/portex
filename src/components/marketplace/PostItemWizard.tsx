@@ -84,6 +84,35 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
 
+  // Automatic Draft Save & Restore for 8-step Listing Wizard
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem('portex_sell_draft_v1');
+      if (saved) {
+        const d = JSON.parse(saved);
+        if (d.title) setTitle(d.title);
+        if (d.description) setDescription(d.description);
+        if (d.category) setCategory(d.category);
+        if (d.subCategory) setSubCategory(d.subCategory);
+        if (d.condition) setCondition(d.condition);
+        if (d.price) setPrice(d.price);
+        if (d.address) setAddress(d.address);
+        if (d.city) setCity(d.city);
+        if (d.weightKg) setWeightKg(d.weightKg);
+        if (d.dimensions) setDimensions(d.dimensions);
+      }
+    } catch {}
+  }, []);
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem(
+        'portex_sell_draft_v1',
+        JSON.stringify({ title, description, category, subCategory, condition, price, address, city, weightKg, dimensions })
+      );
+    } catch {}
+  }, [title, description, category, subCategory, condition, price, address, city, weightKg, dimensions]);
+
   const stepsList = [
     { num: 1, title: 'Category' },
     { num: 2, title: 'Details' },
@@ -267,6 +296,9 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
 
     setPublishedListingId(created.id);
     setIsPublishing(false);
+    try {
+      localStorage.removeItem('portex_sell_draft_v1');
+    } catch {}
 
     try {
       confetti({

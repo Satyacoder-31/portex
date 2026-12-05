@@ -38,6 +38,7 @@ import {
 import { usePortex } from '@/lib/store/portexStore';
 import ListingCard from '@/components/marketplace/ListingCard';
 import InvoiceModal from '@/components/common/InvoiceModal';
+import AccountHubPanel from '@/components/dashboard/AccountHubPanel';
 import { DeliveryBooking, UserRole, DeliveryVehicleType } from '@/types';
 import confetti from 'canvas-confetti';
 import { compressImageFile } from '@/lib/utils/imageUpload';
@@ -1453,6 +1454,9 @@ function DashboardContent() {
           </form>
         </div>
       )}
+
+      {/* Real Backend Account Hub: Escrow Orders, Saved Addresses, Payment Methods, Notifications, Memberships & Support */}
+      <AccountHubPanel />
 
       {/* Invoice Modal Preview if requested */}
       {selectedInvoiceBooking && (

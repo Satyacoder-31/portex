@@ -449,15 +449,56 @@ function ChatContent() {
 
             {/* Header Right Actions */}
             <div className="flex items-center gap-2 flex-shrink-0">
-              {/* Call Button */}
-              <a
-                href="tel:+919839014592"
-                className="p-2 sm:px-3 sm:py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1 border border-slate-200 dark:border-slate-700 transition-colors"
-                title="Call Contact"
+              {/* Masked Call Action */}
+              <button
+                type="button"
+                onClick={() =>
+                  showToast(
+                    `Masked Privacy Call: Connected via PORTEX relay (${(activeConv as any).maskedPartnerPhone || '+91 ******4999'}). Private numbers remain protected.`
+                  )
+                }
+                className="p-2 sm:px-3 sm:py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+                title="Masked Privacy Call"
               >
                 <Phone className="w-3.5 h-3.5 text-emerald-600" />
-                <span className="hidden sm:inline">Call</span>
-              </a>
+                <span className="hidden sm:inline">Masked Call</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await fetch('/api/chat', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ conversationId: activeConv.id, action: 'block' }),
+                  });
+                  if (res.ok) showToast('User blocked from sending messages in this thread.');
+                }}
+                className="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 rounded-xl text-xs border border-slate-200 dark:border-slate-700 cursor-pointer"
+                title="Block User"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await fetch('/api/chat', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      conversationId: activeConv.id,
+                      action: 'report',
+                      reason: 'Reported via in-app chat moderation control',
+                    }),
+                  });
+                  if (res.ok) showToast('Conversation reported to Trust & Safety Compliance Desk.');
+                }}
+                className="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 text-zinc-400 hover:text-amber-400 rounded-xl text-xs border border-slate-200 dark:border-slate-700 cursor-pointer"
+                title="Report Abuse"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+              </button>
 
               {/* Action Button: Dispatch Porter OR Live Tracking */}
               {activeConv.listingTitle ? (

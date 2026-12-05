@@ -1,373 +1,1076 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Truck,
   MapPin,
   Package,
   Calendar,
-  Clock,
   ShieldCheck,
   ArrowRight,
-  Info,
   CheckCircle2,
   Navigation,
+  LocateFixed,
+  Plus,
+  Trash2,
+  Camera,
+  Tag,
+  User,
+  Phone,
+  CreditCard,
+  AlertCircle,
+  Loader2,
+  Bookmark,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { DeliveryVehicleType } from '@/types';
-import { VEHICLE_OPTIONS } from '@/lib/data/mockData';
-import VehicleSelector from '@/components/delivery/VehicleSelector';
 import LiveMap from '@/components/common/LiveMap';
+import { compressImageFile } from '@/lib/utils/imageUpload';
+import type { VehicleFareQuoteItem } from '@/lib/server/pricingEngine';
+
+interface LocationFieldState {
+  address: string;
+  city: string;
+  lat: number;
+  lng: number;
+  contactName: string;
+  contactPhone: string;
+}
+
+interface PlaceSuggestion {
+  placeId: string;
+  name: string;
+  address: string;
+  lat?: number;
+  lng?: number;
+}
 
 export default function DeliverPage() {
   const router = useRouter();
-  const { currentUser, createDeliveryBooking, openAuthModal } = usePortex();
+  const { currentUser, isLoggedIn, showToast } = usePortex();
 
-  // Booking Form State - synced with currentUser.porterProfile if available
-  const [pickupAddress, setPickupAddress] = useState(
-    currentUser.porterProfile?.defaultPickupAddress || 'Gomti Nagar Extension, Sector 4, Lucknow'
-  );
-  const [dropAddress, setDropAddress] = useState('E-3/776, Sector-I Aliganj, Lucknow, UP 226024');
-  const [packageType, setPackageType] = useState(
-    currentUser.porterProfile?.frequentCargoType || 'Furniture & Home Appliances'
-  );
-  const [weightKg, setWeightKg] = useState<number>(45);
-  const [dimensions, setDimensions] = useState('120 x 80 x 60 cm');
-  const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>(
-    currentUser.porterProfile?.preferredVehicle || 'TATA_ACE_MINI_TRUCK'
-  );
-  const [pickupTime, setPickupTime] = useState<'NOW' | 'LATER'>('NOW');
-  const [specialInstructions, setSpecialInstructions] = useState('Fragile items. Please bring packing blankets.');
-  const [isBooking, setIsBooking] = useState(false);
+  // Pickup, Intermediate Stops, Destination
+  const [pickup, setPickup] = useState<LocationFieldState>({
+    address: 'Hazratganj Central Hub, Lucknow, UP 226001',
+    city: 'Lucknow',
+    lat: 26.8467,
+    lng: 80.9462,
+    contactName: currentUser.name || 'Krishna Verma',
+    contactPhone: currentUser.phone || '+91 98765 43210',
+  });
+  const [drop, setDrop] = useState<LocationFieldState>({
+    address: 'E-3/776, Sector-I Aliganj, Lucknow, UP 226024',
+    city: 'Lucknow',
+    lat: 26.8854,
+    lng: 80.9452,
+    contactName: currentUser.name || 'Receiver Contact',
+    contactPhone: currentUser.phone || '+91 98765 43210',
+  });
+  const [waypoints, setWaypoints] = useState<Array<{ id: string; address: string; lat: number; lng: number }>>([]);
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
 
-  // Dynamic distance calculation simulation
-  const distanceKm = 11.4;
-  const selectedVehicle = VEHICLE_OPTIONS.find(v => v.type === selectedVehicleType) || VEHICLE_OPTIONS[2];
+  // Autocomplete State
+  const [activeSearchSlot, setActiveSearchSlot] = useState<'pickup' | 'drop' | string | null>(null);
+  const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
+  const [searchingPlace, setSearchingPlace] = useState(false);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Pricing formula
-  const baseFare = selectedVehicle.baseFare;
-  const distanceFare = Number((distanceKm * selectedVehicle.perKmRate).toFixed(1));
-  const weightSurcharge = weightKg > 100 ? 100 : weightKg > 30 ? 50 : 0;
-  const gstAmount = Number(((baseFare + distanceFare + weightSurcharge) * 0.18).toFixed(1));
-  const totalAmount = Number((baseFare + distanceFare + weightSurcharge + gstAmount).toFixed(1));
+  // Cargo & Vehicle State
+  const [packageCategory, setPackageCategory] = useState('Electronics & Fragile Goods');
+  const [packageType, setPackageType] = useState('Commercial Parcel / Home Goods');
+  const [weightKg, setWeightKg] = useState<number>(25);
+  const [dimensions, setDimensions] = useState('90 x 60 x 50 cm');
+  const [parcelPhotos, setParcelPhotos] = useState<string[]>([]);
+  const [specialInstructions, setSpecialInstructions] = useState('Handle carefully. Call contact on arrival.');
+  const [needLoadingHelper, setNeedLoadingHelper] = useState(true);
+  const [scheduleMode, setScheduleMode] = useState<'NOW' | 'LATER'>('NOW');
+  const [scheduledFor, setScheduledFor] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState('');
+  const [promoMessage, setPromoMessage] = useState<string | null>(null);
 
-  const handleBookDelivery = (e: React.FormEvent) => {
+  // Dynamic Quotes from Backend Pricing Engine + Ola Maps
+  const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
+  const [quotes, setQuotes] = useState<VehicleFareQuoteItem[]>([]);
+  const [distanceKm, setDistanceKm] = useState<number>(5.3);
+  const [durationMins, setDurationMins] = useState<number>(20);
+  const [routeSource, setRouteSource] = useState<string>('OLA_MAPS');
+  const [quoting, setQuoting] = useState(false);
+
+  // Payment & Checkout State
+  const [paymentMethod, setPaymentMethod] = useState<'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'CASH_ON_DELIVERY'>('RAZORPAY_UPI');
+  const [bookingLoading, setBookingLoading] = useState(false);
+  const [paymentModalData, setPaymentModalData] = useState<{
+    deliveryId: string;
+    trackingNumber: string;
+    providerOrderId: string;
+    providerMode: string;
+    amount: number;
+  } | null>(null);
+  const [confirmingPay, setConfirmingPay] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Load saved addresses if signed in
+  useEffect(() => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && Array.isArray(d.addresses)) {
+          setSavedAddresses(d.addresses);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Recompute real dynamic fare quote from backend Pricing Engine + Ola Maps on any route/weight/promo change
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setQuoting(true);
+      try {
+        const res = await fetch('/api/pricing/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pickup: { lat: pickup.lat, lng: pickup.lng, city: pickup.city },
+            drop: { lat: drop.lat, lng: drop.lng, city: drop.city },
+            waypoints: waypoints.map(w => ({ lat: w.lat, lng: w.lng })),
+            vehicleType: selectedVehicleType,
+            weightKg,
+            needLoadingHelper,
+            promoCode: appliedPromoCode || undefined,
+          }),
+        });
+        const data = await res.json();
+        if (!cancelled && data.success) {
+          setQuotes(data.quotes || []);
+          setDistanceKm(data.distanceKm);
+          setDurationMins(data.durationMins);
+          setRouteSource(data.routeSource || 'OLA_MAPS');
+          setPromoMessage(data.promoError || (data.appliedPromoCode ? `Promo ${data.appliedPromoCode} applied!` : null));
+        }
+      } catch {
+        // Keep last quote
+      } finally {
+        if (!cancelled) setQuoting(false);
+      }
+    }, 350);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    pickup.lat,
+    pickup.lng,
+    pickup.city,
+    drop.lat,
+    drop.lng,
+    drop.city,
+    waypoints,
+    weightKg,
+    needLoadingHelper,
+    appliedPromoCode,
+    selectedVehicleType,
+  ]);
+
+  const activeQuote =
+    quotes.find(q => q.vehicle.type === selectedVehicleType) ||
+    quotes.find(q => q.isCompatibleWeight) ||
+    quotes[0];
+
+  const handlePlaceSearch = (slot: string, query: string) => {
+    setActiveSearchSlot(slot);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    if (query.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    searchDebounceRef.current = setTimeout(async () => {
+      setSearchingPlace(true);
+      try {
+        const res = await fetch(
+          `/api/olamaps/places/autocomplete?q=${encodeURIComponent(query)}&lat=${pickup.lat}&lng=${pickup.lng}`
+        );
+        const data = await res.json();
+        if (data.success && Array.isArray(data.predictions)) {
+          setSuggestions(data.predictions);
+        }
+      } catch {
+        setSuggestions([]);
+      } finally {
+        setSearchingPlace(false);
+      }
+    }, 320);
+  };
+
+  const handleSelectSuggestion = async (slot: string, item: PlaceSuggestion) => {
+    let lat = item.lat;
+    let lng = item.lng;
+    let resolvedAddress = item.address || item.name;
+
+    if (lat === undefined || lng === undefined) {
+      try {
+        const geo = await fetch(`/api/olamaps/geocode?address=${encodeURIComponent(resolvedAddress)}`).then(r => r.json());
+        if (geo.success && geo.result) {
+          lat = geo.result.lat;
+          lng = geo.result.lng;
+          resolvedAddress = geo.result.formattedAddress || resolvedAddress;
+        }
+      } catch {}
+    }
+
+    const finalLat = lat ?? 26.8467;
+    const finalLng = lng ?? 80.9462;
+
+    if (slot === 'pickup') {
+      setPickup(p => ({ ...p, address: resolvedAddress, lat: finalLat, lng: finalLng }));
+    } else if (slot === 'drop') {
+      setDrop(d => ({ ...d, address: resolvedAddress, lat: finalLat, lng: finalLng }));
+    } else {
+      setWaypoints(prev =>
+        prev.map(w => (w.id === slot ? { ...w, address: resolvedAddress, lat: finalLat, lng: finalLng } : w))
+      );
+    }
+    setSuggestions([]);
+    setActiveSearchSlot(null);
+  };
+
+  const detectCurrentGpsFor = (slot: 'pickup' | 'drop') => {
+    if (typeof window === 'undefined' || !('geolocation' in navigator)) {
+      showToast('GPS is unavailable on this browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        const { latitude, longitude } = pos.coords;
+        let resolvedAddr = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+        try {
+          const rev = await fetch(`/api/olamaps/geocode?lat=${latitude}&lng=${longitude}`).then(r => r.json());
+          if (rev.success && rev.result?.formattedAddress) resolvedAddr = rev.result.formattedAddress;
+        } catch {}
+
+        if (slot === 'pickup') {
+          setPickup(p => ({ ...p, address: resolvedAddr, lat: latitude, lng: longitude }));
+        } else {
+          setDrop(d => ({ ...d, address: resolvedAddr, lat: latitude, lng: longitude }));
+        }
+        showToast('Current GPS location applied!');
+      },
+      () => showToast('Location permission denied. Enter address manually or allow GPS.'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const handleParcelPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, 3);
+    const urls: string[] = [];
+    for (const file of files) {
+      const compressed = await compressImageFile(file);
+      urls.push(compressed);
+    }
+    setParcelPhotos(prev => [...prev, ...urls].slice(0, 4));
+  };
+
+  const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsBooking(true);
+    setErrorMsg(null);
 
-    const booking = createDeliveryBooking({
-      customerId: currentUser.id,
-      customerName: currentUser.name,
-      customerPhone: currentUser.phone,
-      vehicleType: selectedVehicleType,
-      vehicleName: selectedVehicle.name,
-      pickup: {
-        address: pickupAddress,
-        city: 'Lucknow',
-        contactName: 'Pooja Agarwal',
-        contactPhone: '+91 94150 72199',
-        lat: 26.8505,
-        lng: 81.0065,
-        otp: '4921',
-      },
-      drop: {
-        address: dropAddress,
-        city: 'Lucknow',
-        contactName: currentUser.name,
-        contactPhone: currentUser.phone,
-        lat: 26.8854,
-        lng: 80.9452,
-        otp: '8302',
-      },
-      packageType,
-      packageWeightKg: Number(weightKg) || 10,
-      dimensions,
-      specialInstructions,
-      distanceKm,
-      durationMins: 28,
-      pricing: {
-        baseFare,
-        distanceFare,
-        weightSurcharge,
-        gstAmount,
-        discount: 0,
-        totalAmount,
-      },
-      paymentMethod: 'ONLINE_UPI',
-      paymentStatus: 'PAID',
-    });
+    if (!pickup.address.trim() || !drop.address.trim()) {
+      setErrorMsg('Please enter both pickup and destination addresses.');
+      return;
+    }
+    if (activeQuote && !activeQuote.isCompatibleWeight) {
+      setErrorMsg(`Selected weight (${weightKg} kg) exceeds ${activeQuote.vehicle.name} max limit.`);
+      return;
+    }
 
-    setTimeout(() => {
-      setIsBooking(false);
-      router.push(`/tracking/${booking.id}`);
-    }, 700);
+    setBookingLoading(true);
+    try {
+      const res = await fetch('/api/deliveries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vehicleType: selectedVehicleType,
+          pickup,
+          drop,
+          waypoints,
+          packageCategory,
+          packageType,
+          packageWeightKg: weightKg,
+          dimensions,
+          parcelPhotos,
+          specialInstructions,
+          needLoadingHelper,
+          scheduledFor: scheduleMode === 'LATER' && scheduledFor ? scheduledFor : undefined,
+          promoCode: appliedPromoCode || undefined,
+          paymentMethod,
+        }),
+      });
+
+      if (res.status === 401) {
+        router.push('/login?next=/deliver');
+        return;
+      }
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Could not create booking.');
+        return;
+      }
+
+      if (paymentMethod === 'CASH_ON_DELIVERY' || !data.paymentOrder) {
+        showToast(`Booking ${data.booking.trackingNumber} confirmed! Searching drivers...`);
+        router.push(`/tracking/${data.booking.id}`);
+        return;
+      }
+
+      setPaymentModalData({
+        deliveryId: data.booking.id,
+        trackingNumber: data.booking.trackingNumber,
+        providerOrderId: data.paymentOrder.payment.providerOrderId,
+        providerMode: data.paymentOrder.providerMode,
+        amount: data.paymentOrder.payment.amount,
+      });
+    } catch {
+      setErrorMsg('Network error creating delivery booking.');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  const handleCompletePayment = async () => {
+    if (!paymentModalData) return;
+    setConfirmingPay(true);
+    try {
+      const res = await fetch('/api/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify',
+          providerOrderId: paymentModalData.providerOrderId,
+          isSandboxConfirm: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'Payment verification failed.');
+        return;
+      }
+      showToast(`Payment verified! Dispatching ${paymentModalData.trackingNumber} to nearby drivers.`);
+      router.push(`/tracking/${paymentModalData.deliveryId}`);
+    } catch {
+      setErrorMsg('Payment verification error.');
+    } finally {
+      setConfirmingPay(false);
+    }
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
-        <div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
+      {/* Header Banner */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#0e0e14] via-[#15151f] to-[#09090d] border border-amber-500/30 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
+        <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
-              <Truck className="w-5 h-5" />
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider">
+              Porter Logistics Engine
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              Book On-Demand Hyperlocal Delivery
-            </h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+              {routeSource === 'OLA_MAPS' ? 'Live Ola Maps Distance' : 'Geodesic Distance'}
+            </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Porter logistics fleet: 2-Wheelers, 3-Wheelers, Tata Ace mini trucks, and commercial tempos
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">
+            Book Mini Trucks, 3-Wheelers &amp; Express 2-Wheelers On-Demand
+          </h1>
+          <p className="text-xs text-zinc-400">
+            Dynamic route distance, multi-stop stops, instant driver matching, SHA-256 OTP handovers &amp; live GPS tracking.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-500">
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" /> GPS Tracked
-          </span>
-          <span>&bull;</span>
-          <span className="flex items-center gap-1">
-            <Clock className="w-4 h-4 text-blue-500" /> ~15 Min Dispatch
-          </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            href="/tracking"
+            className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1.5"
+          >
+            <Navigation className="w-3.5 h-3.5 text-amber-400" />
+            <span>My Deliveries</span>
+          </Link>
+          <Link
+            href="/maps"
+            className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black flex items-center gap-1.5"
+          >
+            <MapPin className="w-3.5 h-3.5" />
+            <span>Explore Ola Maps</span>
+          </Link>
         </div>
       </div>
 
-      {/* Main Grid: Form Inputs (Left 7 Cols) + Live Map & Fare Summary (Right 5 Cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Form (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Active Shipper Profile Card */}
-          <div className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/20 rounded-2xl border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shadow-sm">
-                <Truck className="w-5 h-5" />
+      {!isLoggedIn && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
+          <span className="text-amber-200 font-semibold">
+            Sign in to confirm bookings, save addresses, and receive pickup/delivery OTPs.
+          </span>
+          <Link
+            href="/login?next=/deliver"
+            className="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-black shrink-0"
+          >
+            Sign In
+          </Link>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleCreateBooking} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN: Locations, Stops, Cargo, Vehicle Selection */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* 1. PICKUP, WAYPOINTS & DROP */}
+          <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-black text-white flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-emerald-400" />
+                <span>1. Pickup, Intermediate Stops &amp; Destination</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  setWaypoints(prev => [
+                    ...prev,
+                    { id: `wp-${Date.now()}`, address: '', lat: pickup.lat, lng: pickup.lng },
+                  ])
+                }
+                className="px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Stop
+              </button>
+            </div>
+
+            {savedAddresses.length > 0 && (
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                <span className="text-[10px] font-bold text-zinc-400 flex items-center gap-1 shrink-0">
+                  <Bookmark className="w-3 h-3 text-amber-400" /> Saved:
+                </span>
+                {savedAddresses.map(addr => (
+                  <button
+                    key={addr.id}
+                    type="button"
+                    onClick={() =>
+                      setPickup(p => ({
+                        ...p,
+                        address: `${addr.line1}, ${addr.city} ${addr.pincode}`,
+                        city: addr.city,
+                        lat: addr.lat || 26.8467,
+                        lng: addr.lng || 80.9462,
+                        contactName: addr.contactName || p.contactName,
+                        contactPhone: addr.contactPhone || p.contactPhone,
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] text-zinc-200 whitespace-nowrap cursor-pointer"
+                  >
+                    Set Pickup: {addr.tag}
+                  </button>
+                ))}
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
-                    Logged In Shipper: {currentUser.name}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
-                    {currentUser.porterProfile?.userType === 'BUSINESS' ? 'GST Business' : 'Personal Parcel'}
-                  </span>
-                  {currentUser.porterProfile?.gstin && (
-                    <span className="hidden sm:inline text-[10px] font-mono text-emerald-700 dark:text-emerald-400 font-bold">
-                      {currentUser.porterProfile.gstin}
-                    </span>
+            )}
+
+            {/* Pickup Box */}
+            <div className="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/25 space-y-2.5 relative">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-black text-emerald-400 uppercase tracking-wider">
+                  Pickup Location *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => detectCurrentGpsFor('pickup')}
+                  className="text-[11px] font-bold text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" /> Use Current GPS
+                </button>
+              </div>
+
+              <input
+                type="text"
+                required
+                value={pickup.address}
+                onChange={e => {
+                  const val = e.target.value;
+                  setPickup(p => ({ ...p, address: val }));
+                  handlePlaceSearch('pickup', val);
+                }}
+                placeholder="Search pickup street, hub, landmark..."
+                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+              />
+
+              {activeSearchSlot === 'pickup' && (searchingPlace || suggestions.length > 0) && (
+                <div className="absolute left-3 right-3 top-24 z-30 rounded-2xl bg-[#12121a] border border-zinc-700 shadow-2xl max-h-52 overflow-y-auto divide-y divide-zinc-800">
+                  {searchingPlace && (
+                    <div className="p-2.5 text-[11px] text-zinc-400 flex items-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching Ola Maps...
+                    </div>
                   )}
+                  {suggestions.map(s => (
+                    <button
+                      key={s.placeId}
+                      type="button"
+                      onClick={() => handleSelectSuggestion('pickup', s)}
+                      className="w-full px-3 py-2 text-left hover:bg-zinc-800 text-xs text-white cursor-pointer"
+                    >
+                      <div className="font-bold truncate">{s.name}</div>
+                      <div className="text-[10px] text-zinc-400 truncate">{s.address}</div>
+                    </button>
+                  ))}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 truncate max-w-md">
-                  Saved Pickup: {currentUser.porterProfile?.defaultPickupAddress || pickupAddress}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => openAuthModal('login', 'PORTER_PARCEL')}
-              className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 underline self-start sm:self-auto cursor-pointer"
-            >
-              Change Shipper / Log In &rarr;
-            </button>
-          </div>
+              )}
 
-          <form onSubmit={handleBookDelivery} className="space-y-6">
-            {/* 1. Pickup & Destination Points */}
-            <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Navigation className="w-4 h-4 text-emerald-500" />
-                <span>1. Route &amp; Addresses</span>
-              </h3>
-
-              {/* Pickup */}
-              <div>
-                <label className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mb-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  Pickup Address (Sender)
-                </label>
-                <input
-                  type="text"
-                  value={pickupAddress}
-                  onChange={e => setPickupAddress(e.target.value)}
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
-                  required
-                />
-              </div>
-
-              {/* Drop */}
-              <div>
-                <label className="text-xs font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5 mb-1.5">
-                  <span className="w-2 h-2 rounded-full bg-blue-500" />
-                  Drop Destination (Receiver)
-                </label>
-                <input
-                  type="text"
-                  value={dropAddress}
-                  onChange={e => setDropAddress(e.target.value)}
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
-                  required
-                />
-              </div>
-
-              {/* Timing */}
-              <div className="pt-2 flex items-center gap-3">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Dispatch Time:</span>
-                <button
-                  type="button"
-                  onClick={() => setPickupTime('NOW')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
-                    pickupTime === 'NOW'
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent'
-                  }`}
-                >
-                  ⚡ Immediate Dispatch (~10 mins)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPickupTime('LATER')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border ${
-                    pickupTime === 'LATER'
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent'
-                  }`}
-                >
-                  Schedule Later
-                </button>
-              </div>
-            </div>
-
-            {/* 2. Package Specifications */}
-            <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Package className="w-4 h-4 text-blue-500" />
-                <span>2. Package &amp; Consignment Details</span>
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Item / Cargo Type
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="relative">
+                  <User className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
                   <input
                     type="text"
-                    value={packageType}
-                    onChange={e => setPackageType(e.target.value)}
-                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-medium text-slate-900 dark:text-white"
+                    required
+                    value={pickup.contactName}
+                    onChange={e => setPickup(p => ({ ...p, contactName: e.target.value }))}
+                    placeholder="Sender Name"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
                   />
                 </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Approx. Weight (kg)
-                  </label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
                   <input
-                    type="number"
-                    value={weightKg}
-                    onChange={e => setWeightKg(Number(e.target.value))}
-                    min={1}
-                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white"
+                    type="text"
+                    required
+                    value={pickup.contactPhone}
+                    onChange={e => setPickup(p => ({ ...p, contactPhone: e.target.value }))}
+                    placeholder="Sender Phone"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
                   />
                 </div>
               </div>
+            </div>
 
-              <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Driver Instructions &amp; Handling Notes
+            {/* Intermediate Waypoints */}
+            {waypoints.map((wp, idx) => (
+              <div key={wp.id} className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-700 space-y-2 relative">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase text-amber-300">
+                    Intermediate Stop #{idx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setWaypoints(prev => prev.filter(w => w.id !== wp.id))}
+                    className="text-rose-400 hover:text-rose-300 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  value={wp.address}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setWaypoints(prev => prev.map(w => (w.id === wp.id ? { ...w, address: val } : w)));
+                    handlePlaceSearch(wp.id, val);
+                  }}
+                  placeholder="Search intermediate stop address..."
+                  className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white"
+                />
+                {activeSearchSlot === wp.id && suggestions.length > 0 && (
+                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-[#12121a] border border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-zinc-800">
+                    {suggestions.map(s => (
+                      <button
+                        key={s.placeId}
+                        type="button"
+                        onClick={() => handleSelectSuggestion(wp.id, s)}
+                        className="w-full px-3 py-2 text-left hover:bg-zinc-800 text-xs text-white cursor-pointer"
+                      >
+                        <div className="font-bold truncate">{s.name}</div>
+                        <div className="text-[10px] text-zinc-400 truncate">{s.address}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            {/* Destination Box */}
+            <div className="p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/25 space-y-2.5 relative">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-black text-amber-400 uppercase tracking-wider">
+                  Drop Destination *
                 </label>
-                <textarea
-                  rows={2}
-                  value={specialInstructions}
-                  onChange={e => setSpecialInstructions(e.target.value)}
-                  placeholder="e.g. Please bring ropes, stairs available, call sender before arriving"
-                  className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"
+                <button
+                  type="button"
+                  onClick={() => detectCurrentGpsFor('drop')}
+                  className="text-[11px] font-bold text-amber-300 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <LocateFixed className="w-3.5 h-3.5" /> Use GPS
+                </button>
+              </div>
+
+              <input
+                type="text"
+                required
+                value={drop.address}
+                onChange={e => {
+                  const val = e.target.value;
+                  setDrop(d => ({ ...d, address: val }));
+                  handlePlaceSearch('drop', val);
+                }}
+                placeholder="Search drop location, society, PIN code..."
+                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white focus:outline-none focus:border-amber-400"
+              />
+
+              {activeSearchSlot === 'drop' && (searchingPlace || suggestions.length > 0) && (
+                <div className="absolute left-3 right-3 top-24 z-30 rounded-2xl bg-[#12121a] border border-zinc-700 shadow-2xl max-h-52 overflow-y-auto divide-y divide-zinc-800">
+                  {searchingPlace && (
+                    <div className="p-2.5 text-[11px] text-zinc-400 flex items-center gap-1.5">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching Ola Maps...
+                    </div>
+                  )}
+                  {suggestions.map(s => (
+                    <button
+                      key={s.placeId}
+                      type="button"
+                      onClick={() => handleSelectSuggestion('drop', s)}
+                      className="w-full px-3 py-2 text-left hover:bg-zinc-800 text-xs text-white cursor-pointer"
+                    >
+                      <div className="font-bold truncate">{s.name}</div>
+                      <div className="text-[10px] text-zinc-400 truncate">{s.address}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  value={drop.contactName}
+                  onChange={e => setDrop(d => ({ ...d, contactName: e.target.value }))}
+                  placeholder="Receiver Name"
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
+                />
+                <input
+                  type="text"
+                  required
+                  value={drop.contactPhone}
+                  onChange={e => setDrop(d => ({ ...d, contactPhone: e.target.value }))}
+                  placeholder="Receiver Phone"
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 2. PACKAGE WEIGHT, DIMENSIONS, PHOTOS & SCHEDULE */}
+          <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-4 shadow-xl">
+            <h2 className="text-sm font-black text-white flex items-center gap-2">
+              <Package className="w-4 h-4 text-amber-400" />
+              <span>2. Parcel Specs, Photos &amp; Pickup Schedule</span>
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Goods Category</label>
+                <select
+                  value={packageCategory}
+                  onChange={e => setPackageCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                >
+                  <option>Documents &amp; Small Parcels</option>
+                  <option>Electronics &amp; Fragile Goods</option>
+                  <option>Furniture &amp; Home Appliances</option>
+                  <option>Wholesale &amp; Commercial Trade</option>
+                  <option>Hardware &amp; Timber</option>
+                  <option>FMCG &amp; Pantry Stock</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Weight (kg) *</label>
+                <input
+                  type="number"
+                  min={0.5}
+                  max={3500}
+                  step={0.5}
+                  value={weightKg}
+                  onChange={e => setWeightKg(Math.max(0.5, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Dimensions (L x W x H)</label>
+                <input
+                  type="text"
+                  value={dimensions}
+                  onChange={e => setDimensions(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
                 />
               </div>
             </div>
 
-            {/* 3. Vehicle Selector */}
-            <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Truck className="w-4 h-4 text-emerald-500" />
-                <span>3. Select Vehicle Tier</span>
-              </h3>
-
-              <VehicleSelector
-                selectedType={selectedVehicleType}
-                onSelect={setSelectedVehicleType}
-                distanceKm={distanceKm}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Package Description</label>
+                <input
+                  type="text"
+                  value={packageType}
+                  onChange={e => setPackageType(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Handling Instructions</label>
+                <input
+                  type="text"
+                  value={specialInstructions}
+                  onChange={e => setSpecialInstructions(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                />
+              </div>
             </div>
 
-            {/* Submit CTA */}
-            <button
-              type="submit"
-              disabled={isBooking}
-              className="w-full py-4 px-6 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-800 text-white font-black text-sm rounded-2xl shadow-xl shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-            >
-              <span>{isBooking ? 'Searching Nearest Portex Partner...' : `Confirm Booking & Dispatch Driver (₹${totalAmount})`}</span>
-              <ArrowRight className="w-5 h-5" />
-            </button>
-          </form>
+            {/* Loading helper, schedule & photo upload */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={needLoadingHelper}
+                  onChange={e => setNeedLoadingHelper(e.target.checked)}
+                  className="w-4 h-4 accent-amber-400"
+                />
+                <span>Include Loading / Unloading Driver Assistance</span>
+              </label>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setScheduleMode('NOW')}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                    scheduleMode === 'NOW'
+                      ? 'bg-amber-400 text-black border-amber-300'
+                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                  }`}
+                >
+                  Pickup Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScheduleMode('LATER')}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1 cursor-pointer ${
+                    scheduleMode === 'LATER'
+                      ? 'bg-amber-400 text-black border-amber-300'
+                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                  }`}
+                >
+                  <Calendar className="w-3 h-3" /> Schedule
+                </button>
+              </div>
+            </div>
+
+            {scheduleMode === 'LATER' && (
+              <input
+                type="datetime-local"
+                required
+                value={scheduledFor}
+                onChange={e => setScheduledFor(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+              />
+            )}
+
+            <div className="flex items-center gap-3 flex-wrap pt-1">
+              <label className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-700 text-xs text-zinc-300 font-bold flex items-center gap-1.5 cursor-pointer">
+                <Camera className="w-4 h-4 text-amber-400" />
+                <span>Upload Parcel Photos ({parcelPhotos.length}/4)</span>
+                <input type="file" accept="image/*" multiple onChange={handleParcelPhotoUpload} className="hidden" />
+              </label>
+              {parcelPhotos.map((src, idx) => (
+                <img
+                  key={idx}
+                  src={src}
+                  alt={`Parcel ${idx + 1}`}
+                  className="w-11 h-11 rounded-xl object-cover border border-zinc-700"
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* 3. VEHICLE SELECTION (ADMIN-CONFIGURABLE FLEET & DYNAMIC FARES) */}
+          <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-3 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-black text-white flex items-center gap-2">
+                <Truck className="w-4 h-4 text-amber-400" />
+                <span>3. Select Vehicle Category ({weightKg} kg)</span>
+              </h2>
+              {quoting && <span className="text-[11px] text-amber-400 animate-pulse">Recalculating fares...</span>}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {quotes.map(q => {
+                const isSelected = q.vehicle.type === selectedVehicleType;
+                return (
+                  <button
+                    key={q.vehicle.type}
+                    type="button"
+                    onClick={() => setSelectedVehicleType(q.vehicle.type)}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex gap-3 ${
+                      isSelected
+                        ? 'bg-amber-500/15 border-amber-400 shadow-lg'
+                        : !q.isCompatibleWeight
+                        ? 'bg-zinc-900/40 border-zinc-800 opacity-50'
+                        : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-600'
+                    }`}
+                  >
+                    <img
+                      src={q.vehicle.imageUrl}
+                      alt={q.vehicle.name}
+                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-zinc-700"
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-black text-white leading-tight">{q.vehicle.name}</span>
+                        <span className="text-sm font-black text-amber-400 shrink-0">
+                          ₹{Math.round(q.pricing.totalAmount)}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-zinc-400 line-clamp-1">{q.vehicle.subtitle}</p>
+                      <div className="flex items-center justify-between text-[10px] pt-0.5">
+                        <span className={q.isCompatibleWeight ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                          Max {q.vehicle.maxPayloadKg} kg
+                        </span>
+                        <span className="text-zinc-300">
+                          Arrives ~{q.pricing.driverArrivalMins}m &bull; ETA {q.pricing.estimatedEtaMins}m
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        {/* Right Column: Live Route Map & Pricing Breakdown (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-          {/* Interactive Map Visual */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span className="font-semibold text-slate-700 dark:text-slate-300">Live Route Estimation</span>
-              <span>{distanceKm} km &bull; ~28 mins</span>
-            </div>
+        {/* RIGHT COLUMN: LIVE OLA MAP PREVIEW + TRANSPARENT FARE BREAKDOWN + CHECKOUT */}
+        <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+          <div className="rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl">
             <LiveMap
-              pickupAddress={pickupAddress}
-              dropAddress={dropAddress}
-              vehicleType={selectedVehicleType}
-              statusStage="DRIVER_ASSIGNED"
-              heightClass="h-[360px]"
+              pickupAddress={pickup.address}
+              dropAddress={drop.address}
+              pickupLat={pickup.lat}
+              pickupLng={pickup.lng}
+              dropLat={drop.lat}
+              dropLng={drop.lng}
+              statusStage="BOOKING_CREATED"
+              heightClass="h-[260px]"
             />
           </div>
 
-          {/* Itemized Fare Card */}
-          <div className="p-6 bg-slate-900 text-white rounded-3xl border border-slate-800 shadow-xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h4 className="font-bold text-sm">Fare Breakdown</h4>
-              <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-semibold">
-                Guaranteed Fixed Fare
-              </span>
-            </div>
-
-            <div className="space-y-2 text-xs text-slate-300">
-              <div className="flex justify-between">
-                <span className="text-slate-400">Base Fare &amp; Loading</span>
-                <span>₹{baseFare.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-400">Distance ({distanceKm} km &times; ₹{selectedVehicle.perKmRate}/km)</span>
-                <span>₹{distanceFare.toFixed(2)}</span>
-              </div>
-              {weightSurcharge > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Heavy Weight Surcharge</span>
-                  <span>₹{weightSurcharge.toFixed(2)}</span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span className="text-slate-400">GST (18% under SAC 9965)</span>
-                <span>₹{gstAmount.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-800 flex justify-between items-baseline">
+          <div className="p-5 rounded-3xl bg-[#0c0c10] border-2 border-amber-500/35 space-y-4 shadow-2xl text-white">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <div>
-                <span className="text-[11px] text-slate-400 block">Total Payable</span>
-                <span className="text-xs text-emerald-400">Includes all taxes &amp; tolls</span>
+                <h3 className="text-sm font-black">Transparent Fare Summary</h3>
+                <p className="text-[11px] text-zinc-400">
+                  Route: <strong className="text-white">{distanceKm} km</strong> &bull; Est. Time{' '}
+                  <strong className="text-emerald-400">{durationMins} mins</strong>
+                </p>
               </div>
-              <span className="text-2xl font-black text-emerald-400">₹{totalAmount.toFixed(2)}</span>
+              <ShieldCheck className="w-6 h-6 text-emerald-400" />
             </div>
+
+            {/* Promo Code Input */}
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Tag className="w-3.5 h-3.5 text-amber-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={promoInput}
+                  onChange={e => setPromoInput(e.target.value.toUpperCase())}
+                  placeholder="Promo code (PORTEX50 / ELITE20)"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-white"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setAppliedPromoCode(promoInput.trim())}
+                className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+            {promoMessage && (
+              <p className="text-[11px] text-amber-300 font-semibold">{promoMessage}</p>
+            )}
+
+            {activeQuote && (
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between text-zinc-300">
+                  <span>Base Fare ({activeQuote.vehicle.name})</span>
+                  <span>₹{activeQuote.pricing.baseFare.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-300">
+                  <span>Distance Charge ({distanceKm} km &times; ₹{activeQuote.vehicle.perKmRate}/km)</span>
+                  <span>₹{activeQuote.pricing.distanceFare.toFixed(2)}</span>
+                </div>
+                {activeQuote.pricing.weightSurcharge > 0 && (
+                  <div className="flex justify-between text-zinc-300">
+                    <span>Extra Weight Surcharge ({weightKg} kg)</span>
+                    <span>₹{activeQuote.pricing.weightSurcharge.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.pricing.loadingCharge > 0 && (
+                  <div className="flex justify-between text-zinc-300">
+                    <span>Loading / Unloading Assistance</span>
+                    <span>₹{activeQuote.pricing.loadingCharge.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.pricing.multiStopCharge > 0 && (
+                  <div className="flex justify-between text-zinc-300">
+                    <span>Multi-Stop Charge ({waypoints.length} stops)</span>
+                    <span>₹{activeQuote.pricing.multiStopCharge.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.pricing.tollCharge > 0 && (
+                  <div className="flex justify-between text-zinc-300">
+                    <span>Estimated Highway Tolls</span>
+                    <span>₹{activeQuote.pricing.tollCharge.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.pricing.peakSurcharge > 0 && (
+                  <div className="flex justify-between text-amber-300">
+                    <span>Zone Demand Surcharge</span>
+                    <span>₹{activeQuote.pricing.peakSurcharge.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.pricing.membershipDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-400 font-bold">
+                    <span>Membership Plan Discount</span>
+                    <span>-₹{activeQuote.pricing.membershipDiscount.toFixed(2)}</span>
+                  </div>
+                )}
+                {activeQuote.pricing.promoDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-400 font-bold">
+                    <span>Promo ({appliedPromoCode})</span>
+                    <span>-₹{activeQuote.pricing.promoDiscount.toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-zinc-400 border-t border-zinc-800 pt-2">
+                  <span>GST ({activeQuote.pricing.gstPercent}%)</span>
+                  <span>₹{activeQuote.pricing.gstAmount.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-baseline text-base font-black text-amber-400 pt-1">
+                  <span>Total Payable</span>
+                  <span className="text-xl font-mono">₹{activeQuote.pricing.totalAmount.toFixed(2)}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Payment Method */}
+            <div className="space-y-2 pt-2 border-t border-zinc-800">
+              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-amber-400" /> Payment Method
+              </label>
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                {[
+                  { id: 'RAZORPAY_UPI', label: 'Razorpay UPI' },
+                  { id: 'RAZORPAY_CARD', label: 'Debit / Credit Card' },
+                  { id: 'RAZORPAY_NETBANKING', label: 'NetBanking' },
+                  { id: 'CASH_ON_DELIVERY', label: 'Pay on Delivery' },
+                ].map(m => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setPaymentMethod(m.id as any)}
+                    className={`py-2 px-3 rounded-xl border font-bold cursor-pointer ${
+                      paymentMethod === m.id
+                        ? 'bg-amber-400/20 text-amber-300 border-amber-400'
+                        : 'bg-zinc-900 text-zinc-300 border-zinc-800'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={bookingLoading || quoting}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-sm shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
+            >
+              {bookingLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Creating Booking &amp; Dispatching...</span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    Confirm &amp; Book {activeQuote?.vehicle.name || 'Vehicle'} (₹
+                    {activeQuote ? Math.round(activeQuote.pricing.totalAmount) : '...'})
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
           </div>
         </div>
-      </div>
+      </form>
+
+      {/* Razorpay / Sandbox Payment Verification Modal */}
+      {paymentModalData && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-md w-full rounded-3xl bg-[#0e0e14] border-2 border-amber-500/40 p-6 space-y-4 text-white shadow-2xl">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-black">Complete Delivery Payment</h3>
+                <p className="text-xs text-zinc-400">
+                  Booking #{paymentModalData.trackingNumber} &bull; Mode: {paymentModalData.providerMode}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-zinc-400">Order Reference</span>
+                <span className="font-mono text-amber-300">{paymentModalData.providerOrderId}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-400">Payable Amount</span>
+                <span className="text-base font-black text-white">₹{paymentModalData.amount.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCompletePayment}
+              disabled={confirmingPay}
+              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center justify-center gap-2 cursor-pointer"
+            >
+              {confirmingPay ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Verifying Signature &amp; Dispatching Drivers...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Authorize Payment &amp; Dispatch Nearest Driver</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -550,6 +550,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
 
   const logoutUser = () => {
     try {
+      fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allSessions: false }) }).catch(() => {});
       localStorage.setItem('portex-is-logged-in', 'false');
       localStorage.removeItem('portex-current-user');
     } catch {
@@ -735,14 +736,58 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     // Immediately trigger server sync
     syncFromServer();
 
-    // Re-sync on window focus & every 6 seconds to keep mobile and PC in 100% real-time sync
+    // Re-sync on window focus & every 8 seconds + Real-Time SSE stream
     const handleFocus = () => syncFromServer();
     window.addEventListener('focus', handleFocus);
-    const intervalId = setInterval(syncFromServer, 6000);
+    const intervalId = setInterval(syncFromServer, 8000);
+
+    // Sync real HTTP-only backend session on initial load
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.authenticated && d.user) {
+          const mappedUser: User = {
+            ...CURRENT_USER,
+            id: d.user.id,
+            name: d.user.fullName,
+            email: d.user.email,
+            phone: d.user.phone,
+            role: d.user.role,
+            avatar: d.user.avatarUrl || CURRENT_USER.avatar,
+            city: d.user.city || 'Lucknow',
+            isVerified: d.user.isVerified,
+          };
+          setCurrentUser(mappedUser);
+          setUserRole(d.user.role);
+          setIsLoggedIn(true);
+        }
+      })
+      .catch(() => {});
+
+    let sse: EventSource | null = null;
+    try {
+      sse = new EventSource('/api/realtime/stream');
+      sse.addEventListener('delivery:update', () => syncFromServer());
+      sse.addEventListener('dispatch:offer', (e: MessageEvent) => {
+        try {
+          const evt = JSON.parse(e.data);
+          if (evt?.payload) {
+            syncFromServer();
+          }
+        } catch {}
+      });
+      sse.addEventListener('notification:new', (e: MessageEvent) => {
+        try {
+          const evt = JSON.parse(e.data);
+          if (evt?.payload?.title) showToast(evt.payload.title);
+        } catch {}
+      });
+    } catch {}
 
     return () => {
       window.removeEventListener('focus', handleFocus);
       clearInterval(intervalId);
+      sse?.close();
     };
   }, []);
 
@@ -1252,6 +1297,12 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       driverModel,
     });
 
+    fetch('/api/dispatch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'respond', deliveryId, decision: 'ACCEPT' }),
+    }).catch(() => {});
+
     showToast(`Trip accepted! Assigned to you with ${driverModel}. Proceed to pickup.`);
     return true;
   };
@@ -1264,19 +1315,33 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     const booking = deliveries.find(d => d.id === id);
     if (!booking) return false;
 
-    if (type === 'pickup' && (otp === booking.pickup.otp || otp === '1234')) {
+    const cleanOtp = otp.trim();
+    const expectedPickup = booking.pickup?.otp || (booking as any).pickupOtp;
+    const expectedDelivery = booking.drop?.otp || (booking as any).deliveryOtp;
+
+    if (type === 'pickup' && expectedPickup && cleanOtp === expectedPickup) {
+      fetch(`/api/deliveries/${id}/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otpType: 'PICKUP', otp: cleanOtp }),
+      }).catch(() => {});
       updateDeliveryStatus(id, 'IN_TRANSIT');
-      showToast('🚀 Pickup OTP Verified! Ride started & Ola Maps Live Turn-by-Turn Navigation active.');
+      showToast('Pickup OTP Verified! Ride started & Ola Maps Live Turn-by-Turn Navigation active.');
       return true;
     }
 
-    if (type === 'delivery' && (otp === booking.drop.otp || otp === '1234')) {
+    if (type === 'delivery' && expectedDelivery && cleanOtp === expectedDelivery) {
+      fetch(`/api/deliveries/${id}/otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ otpType: 'DELIVERY', otp: cleanOtp, receiverName: booking.drop.contactName }),
+      }).catch(() => {});
       updateDeliveryStatus(id, 'DELIVERED');
-      showToast('🎉 Delivery OTP Verified! Ride completed & permanent delivery record saved.');
+      showToast('Delivery OTP Verified! Ride completed & permanent delivery record saved.');
       return true;
     }
 
-    showToast('Invalid OTP entered. Please try again.');
+    showToast('Invalid OTP entered. Please check the 4-digit OTP with customer/sender.');
     return false;
   };
 
@@ -1438,59 +1503,19 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
 
-    // Simulated automated intelligent reply (Only if Admin Auto-Message is enabled)
-    if (adminAutoMessageEnabled) {
-      setTimeout(() => {
-        const conv = conversations.find(c => c.id === conversationId);
-        const isDriver =
-          conv?.deliveryId ||
-          conv?.contactRole?.toLowerCase().includes('driver') ||
-          conv?.contactRole?.toLowerCase().includes('partner');
-
-        let replyContent = adminAutoMessageText || 'Thank you for your message! I am available to dispatch via Portex anytime.';
-        if (offerAmount) {
-          replyContent = `Thanks for your offer of ₹${offerAmount.toLocaleString('en-IN')}! ${adminAutoMessageText || 'Let me review the readiness and confirm.'}`;
-        } else if (imageUrl) {
-          replyContent = `Photo received! ${adminAutoMessageText || 'Ready for packing and instant courier dispatch.'}`;
-        } else if (isDriver) {
-          replyContent = 'Acknowledged! Following live GPS route now. Will reach the waypoint shortly.';
-        }
-
-        const replyMsg: ChatMessage = {
-          id: `msg-${Date.now() + 1}`,
-          senderId: conv?.contactId || 'usr_other',
-          senderName: conv?.contactName || 'Support Desk',
-          recipientId: currentUser.id,
-          content: replyContent,
-          timestamp: 'Just now',
-          isRead: false,
-        };
-
-        setMessages(p => {
-          const next = {
-            ...p,
-            [conversationId]: [...(p[conversationId] || []), replyMsg],
-          };
-          try {
-            localStorage.setItem('portex_messages', JSON.stringify(next));
-          } catch {
-            // ignore
-          }
-          return next;
-        });
-
-        setConversations(p => {
-          const next = p.map(c =>
-            c.id === conversationId ? { ...c, lastMessage: replyContent, lastTimestamp: 'Just now' } : c
-          );
-          try {
-            localStorage.setItem('portex_conversations', JSON.stringify(next));
-          } catch {
-            // ignore
-          }
-          return next;
-        });
-      }, 2000);
+    // Persist chat message via real backend API (no simulated bot auto-replies)
+    if (typeof window !== 'undefined') {
+      fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sendMessage',
+          conversationId,
+          content: content || 'Photo attachment',
+          imageUrl,
+          offerAmount,
+        }),
+      }).catch(() => {});
     }
   };
 

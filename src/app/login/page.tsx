@@ -54,10 +54,17 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Forgot Password Modal
+  // Forgot Password & 2FA State
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
+  const [resetCodeInput, setResetCodeInput] = useState('');
+  const [resetNewPass, setResetNewPass] = useState('');
+  const [sandboxResetHint, setSandboxResetHint] = useState<string | null>(null);
+  const [sandboxOtpHint, setSandboxOtpHint] = useState<string | null>(null);
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
+  const [sandbox2faHint, setSandbox2faHint] = useState<string | null>(null);
 
   // Register Form State
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole || 'BUYER');
@@ -71,8 +78,24 @@ function LoginForm() {
   const [gstin, setGstin] = useState('');
   const [sellerStoreName, setSellerStoreName] = useState('');
   const [sellerUpi, setSellerUpi] = useState('');
+  const [sellerPan, setSellerPan] = useState('');
+  const [sellerBankAcc, setSellerBankAcc] = useState('');
+  const [sellerBankIfsc, setSellerBankIfsc] = useState('');
   const [driverVehicle, setDriverVehicle] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
+  const [driverAadhaar, setDriverAadhaar] = useState('');
+  const [driverPan, setDriverPan] = useState('');
+  const [driverLicense, setDriverLicense] = useState('');
+  const [driverRc, setDriverRc] = useState('');
+  const [driverInsurance, setDriverInsurance] = useState('');
+  const [driverFitness, setDriverFitness] = useState('');
+  const [driverPuc, setDriverPuc] = useState('');
+  const [driverBankAcc, setDriverBankAcc] = useState('');
+  const [driverBankIfsc, setDriverBankIfsc] = useState('');
+  const [driverEmergency, setDriverEmergency] = useState('');
+  const [driverArea, setDriverArea] = useState('Hazratganj, Gomti Nagar & Aliganj');
   const [agreedTerms, setAgreedTerms] = useState(true);
+
+  const nextRedirect = searchParams.get('next');
 
   // Sync tab if URL changes
   useEffect(() => {
@@ -83,6 +106,7 @@ function LoginForm() {
   }, [searchParams]);
 
   const getRoleDestination = (role?: UserRole) => {
+    if (nextRedirect && nextRedirect.startsWith('/')) return nextRedirect;
     switch (role) {
       case 'ADMIN':
         return '/admin';
@@ -91,175 +115,195 @@ function LoginForm() {
       case 'SELLER':
         return '/dashboard?tab=listings';
       case 'ENTERPRISE':
-        return '/parcel';
+        return '/deliver';
       case 'BUYER':
       default:
         return '/marketplace';
     }
   };
 
-  // Quick 1-Click Demo Login
-  const handleQuickDemoLogin = (targetUser: User) => {
+  const syncServerUserToClient = (serverUser: any, fallbackRole?: UserRole): User => ({
+    id: serverUser.id,
+    name: serverUser.fullName || serverUser.name || 'Portex User',
+    email: serverUser.email,
+    phone: serverUser.phone,
+    role: serverUser.role || fallbackRole || 'BUYER',
+    avatar: serverUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+    city: serverUser.city || 'Lucknow',
+    isVerified: Boolean(serverUser.isVerified),
+    rating: 4.9,
+    totalDeals: 10,
+    userIntent: serverUser.role === 'DRIVER' || serverUser.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+  });
+
+  // Real Backend One-Tap Demo Login (authenticates with signed HTTP-only cookie)
+  const handleQuickDemoLogin = async (email: string, password: string, demo2fa?: string) => {
     setLoading(true);
     setErrorMessage(null);
-    setTimeout(() => {
-      setLoading(false);
-      loginUser(targetUser);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: email,
+          password,
+          ...(demo2fa ? { twoFactorCode: demo2fa } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || 'Demo login failed.');
+        return;
+      }
+      const mapped = syncServerUserToClient(data.user);
+      loginUser(mapped);
       confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
-      const destination = getRoleDestination(targetUser.role);
-      router.push(destination);
-    }, 350);
+      router.push(getRoleDestination(mapped.role));
+    } catch {
+      setErrorMessage('Network error during login.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Auto-fill credentials in form for manual testing
-  const handleAutoFill = (email: string, pass: string) => {
+  const handleAutoFill = (email: string, pass: string, demo2fa?: string) => {
     setLoginIdentifier(email);
     setLoginPassword(pass);
+    if (demo2fa) setTwoFactorCode(demo2fa);
     setLoginMethod('password');
     showToast(`Loaded ${email} credentials!`);
   };
 
-  // Google 1-Click Login
-  const handleGoogleLogin = () => {
+  // Google 1-Click Login via /api/auth/google
+  const handleGoogleLogin = async () => {
     setLoading(true);
     setErrorMessage(null);
-    setTimeout(() => {
-      setLoading(false);
-      const googleUser: User = {
-        id: `usr_google_${Date.now()}`,
-        name: 'Google User',
-        email: 'user.google@portex.in',
-        phone: '+91 98765 43210',
-        role: activeTab === 'register' ? selectedRole : 'BUYER',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-        city: 'Lucknow',
-        isVerified: true,
-        rating: 5.0,
-        totalDeals: 12,
-        userIntent: 'ALL_IN_ONE',
-        porterProfile: {
-          userType: 'INDIVIDUAL',
-          defaultPickupAddress: 'Gomti Nagar Extension, Sector 4, Lucknow, UP',
-          pickupPincode: '226010',
-          preferredVehicle: 'TATA_ACE_MINI_TRUCK',
-          needHelper: true,
-        },
-        marketplaceProfile: {
-          canSell: true,
-          canBuy: true,
-          sellerType: 'INDIVIDUAL',
-          shopOrDisplayName: 'Google Verified Store',
-          payoutUpiId: 'google.user@upi',
-          sellerPickupAddress: 'Gomti Nagar, Lucknow, UP',
-          sellerPickupPincode: '226010',
-          buyerDeliveryAddress: 'Gomti Nagar, Lucknow, UP',
-          deliveryPincode: '226010',
-          preferredPayment: 'UPI',
-          kycVerified: true,
-        },
-      };
-
-      registerUser(googleUser);
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'krishna.verma@example.com',
+          name: 'Krishna Verma',
+          role: activeTab === 'register' ? selectedRole : 'BUYER',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || 'Google authentication failed.');
+        return;
+      }
+      const mapped = syncServerUserToClient(data.user);
+      loginUser(mapped);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
-      router.push('/dashboard');
-    }, 500);
+      router.push(getRoleDestination(mapped.role));
+    } catch {
+      setErrorMessage('Google authentication failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Password Sign In Handler
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  // Real Password + 2FA Sign In Handler
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setLoading(true);
 
-    setTimeout(() => {
-      setLoading(false);
-      const cleanInput = loginIdentifier.trim().toLowerCase();
-      const cleanDigits = loginIdentifier.replace(/[^0-9]/g, '');
-
-      // Look up user in registered directory
-      const matched = registeredUsers.find(u => {
-        const emailMatch = u.email && u.email.toLowerCase() === cleanInput;
-        const phoneMatch =
-          cleanDigits.length >= 7 &&
-          u.phone &&
-          u.phone.replace(/[^0-9]/g, '').includes(cleanDigits);
-        return emailMatch || phoneMatch;
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: loginIdentifier.trim(),
+          password: loginPassword,
+          ...(twoFactorCode ? { twoFactorCode: twoFactorCode.trim() } : {}),
+        }),
       });
-
-      if (!matched) {
-        setErrorMessage(
-          `No account found matching "${loginIdentifier}". Please check your details or create a new account.`
-        );
+      const data = await res.json();
+      if (data.requiresTwoFactor) {
+        setTwoFactorRequired(true);
+        if (data.sandbox2faHint) setSandbox2faHint(data.sandbox2faHint);
+        showToast('Enter your 6-digit Admin 2FA verification code.');
         return;
       }
-
-      // Check password if set
-      const correctPass = matched.password || 'password123';
-      if (
-        loginPassword &&
-        loginPassword !== correctPass &&
-        loginPassword !== 'password123' &&
-        loginPassword !== 'admin123' &&
-        loginPassword !== '••••••••••'
-      ) {
-        setErrorMessage('Incorrect password. Please verify your password or use Mobile OTP.');
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || 'Invalid credentials.');
         return;
       }
-
-      loginUser(matched);
+      const mapped = syncServerUserToClient(data.user);
+      loginUser(mapped);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
-      const targetPath = getRoleDestination(matched.role);
-      router.push(targetPath);
-    }, 500);
+      router.push(getRoleDestination(mapped.role));
+    } catch {
+      setErrorMessage('Failed to reach authentication server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Real Server OTP Request + Verification
+  const handleSendLoginOtp = async () => {
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/auth/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', identifier: loginPhone.trim(), purpose: 'LOGIN' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || 'Failed to send OTP.');
+        return;
+      }
+      setOtpSent(true);
+      if (data.sandboxOtpPreview) {
+        setSandboxOtpHint(data.sandboxOtpPreview);
+        showToast(`Sandbox OTP: ${data.sandboxOtpPreview}`);
+      } else {
+        showToast(`OTP sent to ${loginPhone}`);
+      }
+    } catch {
+      setErrorMessage('Failed to dispatch OTP.');
+    }
   };
 
   // Phone OTP Sign In Handler
-  const handleOtpLoginSubmit = (e: React.FormEvent) => {
+  const handleOtpLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-
-    if (enteredOtp !== '4829') {
-      setErrorMessage('Invalid verification code. Please enter 4829.');
-      return;
-    }
-
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      const cleanDigits = loginPhone.replace(/[^0-9]/g, '');
-      const matched = registeredUsers.find(
-        u => u.phone && u.phone.replace(/[^0-9]/g, '').includes(cleanDigits)
-      );
-
-      if (matched) {
-        loginUser(matched);
-        confetti({ particleCount: 65, spread: 75, origin: { y: 0.6 } });
-        router.push(matched.role === 'DRIVER' ? '/driver' : '/dashboard');
-      } else {
-        // Auto-register new phone user
-        const newPhoneUser: User = {
-          id: `usr_${Date.now()}`,
-          name: `Portex User (${cleanDigits.slice(-4) || 'Member'})`,
-          phone: loginPhone.trim(),
-          email: `${cleanDigits || Date.now()}@portex.in`,
-          role: 'BUYER',
-          avatar:
-            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80',
-          city: 'Lucknow',
-          isVerified: true,
-          rating: 5.0,
-          totalDeals: 0,
-          userIntent: 'ALL_IN_ONE',
-        };
-        registerUser(newPhoneUser);
-        confetti({ particleCount: 75, spread: 80, origin: { y: 0.6 } });
-        router.push('/dashboard');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'otp',
+          identifier: loginPhone.trim(),
+          otp: enteredOtp.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || 'OTP verification failed.');
+        return;
       }
-    }, 500);
+      const mapped = syncServerUserToClient(data.user);
+      loginUser(mapped);
+      confetti({ particleCount: 65, spread: 75, origin: { y: 0.6 } });
+      router.push(getRoleDestination(mapped.role));
+    } catch {
+      setErrorMessage('OTP sign in failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Register Handler
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  // Full Registration + Driver/Seller KYC Handler
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -268,93 +312,95 @@ function LoginForm() {
       return;
     }
 
-    if (!regEmail.trim()) {
-      setErrorMessage('Email address is required.');
-      return;
-    }
-
-    // Check duplicate
-    const existing = registeredUsers.find(
-      u =>
-        (u.email && u.email.toLowerCase() === regEmail.trim().toLowerCase()) ||
-        (u.phone &&
-          regPhone.trim().length > 7 &&
-          u.phone.replace(/[^0-9]/g, '') === regPhone.replace(/[^0-9]/g, ''))
-    );
-
-    if (existing) {
-      setErrorMessage(
-        `An account with this email/phone already exists (${existing.name}). Please sign in.`
-      );
-      return;
-    }
-
     setLoading(true);
-
-    setTimeout(() => {
-      setLoading(false);
-      let intent: UserIntent = 'ALL_IN_ONE';
-      if (selectedRole === 'ENTERPRISE') intent = 'PORTER_PARCEL';
-      else if (selectedRole === 'SELLER') intent = 'MARKETPLACE';
-
-      const newUser: User = {
-        id: `usr_${Date.now()}`,
-        name: fullName.trim() || 'Portex User',
-        phone: regPhone.trim() || '+91 98765 00000',
-        email: regEmail.trim().toLowerCase(),
-        password: regPassword.trim() || 'password123',
-        role: selectedRole,
-        avatar:
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80',
-        city,
-        isVerified: true,
-        rating: 5.0,
-        totalDeals: 0,
-        userIntent: intent,
-        porterProfile: {
-          userType: selectedRole === 'ENTERPRISE' ? 'BUSINESS' : 'INDIVIDUAL',
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: selectedRole,
+          fullName: fullName.trim(),
+          phone: regPhone.trim(),
+          email: regEmail.trim().toLowerCase(),
+          password: regPassword,
+          city,
           businessName: businessName || undefined,
           gstin: gstin || undefined,
-          defaultPickupAddress: `${city}, Uttar Pradesh`,
-          pickupPincode: '226010',
-          preferredVehicle: driverVehicle,
-          needHelper: true,
-        },
-        marketplaceProfile: {
-          canSell: selectedRole !== 'ENTERPRISE',
-          canBuy: true,
-          sellerType: selectedRole === 'ENTERPRISE' ? 'VERIFIED_STORE' : 'INDIVIDUAL',
-          shopOrDisplayName: sellerStoreName || `${fullName || 'My'}'s Store`,
-          payoutUpiId: sellerUpi || `${fullName.toLowerCase().replace(/\s+/g, '') || 'user'}@upi`,
-          sellerPickupAddress: `${city}, Uttar Pradesh`,
-          sellerPickupPincode: '226010',
-          buyerDeliveryAddress: `${city}, Uttar Pradesh`,
-          deliveryPincode: '226010',
-          preferredPayment: 'UPI',
-          kycVerified: true,
-        },
-      };
-
-      registerUser(newUser);
+          storeName: sellerStoreName || undefined,
+          upiId: sellerUpi || undefined,
+          panNumber: selectedRole === 'DRIVER' ? driverPan : sellerPan,
+          bankAccountNo: selectedRole === 'DRIVER' ? driverBankAcc : sellerBankAcc,
+          bankIfsc: selectedRole === 'DRIVER' ? driverBankIfsc : sellerBankIfsc,
+          vehicleType: driverVehicle,
+          aadhaarNumber: driverAadhaar,
+          drivingLicense: driverLicense,
+          rcNumber: driverRc,
+          insuranceNumber: driverInsurance,
+          fitnessCertNo: driverFitness,
+          pollutionCertNo: driverPuc,
+          emergencyContact: driverEmergency,
+          preferredArea: driverArea,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || 'Registration failed.');
+        return;
+      }
+      const mapped = syncServerUserToClient(data.user, selectedRole);
+      registerUser(mapped);
       confetti({ particleCount: 95, spread: 85, origin: { y: 0.6 } });
-      const target =
-        selectedRole === 'DRIVER'
-          ? '/driver'
-          : selectedRole === 'SELLER'
-            ? '/dashboard?tab=listings'
-            : '/dashboard';
-      router.push(target);
-    }, 600);
+      if (data.pendingApproval) {
+        showToast('Account registered! KYC submitted for Admin verification.');
+      }
+      router.push(getRoleDestination(mapped.role));
+    } catch {
+      setErrorMessage('Registration request failed.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Forgot password submit
-  const handleForgotSubmit = (e: React.FormEvent) => {
+  // Forgot password request & confirm
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!forgotEmail) return;
-    setForgotSent(true);
-    setTimeout(() => {
-      showToast(`Password reset link sent to ${forgotEmail}`);
-    }, 400);
+    try {
+      if (!forgotSent) {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'request', email: forgotEmail }),
+        });
+        const data = await res.json();
+        setForgotSent(true);
+        if (data.sandboxResetCode) setSandboxResetHint(data.sandboxResetCode);
+        showToast(data.message || `Password reset code generated for ${forgotEmail}`);
+      } else {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'reset',
+            email: forgotEmail,
+            code: resetCodeInput,
+            newPassword: resetNewPass,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Reset failed.');
+          return;
+        }
+        showToast('Password reset successful! Sign in with your new password.');
+        setForgotModalOpen(false);
+        setForgotSent(false);
+        setResetCodeInput('');
+        setResetNewPass('');
+      }
+    } catch {
+      showToast('Password reset error.');
+    }
   };
 
   // Password strength checker helper
@@ -557,10 +603,10 @@ function LoginForm() {
                     },
                     {
                       role: 'DRIVER' as UserRole,
-                      title: 'Driver Pilot',
+                      title: 'Driver Pilot (Mohd. Imran)',
                       badge: '🚚 Porter Fleet Driver',
                       badgeStyle: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-                      email: 'ramesh.driver@portex.in',
+                      email: 'imran.driver@portexlogistics.in',
                       password: 'password123',
                       dest: '/driver',
                       desc: 'Accept vehicle-matched rides (Tata Ace/Bike), verify OTPs & earn',
@@ -568,13 +614,14 @@ function LoginForm() {
                     },
                     {
                       role: 'ADMIN' as UserRole,
-                      title: 'Platform Admin',
+                      title: 'Platform Admin (2FA: 918273)',
                       badge: '🛡️ Operations Admin',
                       badgeStyle: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
-                      email: 'admin@portex.in',
+                      email: 'admin@portexlogistics.in',
                       password: 'admin123',
+                      demo2fa: '918273',
                       dest: '/admin',
-                      desc: 'Approve seller products before live, manage vehicles & auto-messages',
+                      desc: 'Approve driver KYC & products, pricing engine, CSV & refunds',
                       userMatch: registeredUsers.find(u => u.role === 'ADMIN') || registeredUsers[4],
                     },
                     {
@@ -584,7 +631,7 @@ function LoginForm() {
                       badgeStyle: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
                       email: 'amit.sharma@sharmalogistics.in',
                       password: 'password123',
-                      dest: '/parcel',
+                      dest: '/deliver',
                       desc: 'Bulk courier bookings, commercial freight parcels & GST invoices',
                       userMatch: registeredUsers.find(u => u.role === 'ENTERPRISE') || registeredUsers[2],
                     },
@@ -644,7 +691,7 @@ function LoginForm() {
                         <div className="grid grid-cols-2 gap-1.5 pt-1">
                           <button
                             type="button"
-                            onClick={() => handleAutoFill(item.email, item.password)}
+                            onClick={() => handleAutoFill(item.email, item.password, (item as any).demo2fa)}
                             className="py-1.5 px-2 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold border border-zinc-700/80 flex items-center justify-center gap-1 transition-colors cursor-pointer"
                             title="Auto-fill email and password in the login form"
                           >
@@ -654,7 +701,7 @@ function LoginForm() {
 
                           <button
                             type="button"
-                            onClick={() => handleQuickDemoLogin(targetUser as User)}
+                            onClick={() => handleQuickDemoLogin(item.email, item.password, (item as any).demo2fa)}
                             className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
                             title={`One-tap direct login as ${item.title}`}
                           >
@@ -776,6 +823,22 @@ function LoginForm() {
                     </div>
                   </div>
 
+                  {(twoFactorRequired || loginIdentifier.toLowerCase().includes('admin')) && (
+                    <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-500/40 space-y-1.5">
+                      <label className="block text-[11px] font-bold text-purple-300">
+                        Admin Two-Factor Authentication (2FA Code)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={6}
+                        value={twoFactorCode}
+                        onChange={e => setTwoFactorCode(e.target.value)}
+                        placeholder={sandbox2faHint || 'Enter 6-digit 2FA code (Demo: 918273)'}
+                        className="w-full px-3 py-2 text-xs font-mono tracking-widest rounded-lg bg-slate-900 border border-purple-500/40 text-white focus:outline-none"
+                      />
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between pt-1">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
@@ -826,10 +889,7 @@ function LoginForm() {
                       />
                       <button
                         type="button"
-                        onClick={() => {
-                          setOtpSent(true);
-                          showToast('OTP sent: 4829');
-                        }}
+                        onClick={handleSendLoginOtp}
                         className="absolute right-1.5 top-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold rounded-lg shadow-sm cursor-pointer"
                       >
                         {otpSent ? 'Resend' : 'Send OTP'}
@@ -839,18 +899,20 @@ function LoginForm() {
 
                   {otpSent && (
                     <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-500/30 space-y-2 animate-in fade-in">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between text-xs gap-2 flex-wrap">
                         <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                          Code sent to {loginPhone}
+                          OTP issued for {loginPhone}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => setEnteredOtp('4829')}
-                          className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 underline cursor-pointer"
-                        >
-                          Auto-fill: 4829
-                        </button>
+                        {sandboxOtpHint && (
+                          <button
+                            type="button"
+                            onClick={() => setEnteredOtp(sandboxOtpHint)}
+                            className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 underline cursor-pointer"
+                          >
+                            Fill Sandbox OTP: {sandboxOtpHint}
+                          </button>
+                        )}
                       </div>
                       <input
                         type="text"
@@ -1163,10 +1225,11 @@ function LoginForm() {
                   <div className="p-3 bg-purple-50/60 dark:bg-purple-950/20 rounded-xl border border-purple-500/20 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Store / Brand Display Name
+                        Store / Brand Display Name *
                       </label>
                       <input
                         type="text"
+                        required
                         value={sellerStoreName}
                         onChange={e => setSellerStoreName(e.target.value)}
                         placeholder="e.g. Ramesh Electronics"
@@ -1175,13 +1238,38 @@ function LoginForm() {
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Payout UPI ID (Instant Payout)
+                        Payout UPI ID *
                       </label>
                       <input
                         type="text"
+                        required
                         value={sellerUpi}
                         onChange={e => setSellerUpi(e.target.value)}
                         placeholder="ramesh@okhdfcbank"
+                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Seller PAN (KYC)
+                      </label>
+                      <input
+                        type="text"
+                        value={sellerPan}
+                        onChange={e => setSellerPan(e.target.value)}
+                        placeholder="ABCDE1234F"
+                        className="w-full px-3 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Bank Account / IFSC
+                      </label>
+                      <input
+                        type="text"
+                        value={sellerBankAcc}
+                        onChange={e => setSellerBankAcc(e.target.value)}
+                        placeholder="Account Number"
                         className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
                       />
                     </div>
@@ -1189,20 +1277,118 @@ function LoginForm() {
                 )}
 
                 {selectedRole === 'DRIVER' && (
-                  <div className="p-3 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-500/20">
-                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Vehicle You Will Drive
-                    </label>
-                    <select
-                      value={driverVehicle}
-                      onChange={e => setDriverVehicle(e.target.value as DeliveryVehicleType)}
-                      className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                    >
-                      <option value="TATA_ACE_MINI_TRUCK">Tata Ace Mini Truck (Chota Hathi - 750kg)</option>
-                      <option value="TWO_WHEELER">2-Wheeler (Express Bike Delivery)</option>
-                      <option value="THREE_WHEELER_AUTO">3-Wheeler Auto (500kg)</option>
-                      <option value="PICKUP_8FT">8ft Pickup Truck (1200kg)</option>
-                    </select>
+                  <div className="p-3.5 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-500/30 space-y-2.5">
+                    <div className="text-[11px] font-black uppercase tracking-wider text-amber-500">
+                      Driver KYC &amp; Vehicle Onboarding (Admin Approval Required)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Vehicle Category *
+                        </label>
+                        <select
+                          value={driverVehicle}
+                          onChange={e => setDriverVehicle(e.target.value as DeliveryVehicleType)}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        >
+                          <option value="TATA_ACE_MINI_TRUCK">Tata Ace Mini Truck (750kg)</option>
+                          <option value="TWO_WHEELER">2-Wheeler Express Bike (20kg)</option>
+                          <option value="THREE_WHEELER_AUTO">3-Wheeler Auto (400kg)</option>
+                          <option value="ELECTRIC_CARGO">Portex EV-Cargo 3W (500kg)</option>
+                          <option value="PICKUP_8FT">Pickup 8ft Truck (1250kg)</option>
+                          <option value="TEMPO_CLOSED">Closed Container 9ft (1500kg)</option>
+                          <option value="EICHER_14FT">Eicher 14ft Truck (3500kg)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Vehicle RC Number *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={driverRc}
+                          onChange={e => setDriverRc(e.target.value)}
+                          placeholder="UP32 KT 8841"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Aadhaar Number *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={driverAadhaar}
+                          onChange={e => setDriverAadhaar(e.target.value)}
+                          placeholder="12-digit Aadhaar"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          PAN Number *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={driverPan}
+                          onChange={e => setDriverPan(e.target.value)}
+                          placeholder="ABCDE1234F"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Driving Licence No *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={driverLicense}
+                          onChange={e => setDriverLicense(e.target.value)}
+                          placeholder="UP32 20200012345"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Insurance / Fitness / PUC No
+                        </label>
+                        <input
+                          type="text"
+                          value={driverInsurance}
+                          onChange={e => setDriverInsurance(e.target.value)}
+                          placeholder="Policy / PUC Number"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Bank Account &amp; IFSC
+                        </label>
+                        <input
+                          type="text"
+                          value={driverBankAcc}
+                          onChange={e => setDriverBankAcc(e.target.value)}
+                          placeholder="Account Number"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Emergency Contact &amp; Area
+                        </label>
+                        <input
+                          type="text"
+                          value={driverEmergency}
+                          onChange={e => setDriverEmergency(e.target.value)}
+                          placeholder="+91 98... • Gomti Nagar"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                        />
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -1282,25 +1468,42 @@ function LoginForm() {
             </div>
 
             {forgotSent ? (
-              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-500/30 text-center space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-                <h4 className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
-                  Password Reset Link Sent!
-                </h4>
-                <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                  Please check your inbox at <strong>{forgotEmail}</strong> to reset your password.
-                </p>
+              <form onSubmit={handleForgotSubmit} className="space-y-3">
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    Reset code generated for <strong>{forgotEmail}</strong>
+                  </div>
+                  {sandboxResetHint && (
+                    <p className="text-[11px] font-mono">
+                      Sandbox Code: <strong className="select-all">{sandboxResetHint}</strong>
+                    </p>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={resetCodeInput}
+                  onChange={e => setResetCodeInput(e.target.value)}
+                  placeholder="Enter 6-digit reset code"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={resetNewPass}
+                  onChange={e => setResetNewPass(e.target.value)}
+                  placeholder="Enter new password (min 6 chars)"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                />
                 <button
-                  type="button"
-                  onClick={() => {
-                    setForgotModalOpen(false);
-                    setForgotSent(false);
-                  }}
-                  className="mt-2 px-4 py-1.5 bg-emerald-600 text-white font-bold text-xs rounded-xl"
+                  type="submit"
+                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl"
                 >
-                  Done
+                  Confirm Password Reset
                 </button>
-              </div>
+              </form>
             ) : (
               <form onSubmit={handleForgotSubmit} className="space-y-3">
                 <p className="text-xs text-slate-600 dark:text-slate-400">

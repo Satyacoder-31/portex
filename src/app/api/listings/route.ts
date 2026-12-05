@@ -1,108 +1,242 @@
 import { NextResponse } from 'next/server';
-import {
-  getServerListings,
-  saveServerListing,
-  updateServerListing,
-  deleteServerListing,
-} from '@/lib/server/dataStore';
-import { Listing } from '@/types';
+import { getAuthContext, requireUser } from '@/lib/server/authService';
+import { sendPlatformNotification } from '@/lib/server/notificationService';
+import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import type { PlatformListingRecord } from '@/lib/server/platformTypes';
+import type { DeliveryVehicleType } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
+function autoVehicleForWeight(weightKg: number): DeliveryVehicleType {
+  if (weightKg <= 20) return 'TWO_WHEELER';
+  if (weightKg <= 400) return 'THREE_WHEELER_AUTO';
+  if (weightKg <= 750) return 'TATA_ACE_MINI_TRUCK';
+  if (weightKg <= 1250) return 'PICKUP_8FT';
+  return 'EICHER_14FT';
+}
+
 export async function GET(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const category = searchParams.get('category');
-    const city = searchParams.get('city');
-    const sellerId = searchParams.get('sellerId');
+  const { searchParams } = new URL(request.url);
+  const statusFilter = searchParams.get('status');
+  const sellerFilter = searchParams.get('sellerId');
+  const includeAll = searchParams.get('includeAll') === 'true';
 
-    let listings = getServerListings();
+  const auth = await getAuthContext(request);
+  const viewer = auth?.user || null;
+  const db = readPlatformDb();
 
-    if (category && category !== 'all') {
-      listings = listings.filter(l => l.category === category);
-    }
-    if (city) {
-      listings = listings.filter(l => l.location.city.toLowerCase() === city.toLowerCase());
-    }
-    if (sellerId) {
-      listings = listings.filter(l => l.sellerId === sellerId);
-    }
+  let listings = db.listings;
 
-    return NextResponse.json({
-      success: true,
-      total: listings.length,
-      listings,
-    });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  if (!includeAll && viewer?.role !== 'ADMIN') {
+    listings = listings.filter(
+      l => l.verificationStatus === 'APPROVED' || (viewer && l.sellerId === viewer.id)
+    );
+  } else if (viewer && viewer.role === 'SELLER' && sellerFilter === viewer.id) {
+    listings = listings.filter(l => l.sellerId === viewer.id);
   }
+
+  if (statusFilter) {
+    listings = listings.filter(l => l.status === statusFilter);
+  }
+
+  return NextResponse.json({
+    success: true,
+    total: listings.length,
+    listings,
+  });
 }
 
 export async function POST(request: Request) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
-    if (!body.title || !body.price) {
+    const title = String(body.title || '').trim();
+    const price = Number(body.price);
+    if (!title || !Number.isFinite(price) || price <= 0) {
       return NextResponse.json(
-        { success: false, error: 'Title and price are required fields.' },
+        { success: false, error: 'Product title and valid asking price are required.' },
         { status: 400 }
       );
     }
 
-    const newListing: Listing = {
+    const weightKg = Math.max(0.5, Number(body.weightKg) || 5);
+    const nowIso = new Date().toISOString();
+    const isAdmin = auth.user.role === 'ADMIN';
+    const isDraft = body.status === 'DRAFT';
+
+    const listing: PlatformListingRecord = {
       id: body.id || `lst-${Date.now()}`,
-      createdAt: body.createdAt || 'Just now',
-      views: body.views ?? 1,
-      likes: body.likes ?? 0,
-      status: body.status || 'ACTIVE',
-      verificationStatus: body.verificationStatus || 'PENDING',
-      isFeatured: body.isFeatured ?? true,
-      ...body,
+      title,
+      description: String(body.description || '').trim(),
+      price,
+      originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
+      condition: body.condition || 'LIKE_NEW',
+      category: String(body.category || 'Electronics'),
+      subCategory: body.subCategory ? String(body.subCategory) : undefined,
+      images:
+        Array.isArray(body.images) && body.images.length > 0
+          ? body.images
+          : ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'],
+      sellerId: auth.user.id,
+      sellerName: auth.user.fullName,
+      sellerAvatar: auth.user.avatarUrl,
+      sellerRating: 4.9,
+      sellerIsVerified: auth.user.isVerified,
+      sellerPhone: auth.user.phone,
+      location: body.location || {
+        address: 'Gomti Nagar, Lucknow, UP',
+        city: auth.user.city || 'Lucknow',
+        state: 'Uttar Pradesh',
+        pincode: '226010',
+        lat: 26.8467,
+        lng: 80.9462,
+      },
+      weightKg,
+      dimensions: String(body.dimensions || '40 x 30 x 20 cm'),
+      eligibleForDelivery: body.eligibleForDelivery !== false,
+      recommendedVehicle: body.recommendedVehicle || autoVehicleForWeight(weightKg),
+      status: isDraft ? 'DRAFT' : isAdmin ? 'ACTIVE' : 'PENDING_APPROVAL',
+      verificationStatus: isAdmin ? 'APPROVED' : 'PENDING',
+      isFeatured: false,
+      views: 0,
+      likes: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
-    const updatedListings = saveServerListing(newListing);
+    mutatePlatformDb(db => {
+      const idx = db.listings.findIndex(x => x.id === listing.id);
+      if (idx >= 0) db.listings[idx] = listing;
+      else db.listings.unshift(listing);
+    });
 
-    return NextResponse.json(
-      { success: true, listing: newListing, total: updatedListings.length },
-      { status: 201 }
-    );
+    if (!isDraft && !isAdmin) {
+      sendPlatformNotification({
+        userId: auth.user.id,
+        title: `Listing Submitted for Admin Approval`,
+        message: `"${listing.title}" is pending verification before going live on Marketplace.`,
+        type: 'MARKETPLACE',
+        actionUrl: '/dashboard?tab=listings',
+        channels: ['IN_APP'],
+      });
+    }
+
+    return NextResponse.json({ success: true, listing }, { status: 201 });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }
 }
 
 export async function PATCH(request: Request) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   try {
     const body = await request.json();
     const { id, ...partial } = body;
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Listing ID is required' }, { status: 400 });
+      return NextResponse.json({ success: false, error: 'Listing ID is required.' }, { status: 400 });
     }
 
-    const updated = updateServerListing(id, partial);
-    return NextResponse.json({ success: true, listings: updated });
+    const res = mutatePlatformDb<{ ok: boolean; status: number; error?: string; listing?: PlatformListingRecord }>(db => {
+      const target = db.listings.find(l => l.id === id);
+      if (!target) return { ok: false, status: 404, error: 'Listing not found.' };
+
+      const isAdmin = auth.user.role === 'ADMIN';
+      const isOwner = target.sellerId === auth.user.id;
+      if (!isAdmin && !isOwner) {
+        return { ok: false, status: 403, error: 'Forbidden.' };
+      }
+
+      if (partial.verificationStatus || typeof partial.isFeatured === 'boolean') {
+        if (!isAdmin) {
+          return { ok: false, status: 403, error: 'Only Admin can moderate or feature listings.' };
+        }
+        if (partial.verificationStatus === 'APPROVED') {
+          target.verificationStatus = 'APPROVED';
+          target.status = 'ACTIVE';
+        } else if (partial.verificationStatus === 'REJECTED') {
+          target.verificationStatus = 'REJECTED';
+          target.status = 'REJECTED';
+          target.moderationReason = partial.moderationReason ? String(partial.moderationReason) : 'Did not pass policy review';
+        }
+        if (typeof partial.isFeatured === 'boolean') target.isFeatured = partial.isFeatured;
+
+        db.adminLogs.unshift({
+          id: `alog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          action: 'MODERATE_LISTING',
+          module: 'MARKETPLACE',
+          details: `Listing "${target.title}" -> ${target.verificationStatus}`,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      if (typeof partial.title === 'string') target.title = partial.title;
+      if (typeof partial.description === 'string') target.description = partial.description;
+      if (typeof partial.price === 'number') target.price = partial.price;
+      if (partial.recommendedVehicle) target.recommendedVehicle = partial.recommendedVehicle;
+      if (partial.status && ['ACTIVE', 'PAUSED', 'DRAFT'].includes(partial.status)) {
+        if (partial.status === 'ACTIVE' && target.verificationStatus !== 'APPROVED' && !isAdmin) {
+          return { ok: false, status: 400, error: 'Listing requires Admin approval before publishing.' };
+        }
+        target.status = partial.status;
+      }
+      target.updatedAt = new Date().toISOString();
+
+      return { ok: true, status: 200, listing: target };
+    });
+
+    if (!res.ok || !res.listing) {
+      return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+    }
+
+    if (res.listing.verificationStatus === 'APPROVED' || res.listing.verificationStatus === 'REJECTED') {
+      sendPlatformNotification({
+        userId: res.listing.sellerId,
+        title: `Listing ${res.listing.verificationStatus}: ${res.listing.title}`,
+        message:
+          res.listing.verificationStatus === 'APPROVED'
+            ? 'Your product is now live on the PORTEX Marketplace!'
+            : `Moderation reason: ${res.listing.moderationReason || 'Review policy guidelines'}`,
+        type: 'MARKETPLACE',
+        actionUrl: `/listings/${res.listing.id}`,
+        channels: ['IN_APP', 'EMAIL'],
+      });
+    }
+
+    return NextResponse.json({ success: true, listing: res.listing });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }
 }
 
 export async function DELETE(request: Request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    let id = searchParams.get('id');
-    if (!id) {
-      try {
-        const body = await request.json();
-        id = body.id;
-      } catch {}
-    }
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
 
-    if (!id) {
-      return NextResponse.json({ success: false, error: 'Listing ID is required' }, { status: 400 });
-    }
-
-    const updated = deleteServerListing(id);
-    return NextResponse.json({ success: true, listings: updated });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get('id');
+  if (!id) {
+    return NextResponse.json({ success: false, error: 'Listing ID is required.' }, { status: 400 });
   }
+
+  const res = mutatePlatformDb<{ ok: boolean; status: number; error?: string }>(db => {
+    const target = db.listings.find(l => l.id === id);
+    if (!target) return { ok: false, status: 404, error: 'Listing not found.' };
+    if (target.sellerId !== auth.user.id && auth.user.role !== 'ADMIN') {
+      return { ok: false, status: 403, error: 'Forbidden.' };
+    }
+    db.listings = db.listings.filter(l => l.id !== id);
+    return { ok: true, status: 200 };
+  });
+
+  if (!res.ok) {
+    return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+  }
+
+  return NextResponse.json({ success: true });
 }

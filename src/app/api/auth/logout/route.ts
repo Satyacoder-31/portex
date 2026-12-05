@@ -1,0 +1,29 @@
+import { NextResponse } from 'next/server';
+import {
+  clearSessionCookies,
+  getAuthContext,
+  revokeUserSessions,
+} from '@/lib/server/authService';
+
+export const dynamic = 'force-dynamic';
+
+export async function POST(request: Request) {
+  let allSessions = false;
+  try {
+    const body = await request.json();
+    allSessions = Boolean(body?.allSessions);
+  } catch {
+    // empty body allowed
+  }
+
+  const ctx = await getAuthContext(request);
+  if (ctx) {
+    revokeUserSessions(ctx.user.id, allSessions, ctx.session.id);
+  }
+
+  const res = NextResponse.json({
+    success: true,
+    revokedAllSessions: allSessions,
+  });
+  return clearSessionCookies(res);
+}
