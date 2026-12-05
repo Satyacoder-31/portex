@@ -129,7 +129,9 @@ export default function RealMapCanvas({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const pickupMarkerRef = useRef<Marker | null>(null);
+  const pickupLabelElRef = useRef<HTMLDivElement | null>(null);
   const dropMarkerRef = useRef<Marker | null>(null);
+  const dropLabelElRef = useRef<HTMLDivElement | null>(null);
   const vehicleMarkerRef = useRef<Marker | null>(null);
   const vehicleInnerRef = useRef<HTMLDivElement | null>(null);
   const fallbackStageRef = useRef<number>(0);
@@ -339,10 +341,13 @@ export default function RealMapCanvas({
       <div class="w-6 h-6 rounded-full bg-emerald-500 border-2 border-white shadow-lg shadow-emerald-500/50 flex items-center justify-center">
         <div class="w-2 h-2 rounded-full bg-white"></div>
       </div>
-      <div class="mt-1 px-2 py-0.5 rounded-md bg-black/90 border border-emerald-500/70 text-emerald-400 text-[9px] font-black whitespace-nowrap shadow-md">
-        ${safePickup}
-      </div>
     `;
+    const pickupText = document.createElement('div');
+    pickupText.className =
+      'mt-1 px-2 py-0.5 rounded-md bg-black/90 border border-emerald-500/70 text-emerald-400 text-[9px] font-black whitespace-nowrap shadow-md';
+    pickupText.textContent = safePickup;
+    pickupEl.appendChild(pickupText);
+    pickupLabelElRef.current = pickupText;
     pickupMarkerRef.current = new Marker({ element: pickupEl, anchor: 'top' })
       .setLngLat(origin)
       .addTo(map);
@@ -355,10 +360,13 @@ export default function RealMapCanvas({
       <div class="w-6 h-6 rounded-full bg-amber-500 border-2 border-white shadow-lg shadow-amber-500/50 flex items-center justify-center">
         <div class="w-2 h-2 rounded-full bg-white"></div>
       </div>
-      <div class="mt-1 px-2 py-0.5 rounded-md bg-black/90 border border-amber-500/70 text-amber-400 text-[9px] font-black whitespace-nowrap shadow-md">
-        ${safeDrop}
-      </div>
     `;
+    const dropText = document.createElement('div');
+    dropText.className =
+      'mt-1 px-2 py-0.5 rounded-md bg-black/90 border border-amber-500/70 text-amber-400 text-[9px] font-black whitespace-nowrap shadow-md';
+    dropText.textContent = safeDrop;
+    dropEl.appendChild(dropText);
+    dropLabelElRef.current = dropText;
     dropMarkerRef.current = new Marker({ element: dropEl, anchor: 'top' })
       .setLngLat(destination)
       .addTo(map);
@@ -410,13 +418,15 @@ export default function RealMapCanvas({
     if (!map) return;
     pickupMarkerRef.current?.setLngLat(origin);
     dropMarkerRef.current?.setLngLat(destination);
+    if (pickupLabelElRef.current) pickupLabelElRef.current.textContent = pickupLabel;
+    if (dropLabelElRef.current) dropLabelElRef.current.textContent = dropLabel;
 
     if (mapReady && map.isStyleLoaded()) {
       syncRouteLayers(map);
       fitRouteBounds();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coordinates, origin[0], origin[1], destination[0], destination[1], mapReady]);
+  }, [coordinates, origin[0], origin[1], destination[0], destination[1], pickupLabel, dropLabel, mapReady]);
 
   // 3. Update live moving vehicle marker position & inner bearing rotation safely
   useEffect(() => {

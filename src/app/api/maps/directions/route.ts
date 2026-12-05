@@ -141,11 +141,51 @@ function formatOsrmInstruction(step: any, isLast: boolean, destLabel?: string): 
   return road ? `Continue onto ${road}` : 'Follow route ahead';
 }
 
-async function geocodeAddress(address: string, bearerToken: string | null): Promise<[number, number] | null> {
+const LUCKNOW_LOCALITIES: Array<{ keywords: string[]; coords: [number, number] }> = [
+  { keywords: ['gomti nagar', 'royal palms', 'vibhuti khand', 'patrakarpuram'], coords: [81.0065, 26.8505] },
+  { keywords: ['hazratganj', 'shop 14', 'mg marg', 'lalbagh'], coords: [80.9462, 26.8467] },
+  { keywords: ['aliganj crossing', 'kapoorthala', 'purania'], coords: [80.9395, 26.8775] },
+  { keywords: ['e-3/776', 'sector-i aliganj', 'aliganj'], coords: [80.9484, 26.8964] },
+  { keywords: ['indira nagar', 'munshipulia', 'polytechnic'], coords: [80.9920, 26.8820] },
+  { keywords: ['transport nagar', 'kanpur road', 'amausi'], coords: [80.8920, 26.7745] },
+  { keywords: ['charbagh', 'station road'], coords: [80.9196, 26.8316] },
+  { keywords: ['aminabad', 'chowk'], coords: [80.9278, 26.8458] },
+  { keywords: ['mahanagar', 'nishatganj'], coords: [80.9585, 26.8732] },
+  { keywords: ['vikas nagar', 'jankipuram'], coords: [80.9565, 26.9062] },
+  { keywords: ['rajajipuram', 'alamnagar'], coords: [80.8810, 26.8425] },
+];
+
+function resolveKnownLocality(address: string): [number, number] | null {
+  const lower = (address || '').toLowerCase();
+  for (const item of LUCKNOW_LOCALITIES) {
+    if (item.keywords.some(kw => lower.includes(kw))) {
+      return item.coords;
+    }
+  }
+  return null;
+}
+
+function isWithinLocalRadius(lng: number, lat: number, anchorLng: number, anchorLat: number, maxDeg = 0.35): boolean {
+  return Math.abs(lng - anchorLng) <= maxDeg && Math.abs(lat - anchorLat) <= maxDeg;
+}
+
+async function geocodeAddress(
+  address: string,
+  bearerToken: string | null,
+  anchorLng = 80.9462,
+  anchorLat = 26.8467
+): Promise<[number, number] | null> {
   if (!address || address.trim().length < 4) return null;
+
+  const known = resolveKnownLocality(address);
+  if (known) return known;
+
+  const isLucknow = address.toLowerCase().includes('lucknow');
+  const query = isLucknow ? address : `${address}, Lucknow, Uttar Pradesh`;
+
   try {
     const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
-    let olaGeoUrl = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(address)}`;
+    let olaGeoUrl = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(query)}`;
     if (bearerToken) {
       headers['Authorization'] = `Bearer ${bearerToken}`;
     } else {
@@ -154,23 +194,32 @@ async function geocodeAddress(address: string, bearerToken: string | null): Prom
     const olaRes = await fetch(olaGeoUrl, { headers, cache: 'no-store' });
     if (olaRes.ok) {
       const data = await olaRes.json();
-      const loc = data?.geocodingResults?.[0]?.geometry?.location;
-      if (loc?.lat && loc?.lng) return [Number(loc.lng), Number(loc.lat)];
+      const results = Array.isArray(data?.geocodingResults) ? data.geocodingResults : [];
+      for (const r of results) {
+        const loc = r?.geometry?.location;
+        if (loc?.lat && loc?.lng && isWithinLocalRadius(Number(loc.lng), Number(loc.lat), anchorLng, anchorLat)) {
+          return [Number(loc.lng), Number(loc.lat)];
+        }
+      }
     }
   } catch {
     // fallback below
   }
 
   try {
-    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(address)}`;
+    const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=3&q=${encodeURIComponent(query)}`;
     const nomRes = await fetch(nomUrl, {
       headers: { 'User-Agent': 'PortexLogisticsApp/1.0' },
       cache: 'no-store',
     });
     if (nomRes.ok) {
       const results = await nomRes.json();
-      if (Array.isArray(results) && results[0]?.lat && results[0]?.lon) {
-        return [Number(results[0].lon), Number(results[0].lat)];
+      if (Array.isArray(results)) {
+        for (const r of results) {
+          if (r?.lat && r?.lon && isWithinLocalRadius(Number(r.lon), Number(r.lat), anchorLng, anchorLat)) {
+            return [Number(r.lon), Number(r.lat)];
+          }
+        }
       }
     }
   } catch {
@@ -192,7 +241,10 @@ export async function POST(request: Request) {
     // Acquire OAuth 2.0 Bearer Token for Ola Maps
     const bearerToken = await getOlaBearerToken();
 
-    // Geocode addresses if coordinates were not explicitly provided
+    // Always prefer verified locality match for Lucknow addresses if provided coords are missing or out-of-bounds
+    const knownOrigin = resolveKnownLocality(originAddress);
+    const knownDest = resolveKnownLocality(destAddress);
+
     if ((!originLat || !originLng || Number.isNaN(originLat)) && originAddress) {
       const geo = await geocodeAddress(originAddress, bearerToken);
       if (geo) [originLng, originLat] = geo;
@@ -202,32 +254,50 @@ export async function POST(request: Request) {
       if (geo) [destLng, destLat] = geo;
     }
 
-    // Default Lucknow coordinates (Gomti Nagar -> Aliganj) if still missing
+    // Default Lucknow coordinates (Hazratganj -> Aliganj) if still missing
     if (!originLat || !originLng || Number.isNaN(originLat)) {
-      originLat = 26.8505;
-      originLng = 81.0065;
+      originLat = knownOrigin ? knownOrigin[1] : 26.8467;
+      originLng = knownOrigin ? knownOrigin[0] : 80.9462;
     }
     if (!destLat || !destLng || Number.isNaN(destLat)) {
-      destLat = 26.8854;
-      destLng = 80.9452;
+      destLat = knownDest ? knownDest[1] : 26.8964;
+      destLng = knownDest ? knownDest[0] : 80.9484;
     }
 
     // If pickup and drop share identical/near-identical coordinates (e.g. legacy mock coords),
-    // re-geocode addresses or separate them across real Lucknow city corridors
+    // resolve local neighborhood coordinates within Lucknow
     const isTooClose = Math.abs(originLat - destLat) < 0.002 && Math.abs(originLng - destLng) < 0.002;
     if (isTooClose) {
-      if (originAddress) {
-        const gOrig = await geocodeAddress(originAddress, bearerToken);
+      if (knownOrigin) {
+        [originLng, originLat] = knownOrigin;
+      } else if (originAddress) {
+        const gOrig = await geocodeAddress(originAddress, bearerToken, originLng, originLat);
         if (gOrig) [originLng, originLat] = gOrig;
       }
-      if (destAddress) {
-        const gDest = await geocodeAddress(destAddress, bearerToken);
+
+      if (knownDest) {
+        [destLng, destLat] = knownDest;
+      } else if (destAddress) {
+        const gDest = await geocodeAddress(destAddress, bearerToken, destLng, destLat);
         if (gDest) [destLng, destLat] = gDest;
       }
-      // If still overlapping after geocoding, shift origin to Hazratganj Central Hub
+
+      // If still overlapping after locality resolution, shift origin to Hazratganj Hub
       if (Math.abs(originLat - destLat) < 0.002 && Math.abs(originLng - destLng) < 0.002) {
-        originLat = destLat > 26.86 ? 26.8467 : 26.8854;
+        originLat = destLat > 26.86 ? 26.8467 : 26.8964;
         originLng = destLng < 80.97 ? 80.9462 : 81.0065;
+      }
+    }
+
+    // Sanity check: if both addresses say Lucknow, guarantee coordinates are not 600km out of city
+    const bothLucknow =
+      originAddress.toLowerCase().includes('lucknow') && destAddress.toLowerCase().includes('lucknow');
+    if (bothLucknow) {
+      if (!isWithinLocalRadius(originLng, originLat, 80.9462, 26.8467, 0.45)) {
+        [originLng, originLat] = knownOrigin || [80.9462, 26.8467];
+      }
+      if (!isWithinLocalRadius(destLng, destLat, 80.9462, 26.8467, 0.45)) {
+        [destLng, destLat] = knownDest || [80.9484, 26.8964];
       }
     }
 

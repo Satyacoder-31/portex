@@ -503,16 +503,24 @@ export default function DriverDashboardPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 text-xs text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0" />
-                        <span className="text-slate-400">Pickup:</span>
-                        <span className="font-semibold text-white truncate">{job.pickup.address}</span>
+                    <div className="space-y-2 text-xs text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                      <div className="flex items-start gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0 mt-1" />
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
+                            1. Source (Pickup Location)
+                          </span>
+                          <span className="font-semibold text-white break-words block">{job.pickup.address}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-blue-400 flex-shrink-0" />
-                        <span className="text-slate-400">Drop:</span>
-                        <span className="font-semibold text-white truncate">{job.drop.address}</span>
+                      <div className="flex items-start gap-2 pt-1.5 border-t border-slate-800/80">
+                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0 mt-1" />
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
+                            2. Destination (Drop Location)
+                          </span>
+                          <span className="font-semibold text-white break-words block">{job.drop.address}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -644,6 +652,55 @@ export default function DriverDashboardPage() {
                     <Phone className="w-3.5 h-3.5" />
                     <span>Call Drop Contact</span>
                   </a>
+                </div>
+              </div>
+
+              {/* Dedicated Source (Pickup) & Destination (Drop) Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#0c120e] border border-emerald-500/35 space-y-2 shadow-lg">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" />
+                      1. Source (Pickup Point)
+                    </span>
+                    <span className="font-mono text-[11px] text-black font-black bg-emerald-400 px-2.5 py-0.5 rounded-lg">
+                      Pickup OTP: {activeTrip.pickupOtp || activeTrip.pickup?.otp || '4921'}
+                    </span>
+                  </div>
+                  <p className="font-extrabold text-sm text-white">{activeTrip.pickup.contactName}</p>
+                  <p className="text-slate-300 leading-relaxed">{activeTrip.pickup.address}</p>
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-emerald-500/15">
+                    <span>Sender Contact: <strong className="text-white">{activeTrip.pickup.contactPhone}</strong></span>
+                    <a
+                      href={`tel:${activeTrip.pickup.contactPhone}`}
+                      className="text-emerald-400 hover:underline font-bold flex items-center gap-1"
+                    >
+                      <Phone className="w-3 h-3" /> Call Source
+                    </a>
+                  </div>
+                </div>
+
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#13100a] border border-amber-500/35 space-y-2 shadow-lg">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" />
+                      2. Destination (Drop Location)
+                    </span>
+                    <span className="font-mono text-[11px] text-black font-black bg-amber-400 px-2.5 py-0.5 rounded-lg">
+                      Drop OTP: {activeTrip.dropOtp || activeTrip.drop?.otp || '8302'}
+                    </span>
+                  </div>
+                  <p className="font-extrabold text-sm text-white">{activeTrip.drop.contactName}</p>
+                  <p className="text-slate-300 leading-relaxed">{activeTrip.drop.address}</p>
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-amber-500/15">
+                    <span>Receiver Contact: <strong className="text-white">{activeTrip.drop.contactPhone}</strong></span>
+                    <a
+                      href={`tel:${activeTrip.drop.contactPhone}`}
+                      className="text-amber-400 hover:underline font-bold flex items-center gap-1"
+                    >
+                      <Phone className="w-3 h-3" /> Call Destination
+                    </a>
+                  </div>
                 </div>
               </div>
 

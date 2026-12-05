@@ -421,11 +421,11 @@ export default function OlaMapsNavigation({
         <div className="mt-4 pt-3 border-t border-zinc-800">
           <div className="flex items-center justify-between text-[10px] font-bold text-zinc-400 mb-1.5 gap-2">
             <span className="flex items-center gap-1 text-emerald-400 truncate">
-              <MapPin className="w-3 h-3 shrink-0" /> Pickup: {booking.pickup.address.split(',')[0]}
+              <MapPin className="w-3 h-3 shrink-0" /> Source: {booking.pickup.address.split(',')[0]}
             </span>
             <span className="text-amber-400 font-mono shrink-0">{Math.round(progress * 100)}% ({totalDistanceKm} km)</span>
             <span className="flex items-center gap-1 text-amber-300 truncate">
-              <Flag className="w-3 h-3 shrink-0" /> Drop: {booking.drop.address.split(',')[0]}
+              <Flag className="w-3 h-3 shrink-0" /> Destination: {booking.drop.address.split(',')[0]}
             </span>
           </div>
 
