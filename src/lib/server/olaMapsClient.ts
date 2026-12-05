@@ -56,9 +56,9 @@ function recordUsage(entry: OlaUsageLogEntry) {
 }
 
 export function getOlaCredentials() {
-  const apiKey = process.env.OLA_MAPS_API_KEY || 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM';
-  const clientId = process.env.OLA_MAPS_CLIENT_ID || '4a50c812-1b1c-4446-9274-4b58f1dd94fa';
-  const clientSecret = process.env.OLA_MAPS_CLIENT_SECRET || '44d942f054b146cfabce516489220a65';
+  const apiKey = process.env.OLA_MAPS_API_KEY || '';
+  const clientId = process.env.OLA_MAPS_CLIENT_ID || '';
+  const clientSecret = process.env.OLA_MAPS_CLIENT_SECRET || '';
   return { apiKey, clientId, clientSecret };
 }
 

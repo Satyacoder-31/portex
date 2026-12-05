@@ -25,8 +25,6 @@ import confetti from 'canvas-confetti';
 import RealMapCanvas from '@/components/delivery/RealMapCanvas';
 import type { RouteDirectionStep } from '@/app/api/maps/directions/route';
 
-export const OLA_MAPS_API_KEY = 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM';
-
 interface OlaMapsNavigationProps {
   booking: DeliveryBooking;
   isDriverView?: boolean;
@@ -96,6 +94,16 @@ export default function OlaMapsNavigation({
   const [routeProvider, setRouteProvider] = useState<'OLA_MAPS' | 'OSRM_LIVE' | 'FALLBACK'>('OSRM_LIVE');
   const [olaHttpStatus, setOlaHttpStatus] = useState<number>(0);
   const [routeLoading, setRouteLoading] = useState<boolean>(true);
+  const [tileApiKey, setTileApiKey] = useState<string>('');
+
+  useEffect(() => {
+    fetch('/api/olamaps/config')
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.tileApiKey) setTileApiKey(d.tileApiKey);
+      })
+      .catch(() => {});
+  }, []);
 
   const [navigationSteps, setNavigationSteps] = useState<RouteDirectionStep[]>([
     {
@@ -447,7 +455,7 @@ export default function OlaMapsNavigation({
         dropLabel={`2. ${booking.drop.address.split(',')[0]}`}
         progress={progress}
         isRideActive={isRideActive}
-        olaMapsKey={OLA_MAPS_API_KEY}
+        olaMapsKey={tileApiKey}
         useOlaTiles={routeProvider === 'OLA_MAPS'}
         focusPoint={focusPoint}
         providerBadge={providerBadgeText}

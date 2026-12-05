@@ -1,11 +1,9 @@
 import { NextResponse } from 'next/server';
+import { getOlaAccessToken, getOlaCredentials } from '@/lib/server/olaMapsClient';
 
 export const dynamic = 'force-dynamic';
 
-const OLA_MAPS_API_KEY = process.env.OLA_MAPS_API_KEY || 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM';
-const OLA_MAPS_CLIENT_ID = process.env.OLA_MAPS_CLIENT_ID || '4a50c812-1b1c-4446-9274-4b58f1dd94fa';
-const OLA_MAPS_CLIENT_SECRET = process.env.OLA_MAPS_CLIENT_SECRET || '44d942f054b146cfabce516489220a65';
-const OLA_TOKEN_URL = 'https://account.olamaps.io/realms/olamaps/protocol/openid-connect/token';
+const { apiKey: OLA_MAPS_API_KEY } = getOlaCredentials();
 
 export interface RouteDirectionStep {
   instruction: string;
@@ -16,42 +14,8 @@ export interface RouteDirectionStep {
   location: [number, number]; // [lng, lat]
 }
 
-// Simple in-memory OAuth token cache for serverless reuse
-let cachedToken: { value: string; expiresAt: number } | null = null;
-
 async function getOlaBearerToken(): Promise<string | null> {
-  if (cachedToken && Date.now() < cachedToken.expiresAt - 15000) {
-    return cachedToken.value;
-  }
-  if (!OLA_MAPS_CLIENT_ID || !OLA_MAPS_CLIENT_SECRET) return null;
-
-  try {
-    const form = new URLSearchParams();
-    form.set('grant_type', 'client_credentials');
-    form.set('scope', 'openid');
-    form.set('client_id', OLA_MAPS_CLIENT_ID);
-    form.set('client_secret', OLA_MAPS_CLIENT_SECRET);
-
-    const res = await fetch(OLA_TOKEN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: form.toString(),
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (json?.access_token) {
-      const expiresInMs = (Number(json.expires_in) || 300) * 1000;
-      cachedToken = {
-        value: json.access_token,
-        expiresAt: Date.now() + expiresInMs,
-      };
-      return json.access_token;
-    }
-  } catch {
-    // ignore token exchange error
-  }
-  return null;
+  return getOlaAccessToken();
 }
 
 /**

@@ -120,7 +120,7 @@ export default function RealMapCanvas({
   dropLabel = '2. DROP DESTINATION',
   progress = 0,
   isRideActive = false,
-  olaMapsKey = 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM',
+  olaMapsKey = '',
   useOlaTiles = false,
   focusPoint = null,
   heightClass = 'h-[340px] sm:h-[440px]',
@@ -135,6 +135,8 @@ export default function RealMapCanvas({
   const vehicleMarkerRef = useRef<Marker | null>(null);
   const vehicleInnerRef = useRef<HTMLDivElement | null>(null);
   const fallbackStageRef = useRef<number>(0);
+  const olaKeyRef = useRef<string>(olaMapsKey);
+  olaKeyRef.current = olaMapsKey;
 
   const [followDriver, setFollowDriver] = useState(false);
   const [mapReady, setMapReady] = useState(false);
@@ -267,7 +269,7 @@ export default function RealMapCanvas({
 
     const isVercelDomain =
       typeof window !== 'undefined' && window.location.hostname.includes('portex-theta.vercel.app');
-    const shouldTryOlaInitially = useOlaTiles || isVercelDomain;
+    const shouldTryOlaInitially = Boolean(olaMapsKey) && (useOlaTiles || isVercelDomain);
 
     const initialStyle: string | StyleSpecification = shouldTryOlaInitially
       ? `https://api.olamaps.io/tiles/vector/v1/styles/default-dark-standard/style.json?api_key=${olaMapsKey}`
@@ -285,9 +287,10 @@ export default function RealMapCanvas({
       pitch: 30,
       attributionControl: false,
       transformRequest: (url: string) => {
-        if (url.includes('api.olamaps.io') && !url.includes('api_key=')) {
+        const key = olaKeyRef.current;
+        if (url.includes('api.olamaps.io') && key && !url.includes('api_key=')) {
           return {
-            url: `${url}${url.includes('?') ? '&' : '?'}api_key=${olaMapsKey}`,
+            url: `${url}${url.includes('?') ? '&' : '?'}api_key=${key}`,
           };
         }
         return { url };
@@ -452,6 +455,22 @@ export default function RealMapCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress, followDriver, isRideActive]);
 
+  // Upgrade map style to Ola Maps vector tiles once key arrives on whitelisted domain
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !olaMapsKey) return;
+    const isVercelDomain =
+      typeof window !== 'undefined' && window.location.hostname.includes('portex-theta.vercel.app');
+    if (isVercelDomain && fallbackStageRef.current !== 0) {
+      fallbackStageRef.current = 0;
+      try {
+        map.setStyle(
+          `https://api.olamaps.io/tiles/vector/v1/styles/default-dark-standard/style.json?api_key=${olaMapsKey}`
+        );
+      } catch {}
+    }
+  }, [olaMapsKey]);
+
   // 4. Focus on a clicked turn instruction intersection
   useEffect(() => {
     const map = mapRef.current;
@@ -476,7 +495,7 @@ export default function RealMapCanvas({
           {providerBadge}
         </span>
         <span className="text-[9px] font-mono text-zinc-400 border-l border-zinc-700 pl-2 hidden sm:inline">
-          Key: YGcL...6xdM
+          {olaMapsKey ? 'Ola Auth Active' : 'Routing Active'}
         </span>
       </div>
 

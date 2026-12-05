@@ -55,6 +55,16 @@ export default function LiveMap({
   const [distanceMeters, setDistanceMeters] = useState(8400);
   const [durationSeconds, setDurationSeconds] = useState(1200);
   const [provider, setProvider] = useState<'OLA_MAPS' | 'OSRM_LIVE' | 'FALLBACK'>('OSRM_LIVE');
+  const [tileApiKey, setTileApiKey] = useState('');
+
+  useEffect(() => {
+    fetch('/api/olamaps/config')
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.tileApiKey) setTileApiKey(d.tileApiKey);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,6 +134,7 @@ export default function LiveMap({
           dropLabel={dropAddress.split(',')[0] || 'Drop'}
           progress={progress}
           isRideActive={statusStage !== 'DELIVERED'}
+          olaMapsKey={tileApiKey}
           useOlaTiles={provider === 'OLA_MAPS'}
           providerBadge={`GPS LIVE • ${speed} km/h • ETA ${etaMins}m`}
           heightClass={heightClass}
