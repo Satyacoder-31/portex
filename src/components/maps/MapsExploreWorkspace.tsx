@@ -210,31 +210,46 @@ export default function MapsExploreWorkspace() {
       return;
     }
 
+    let cleanupListener: (() => void) | undefined;
+
     if (navigator.permissions && navigator.permissions.query) {
       navigator.permissions
         .query({ name: 'geolocation' as PermissionName })
         .then(result => {
-          if (result.state === 'granted') {
-            setPermStatus('granted');
-            requestCurrentLocation(false);
-          } else if (result.state === 'denied') {
-            setPermStatus('denied');
-            setPermModalOpen(false);
-          } else {
-            setPermStatus('prompt');
-            // Ask cleanly on first open unless dismissed previously this session
-            const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
-            if (!dismissed) setPermModalOpen(true);
-          }
+          const handleState = (state: PermissionState) => {
+            if (state === 'granted') {
+              setPermStatus('granted');
+              setPermModalOpen(false);
+              setPermErrorMsg(null);
+              requestCurrentLocation(false);
+            } else if (state === 'denied') {
+              setPermStatus('denied');
+              setPermErrorMsg('Location access was denied in browser settings.');
+              setPermModalOpen(false);
+            } else {
+              setPermStatus('prompt');
+              const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
+              if (!dismissed) setPermModalOpen(true);
+            }
+          };
+
+          handleState(result.state);
+          const onChange = () => handleState(result.state);
+          result.addEventListener?.('change', onChange);
+          cleanupListener = () => result.removeEventListener?.('change', onChange);
         })
         .catch(() => {
           setPermStatus('prompt');
-          setPermModalOpen(true);
+          const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
+          if (!dismissed) setPermModalOpen(true);
         });
     } else {
       setPermStatus('prompt');
-      setPermModalOpen(true);
+      const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
+      if (!dismissed) setPermModalOpen(true);
     }
+
+    return () => cleanupListener?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1619,15 +1634,15 @@ export default function MapsExploreWorkspace() {
                 }`}
                 title="Detect Current Location"
               >
-                <LocateFixed className="w-4 h-4" />
-                <span className="hidden lg:inline">
+                <LocateFixed className="w-4 h-4 shrink-0" />
+                <span className="whitespace-nowrap text-[11px] sm:text-xs">
                   {permStatus === 'granted'
                     ? userLocation?.accuracy
                       ? `GPS ±${userLocation.accuracy}m`
                       : 'GPS Active'
                     : permStatus === 'denied'
                     ? 'Location Blocked'
-                    : 'Enable GPS'}
+                    : 'Allow GPS'}
                 </span>
               </button>
 
@@ -1716,6 +1731,40 @@ export default function MapsExploreWorkspace() {
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search this area</span>
+              </button>
+            </div>
+          )}
+
+          {/* Persistent non-intrusive Location Status Banner when denied, unavailable, or dismissed */}
+          {(permStatus === 'denied' || permStatus === 'unavailable' || (permStatus === 'prompt' && !permModalOpen)) && (
+            <div className="pointer-events-auto self-start max-w-xl px-3.5 py-2 rounded-2xl bg-[#0e0e14]/95 border border-amber-500/40 backdrop-blur-xl shadow-xl flex items-center gap-2.5 text-xs">
+              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="text-zinc-200 truncate">
+                {permStatus === 'denied'
+                  ? 'Location blocked in browser settings.'
+                  : permStatus === 'unavailable'
+                  ? 'GPS unavailable right now.'
+                  : 'Allow location to see nearby shops & live navigation.'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (permStatus === 'denied' || permStatus === 'unavailable') {
+                    setPermModalOpen(true);
+                  } else {
+                    requestCurrentLocation(true);
+                  }
+                }}
+                className="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[11px] shrink-0 cursor-pointer"
+              >
+                {permStatus === 'denied' ? 'How to Allow' : 'Enable GPS'}
+              </button>
+              <button
+                type="button"
+                onClick={() => searchInputRef.current?.focus()}
+                className="px-2.5 py-1 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-[11px] shrink-0 cursor-pointer"
+              >
+                Search City
               </button>
             </div>
           )}

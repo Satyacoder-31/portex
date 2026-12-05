@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Navigation,
   KeyRound,
@@ -19,10 +20,16 @@ import {
   ChevronDown,
   ChevronUp,
   Flag,
+  LocateFixed,
+  ShieldAlert,
+  Compass,
 } from 'lucide-react';
 import { DeliveryBooking } from '@/types';
 import confetti from 'canvas-confetti';
 import RealMapCanvas from '@/components/delivery/RealMapCanvas';
+import LocationPermissionModal, {
+  type LocationPermissionStatus,
+} from '@/components/maps/LocationPermissionModal';
 import type { RouteDirectionStep } from '@/app/api/maps/directions/route';
 
 interface OlaMapsNavigationProps {
@@ -95,6 +102,46 @@ export default function OlaMapsNavigation({
   const [olaHttpStatus, setOlaHttpStatus] = useState<number>(0);
   const [routeLoading, setRouteLoading] = useState<boolean>(true);
   const [tileApiKey, setTileApiKey] = useState<string>('');
+  const [permStatus, setPermStatus] = useState<LocationPermissionStatus>('checking');
+  const [permModalOpen, setPermModalOpen] = useState<boolean>(false);
+  const [permErrorMsg, setPermErrorMsg] = useState<string | null>(null);
+  const [driverGpsPoint, setDriverGpsPoint] = useState<[number, number] | null>(null);
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+
+  const requestDriverGps = (showErrorModal = true) => {
+    if (typeof window === 'undefined' || !('geolocation' in navigator)) {
+      setPermStatus('unavailable');
+      setPermErrorMsg('Geolocation is not supported by this browser.');
+      if (showErrorModal) setPermModalOpen(true);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        const { latitude, longitude, accuracy, speed: gpsSpeed } = pos.coords;
+        setPermStatus('granted');
+        setPermModalOpen(false);
+        setPermErrorMsg(null);
+        setDriverGpsPoint([longitude, latitude]);
+        setGpsAccuracy(Math.round(accuracy));
+        if (typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed)) {
+          setSpeed(Math.round(gpsSpeed * 3.6));
+        }
+        setFocusPoint([longitude, latitude]);
+      },
+      err => {
+        if (err.code === err.PERMISSION_DENIED) {
+          setPermStatus('denied');
+          setPermErrorMsg('Location access was denied. Allow GPS in browser settings or retry.');
+        } else {
+          setPermStatus('unavailable');
+          setPermErrorMsg('Unable to acquire GPS signal right now.');
+        }
+        if (showErrorModal) setPermModalOpen(true);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+    );
+  };
 
   useEffect(() => {
     fetch('/api/olamaps/config')
@@ -103,6 +150,55 @@ export default function OlaMapsNavigation({
         if (d.success && d.tileApiKey) setTileApiKey(d.tileApiKey);
       })
       .catch(() => {});
+  }, []);
+
+  // Check geolocation permission on driver HUD mount and prompt cleanly if ungranted
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('geolocation' in navigator)) {
+      setPermStatus('unavailable');
+      return;
+    }
+
+    let cleanupListener: (() => void) | undefined;
+
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' as PermissionName })
+        .then(result => {
+          const syncState = (state: PermissionState) => {
+            if (state === 'granted') {
+              setPermStatus('granted');
+              setPermModalOpen(false);
+              setPermErrorMsg(null);
+              requestDriverGps(false);
+            } else if (state === 'denied') {
+              setPermStatus('denied');
+              setPermErrorMsg('Location access is currently blocked in browser settings.');
+            } else {
+              setPermStatus('prompt');
+              const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
+              if (!dismissed && isDriverView) setPermModalOpen(true);
+            }
+          };
+
+          syncState(result.state);
+          const onChange = () => syncState(result.state);
+          result.addEventListener?.('change', onChange);
+          cleanupListener = () => result.removeEventListener?.('change', onChange);
+        })
+        .catch(() => {
+          setPermStatus('prompt');
+          const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
+          if (!dismissed && isDriverView) setPermModalOpen(true);
+        });
+    } else {
+      setPermStatus('prompt');
+      const dismissed = sessionStorage.getItem('portex_loc_prompt_dismissed');
+      if (!dismissed && isDriverView) setPermModalOpen(true);
+    }
+
+    return () => cleanupListener?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [navigationSteps, setNavigationSteps] = useState<RouteDirectionStep[]>([
@@ -212,7 +308,9 @@ export default function OlaMapsNavigation({
 
     const watchId = navigator.geolocation.watchPosition(
       pos => {
-        const { latitude, longitude, speed: gpsSpeed } = pos.coords;
+        const { latitude, longitude, speed: gpsSpeed, accuracy } = pos.coords;
+        setDriverGpsPoint([longitude, latitude]);
+        setGpsAccuracy(Math.round(accuracy));
         if (typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed)) {
           setSpeed(Math.round(gpsSpeed * 3.6));
         }
@@ -341,6 +439,69 @@ export default function OlaMapsNavigation({
 
   return (
     <div className="space-y-4 w-full max-w-full">
+      <LocationPermissionModal
+        open={permModalOpen}
+        status={permStatus}
+        errorMessage={permErrorMsg}
+        onAllow={() => requestDriverGps(true)}
+        onNotNow={() => {
+          setPermModalOpen(false);
+          try {
+            sessionStorage.setItem('portex_loc_prompt_dismissed', '1');
+          } catch {}
+        }}
+        onManualSearchFocus={() => setPermModalOpen(false)}
+      />
+
+      {/* Live Driver GPS Permission & Google Maps-Style Explorer Strip */}
+      <div className="px-4 py-2.5 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          {permStatus === 'granted' ? (
+            <LocateFixed className="w-4 h-4 text-emerald-400 shrink-0" />
+          ) : (
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+          )}
+          <span className="text-zinc-200 font-semibold truncate">
+            {permStatus === 'granted'
+              ? driverGpsPoint
+                ? `Live Driver GPS Active (${driverGpsPoint[1].toFixed(4)}, ${driverGpsPoint[0].toFixed(4)}${gpsAccuracy ? ` ±${gpsAccuracy}m` : ''})`
+                : 'Location Access Granted • Waiting for GPS fix'
+              : permStatus === 'denied'
+              ? 'Location access is blocked. Enable GPS for live route tracking.'
+              : permStatus === 'unavailable'
+              ? 'GPS unavailable on this device right now.'
+              : 'Enable location access for live turn-by-turn GPS tracking.'}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {permStatus !== 'granted' ? (
+            <button
+              type="button"
+              onClick={() => requestDriverGps(true)}
+              className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[11px] cursor-pointer"
+            >
+              {permStatus === 'denied' ? 'Retry / Enable GPS' : 'Allow Location'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => requestDriverGps(false)}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/35 font-bold text-[11px] cursor-pointer"
+            >
+              Center on My GPS
+            </button>
+          )}
+          <Link
+            href="/maps"
+            className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 font-bold text-[11px] flex items-center gap-1"
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span>Explore Nearby Maps</span>
+          </Link>
+        </div>
+      </div>
+
       {/* 1. TURN-BY-TURN NAVIGATION HUD COCKPIT */}
       <div className="p-4 sm:p-5 bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] text-white rounded-3xl border-2 border-amber-500/30 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -458,6 +619,7 @@ export default function OlaMapsNavigation({
         olaMapsKey={tileApiKey}
         useOlaTiles={routeProvider === 'OLA_MAPS'}
         focusPoint={focusPoint}
+        userGpsPoint={driverGpsPoint}
         providerBadge={providerBadgeText}
         heightClass="h-[340px] sm:h-[440px]"
       />

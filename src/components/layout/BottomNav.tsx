@@ -22,7 +22,7 @@ export default function BottomNav() {
   if (userRole === 'DRIVER') {
     navItems = [
       { label: 'Cockpit', href: '/', icon: Home },
-      { label: 'Radar Map', href: '/driver', icon: Compass },
+      { label: 'Maps', href: '/maps', icon: Compass },
       { label: 'Duty Radar', href: '/driver', icon: Truck, highlight: true },
       { label: 'Chat', href: '/chat', icon: MessageSquare, badge: unreadCount },
       { label: 'Earnings', href: '/dashboard', icon: User },

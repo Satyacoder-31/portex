@@ -126,6 +126,9 @@ export default function FullInteractiveMap({
   const routeMarkersRef = useRef<Marker[]>([]);
   const fallbackStageRef = useRef<number>(0);
   const currentStyleIdRef = useRef<string>(activeStyleId);
+  const tileKeyRef = useRef<string>(tileApiKey);
+  tileKeyRef.current = tileApiKey;
+  const appliedOlaStyleRef = useRef<string>('');
 
   const [styleReady, setStyleReady] = useState(false);
 
@@ -444,6 +447,9 @@ export default function FullInteractiveMap({
 
     if (isLocalhost || !tileApiKey) {
       fallbackStageRef.current = 1;
+    } else {
+      appliedOlaStyleRef.current = activeStyleId;
+      fallbackStageRef.current = 0;
     }
 
     const map = new MapLibreMap({
@@ -454,8 +460,9 @@ export default function FullInteractiveMap({
       pitch: is3DEnabled ? 48 : 0,
       attributionControl: false,
       transformRequest: (url: string) => {
-        if (url.includes('api.olamaps.io') && tileApiKey && !url.includes('api_key=')) {
-          return { url: `${url}${url.includes('?') ? '&' : '?'}api_key=${tileApiKey}` };
+        const key = tileKeyRef.current;
+        if (url.includes('api.olamaps.io') && key && !url.includes('api_key=')) {
+          return { url: `${url}${url.includes('?') ? '&' : '?'}api_key=${key}` };
         }
         return { url };
       },
@@ -478,12 +485,12 @@ export default function FullInteractiveMap({
     map.on('error', (e: any) => {
       const msg = String(e?.error?.message || '').toLowerCase();
       const status = e?.error?.status;
-      if (fallbackStageRef.current === 0 && (status === 401 || status === 403 || !map.isStyleLoaded())) {
+      if (fallbackStageRef.current === 0 && (status === 401 || status === 403)) {
         fallbackStageRef.current = 1;
         try {
           map.setStyle(OPENFREEMAP_DARK_STYLE);
         } catch {}
-      } else if (fallbackStageRef.current === 1 && (msg.includes('worker') || !map.isStyleLoaded())) {
+      } else if (fallbackStageRef.current === 1 && msg.includes('worker')) {
         fallbackStageRef.current = 2;
         try {
           map.setStyle(OSM_RASTER_FALLBACK_STYLE);
@@ -584,17 +591,21 @@ export default function FullInteractiveMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Switch Ola Maps Style dynamically without reloading app
+  // Switch to / change Ola Maps Style dynamically once key arrives or style toggles
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !tileApiKey || currentStyleIdRef.current === activeStyleId) return;
-    currentStyleIdRef.current = activeStyleId;
+    if (!map || !tileApiKey) return;
 
     const isLocalhost =
       typeof window !== 'undefined' &&
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-    if (!isLocalhost && fallbackStageRef.current === 0) {
+    if (isLocalhost) return;
+
+    if (appliedOlaStyleRef.current !== activeStyleId || fallbackStageRef.current !== 0) {
+      appliedOlaStyleRef.current = activeStyleId;
+      currentStyleIdRef.current = activeStyleId;
+      fallbackStageRef.current = 0;
       try {
         map.setStyle(
           `https://api.olamaps.io/tiles/vector/v1/styles/${activeStyleId}/style.json?api_key=${tileApiKey}`

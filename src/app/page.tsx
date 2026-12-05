@@ -201,6 +201,14 @@ export default function HomePage() {
                       <Truck className="w-4 h-4 text-amber-400" />
                       <span>Book Porter Truck</span>
                     </Link>
+
+                    <Link
+                      href="/maps"
+                      className="px-4 py-2.5 sm:py-3 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs sm:text-sm border border-emerald-500/40 backdrop-blur-md transition-all flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-4 h-4 text-emerald-400" />
+                      <span>Explore Ola Maps</span>
+                    </Link>
                   </div>
                 </div>
 

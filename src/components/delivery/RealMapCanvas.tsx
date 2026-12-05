@@ -53,6 +53,7 @@ interface RealMapCanvasProps {
   olaMapsKey?: string;
   useOlaTiles?: boolean;
   focusPoint?: [number, number] | null;
+  userGpsPoint?: [number, number] | null;
   heightClass?: string;
   providerBadge?: string;
 }
@@ -123,6 +124,7 @@ export default function RealMapCanvas({
   olaMapsKey = '',
   useOlaTiles = false,
   focusPoint = null,
+  userGpsPoint = null,
   heightClass = 'h-[340px] sm:h-[440px]',
   providerBadge = 'OLA MAPS ENGINE',
 }: RealMapCanvasProps) {
@@ -134,6 +136,7 @@ export default function RealMapCanvas({
   const dropLabelElRef = useRef<HTMLDivElement | null>(null);
   const vehicleMarkerRef = useRef<Marker | null>(null);
   const vehicleInnerRef = useRef<HTMLDivElement | null>(null);
+  const userGpsMarkerRef = useRef<Marker | null>(null);
   const fallbackStageRef = useRef<number>(0);
   const olaKeyRef = useRef<string>(olaMapsKey);
   olaKeyRef.current = olaMapsKey;
@@ -316,8 +319,7 @@ export default function RealMapCanvas({
     map.on('error', (e: any) => {
       const msg = String(e?.error?.message || '').toLowerCase();
       const status = e?.error?.status;
-      const isFatalStyleOrWorker =
-        status === 401 || status === 403 || msg.includes('worker') || !map.isStyleLoaded();
+      const isFatalStyleOrWorker = status === 401 || status === 403 || msg.includes('worker');
 
       if (fallbackStageRef.current === 0 && isFatalStyleOrWorker) {
         fallbackStageRef.current = 1;
@@ -326,7 +328,7 @@ export default function RealMapCanvas({
         } catch {
           // ignore
         }
-      } else if (fallbackStageRef.current === 1 && (msg.includes('worker') || !map.isStyleLoaded())) {
+      } else if (fallbackStageRef.current === 1 && msg.includes('worker')) {
         fallbackStageRef.current = 2;
         try {
           map.setStyle(OSM_RASTER_FALLBACK_STYLE);
@@ -409,6 +411,7 @@ export default function RealMapCanvas({
       pickupMarkerRef.current?.remove();
       dropMarkerRef.current?.remove();
       vehicleMarkerRef.current?.remove();
+      userGpsMarkerRef.current?.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -470,6 +473,32 @@ export default function RealMapCanvas({
       } catch {}
     }
   }, [olaMapsKey]);
+
+  // Live Blue User GPS Marker (only rendered when browser/device grants real location)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (!userGpsPoint) {
+      userGpsMarkerRef.current?.remove();
+      userGpsMarkerRef.current = null;
+      return;
+    }
+
+    if (!userGpsMarkerRef.current) {
+      const el = document.createElement('div');
+      el.className = 'relative flex items-center justify-center pointer-events-none';
+      el.innerHTML = `
+        <div class="w-9 h-9 rounded-full bg-blue-500/30 animate-ping absolute"></div>
+        <div class="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg shadow-blue-500/70"></div>
+      `;
+      userGpsMarkerRef.current = new Marker({ element: el, anchor: 'center' })
+        .setLngLat(userGpsPoint)
+        .addTo(map);
+    } else {
+      userGpsMarkerRef.current.setLngLat(userGpsPoint);
+    }
+  }, [userGpsPoint]);
 
   // 4. Focus on a clicked turn instruction intersection
   useEffect(() => {
