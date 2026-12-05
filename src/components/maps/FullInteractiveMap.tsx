@@ -1,0 +1,773 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Map as MapLibreMap,
+  Marker,
+  LngLatBounds,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type StyleSpecification,
+} from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import type { OlaPlaceItem } from '@/lib/server/olaMaps/placesService';
+import type { ParsedOlaRoute } from '@/lib/server/olaMaps/routingService';
+import type { MapGeofence, SavedMapPlace } from '@/lib/server/dataStore';
+
+const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+
+const OSM_RASTER_FALLBACK_STYLE: StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '&copy; OpenStreetMap contributors',
+    },
+  },
+  layers: [
+    {
+      id: 'osm-fallback',
+      type: 'raster',
+      source: 'osm',
+      minzoom: 0,
+      maxzoom: 19,
+    },
+  ],
+};
+
+function createCirclePolygon(
+  centerLng: number,
+  centerLat: number,
+  radiusMeters: number,
+  steps = 64
+): [number, number][] {
+  const coords: [number, number][] = [];
+  const earthRadius = 6371000;
+  const latRad = (centerLat * Math.PI) / 180;
+  const dLat = radiusMeters / earthRadius;
+  const dLng = radiusMeters / (earthRadius * Math.cos(latRad));
+
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * 2 * Math.PI;
+    coords.push([
+      centerLng + (dLng * Math.cos(theta) * 180) / Math.PI,
+      centerLat + (dLat * Math.sin(theta) * 180) / Math.PI,
+    ]);
+  }
+  return coords;
+}
+
+export interface FullInteractiveMapProps {
+  tileApiKey: string;
+  activeStyleId: string;
+  is3DEnabled: boolean;
+  showTrafficOverlay: boolean;
+  showPois: boolean;
+  showGeofences: boolean;
+  center: [number, number]; // [lng, lat]
+  zoom?: number;
+  userLocation: { lat: number; lng: number; accuracy?: number } | null;
+  driverPose: { lat: number; lng: number; heading?: number } | null;
+  places: OlaPlaceItem[];
+  savedPlaces: SavedMapPlace[];
+  selectedPlace: OlaPlaceItem | null;
+  clickedPin: { lat: number; lng: number; address?: string } | null;
+  routes: ParsedOlaRoute[];
+  activeRouteIdx: number;
+  routeOrigin: [number, number] | null;
+  routeDestination: [number, number] | null;
+  routeWaypoints: [number, number][];
+  geofences: MapGeofence[];
+  categoryColor?: string;
+  mapActionSignal?: { type: 'zoomIn' | 'zoomOut' | 'recenter' | 'north' | 'fitRoute' | 'flyTo'; target?: [number, number]; zoom?: number; nonce: number } | null;
+  onSelectPlace: (place: OlaPlaceItem) => void;
+  onSelectSavedPlace?: (saved: SavedMapPlace) => void;
+  onSelectRouteIndex: (idx: number) => void;
+  onMapClickCoordinate: (lat: number, lng: number) => void;
+  onViewportMoved: (lat: number, lng: number, zoom: number) => void;
+}
+
+export default function FullInteractiveMap({
+  tileApiKey,
+  activeStyleId,
+  is3DEnabled,
+  showTrafficOverlay,
+  showPois,
+  showGeofences,
+  center,
+  zoom = 13,
+  userLocation,
+  driverPose,
+  places,
+  savedPlaces,
+  selectedPlace,
+  clickedPin,
+  routes,
+  activeRouteIdx,
+  routeOrigin,
+  routeDestination,
+  routeWaypoints,
+  geofences,
+  categoryColor = '#f59e0b',
+  mapActionSignal,
+  onSelectPlace,
+  onSelectRouteIndex,
+  onMapClickCoordinate,
+  onViewportMoved,
+}: FullInteractiveMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const userMarkerRef = useRef<Marker | null>(null);
+  const driverMarkerRef = useRef<Marker | null>(null);
+  const driverInnerRef = useRef<HTMLDivElement | null>(null);
+  const selectedMarkerRef = useRef<Marker | null>(null);
+  const routeMarkersRef = useRef<Marker[]>([]);
+  const fallbackStageRef = useRef<number>(0);
+  const currentStyleIdRef = useRef<string>(activeStyleId);
+
+  const [styleReady, setStyleReady] = useState(false);
+
+  const latestPropsRef = useRef({
+    places,
+    savedPlaces,
+    selectedPlace,
+    routes,
+    activeRouteIdx,
+    showTrafficOverlay,
+    showPois,
+    showGeofences,
+    geofences,
+    categoryColor,
+    onSelectPlace,
+    onSelectRouteIndex,
+    onMapClickCoordinate,
+    onViewportMoved,
+  });
+  latestPropsRef.current = {
+    places,
+    savedPlaces,
+    selectedPlace,
+    routes,
+    activeRouteIdx,
+    showTrafficOverlay,
+    showPois,
+    showGeofences,
+    geofences,
+    categoryColor,
+    onSelectPlace,
+    onSelectRouteIndex,
+    onMapClickCoordinate,
+    onViewportMoved,
+  };
+
+  const syncAllLayers = (map: MapLibreMap) => {
+    if (!map.isStyleLoaded()) return;
+
+    const {
+      places: curPlaces,
+      savedPlaces: curSaved,
+      selectedPlace: curSelected,
+      routes: curRoutes,
+      activeRouteIdx: curRouteIdx,
+      showTrafficOverlay: curTraffic,
+      showPois: curShowPois,
+      showGeofences: curShowGeo,
+      geofences: curGeofences,
+      categoryColor: curColor,
+    } = latestPropsRef.current;
+
+    try {
+      // 1. GEOFENCES POLYGONS
+      const gfFeatures: GeoJSON.Feature<GeoJSON.Polygon>[] = curShowGeo
+        ? curGeofences
+            .filter(g => g.active)
+            .map(g => ({
+              type: 'Feature',
+              properties: { id: g.id, name: g.name, zoneType: g.zoneType },
+              geometry: {
+                type: 'Polygon',
+                coordinates: [createCirclePolygon(g.centerLng, g.centerLat, g.radiusMeters)],
+              },
+            }))
+        : [];
+      const gfData: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: gfFeatures };
+      const gfSrc = map.getSource('geofences-src') as GeoJSONSource | undefined;
+      if (gfSrc) {
+        gfSrc.setData(gfData);
+      } else {
+        map.addSource('geofences-src', { type: 'geojson', data: gfData });
+        map.addLayer({
+          id: 'geofences-fill',
+          type: 'fill',
+          source: 'geofences-src',
+          paint: {
+            'fill-color': [
+              'match',
+              ['get', 'zoneType'],
+              'RESTRICTED',
+              '#ef4444',
+              'DRIVER_ZONE',
+              '#10b981',
+              '#f59e0b',
+            ],
+            'fill-opacity': 0.14,
+          },
+        });
+        map.addLayer({
+          id: 'geofences-outline',
+          type: 'line',
+          source: 'geofences-src',
+          paint: {
+            'line-color': [
+              'match',
+              ['get', 'zoneType'],
+              'RESTRICTED',
+              '#ef4444',
+              'DRIVER_ZONE',
+              '#10b981',
+              '#f59e0b',
+            ],
+            'line-width': 2,
+            'line-dasharray': [3, 2],
+          },
+        });
+      }
+
+      // 2. ROUTES & ALTERNATIVES
+      const routeFeatures: GeoJSON.Feature<GeoJSON.LineString>[] = curRoutes.map((r, i) => ({
+        type: 'Feature',
+        properties: { routeIdx: i, isActive: i === curRouteIdx ? 1 : 0 },
+        geometry: { type: 'LineString', coordinates: r.coordinates },
+      }));
+      const routesData: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: routeFeatures };
+      const routeSrc = map.getSource('routes-src') as GeoJSONSource | undefined;
+      if (routeSrc) {
+        routeSrc.setData(routesData);
+      } else {
+        map.addSource('routes-src', { type: 'geojson', data: routesData });
+        map.addLayer({
+          id: 'routes-alt',
+          type: 'line',
+          source: 'routes-src',
+          filter: ['==', ['get', 'isActive'], 0],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#64748b', 'line-width': 5, 'line-opacity': 0.72 },
+        });
+        map.addLayer({
+          id: 'routes-active-glow',
+          type: 'line',
+          source: 'routes-src',
+          filter: ['==', ['get', 'isActive'], 1],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#3b82f6', 'line-width': 12, 'line-opacity': 0.25, 'line-blur': 3 },
+        });
+        map.addLayer({
+          id: 'routes-active',
+          type: 'line',
+          source: 'routes-src',
+          filter: ['==', ['get', 'isActive'], 1],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#3b82f6', 'line-width': 6, 'line-opacity': 0.96 },
+        });
+      }
+
+      // 3. TRAFFIC CONGESTION OVERLAY SEGMENTS (real travel_advisory only)
+      const activeRoute = curRoutes[curRouteIdx];
+      const trafficFeatures: GeoJSON.Feature<GeoJSON.LineString>[] =
+        curTraffic && activeRoute?.trafficSegments?.length
+          ? activeRoute.trafficSegments.map(seg => ({
+              type: 'Feature',
+              properties: { level: seg.level },
+              geometry: { type: 'LineString', coordinates: seg.coordinates },
+            }))
+          : [];
+      const trafficData: GeoJSON.FeatureCollection = {
+        type: 'FeatureCollection',
+        features: trafficFeatures,
+      };
+      const trafficSrc = map.getSource('traffic-src') as GeoJSONSource | undefined;
+      if (trafficSrc) {
+        trafficSrc.setData(trafficData);
+      } else {
+        map.addSource('traffic-src', { type: 'geojson', data: trafficData });
+        map.addLayer({
+          id: 'traffic-overlay',
+          type: 'line',
+          source: 'traffic-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': [
+              'match',
+              ['get', 'level'],
+              0,
+              '#10b981', // Green low
+              1,
+              '#f97316', // Orange moderate
+              2,
+              '#ef4444', // Red heavy
+              3,
+              '#991b1b', // Dark red severe
+              '#10b981',
+            ],
+            'line-width': 5,
+            'line-opacity': 0.95,
+          },
+        });
+      }
+
+      // 4. CLUSTERED POI & SAVED PLACES MARKERS
+      const poiFeatures: GeoJSON.Feature<GeoJSON.Point>[] = curShowPois
+        ? [
+            ...curPlaces
+              .filter(p => typeof p.lat === 'number' && typeof p.lng === 'number')
+              .map(p => ({
+                type: 'Feature' as const,
+                properties: {
+                  placeId: p.placeId,
+                  name: p.name,
+                  category: p.primaryCategory,
+                  color: curSelected?.placeId === p.placeId ? '#fbbf24' : curColor,
+                  isSelected: curSelected?.placeId === p.placeId ? 1 : 0,
+                  isSaved: 0,
+                },
+                geometry: { type: 'Point' as const, coordinates: [p.lng as number, p.lat as number] },
+              })),
+            ...curSaved.map(sp => ({
+              type: 'Feature' as const,
+              properties: {
+                placeId: sp.placeId || sp.id,
+                name: `${sp.label}: ${sp.name}`,
+                category: sp.label,
+                color: '#10b981',
+                isSelected: 0,
+                isSaved: 1,
+              },
+              geometry: { type: 'Point' as const, coordinates: [sp.lng, sp.lat] },
+            })),
+          ]
+        : [];
+
+      const poiData: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: poiFeatures };
+      const poiSrc = map.getSource('pois-src') as GeoJSONSource | undefined;
+      if (poiSrc) {
+        poiSrc.setData(poiData);
+      } else {
+        map.addSource('pois-src', {
+          type: 'geojson',
+          data: poiData,
+          cluster: true,
+          clusterMaxZoom: 15,
+          clusterRadius: 48,
+        });
+
+        map.addLayer({
+          id: 'poi-clusters',
+          type: 'circle',
+          source: 'pois-src',
+          filter: ['has', 'point_count'],
+          paint: {
+            'circle-color': ['step', ['get', 'point_count'], '#f59e0b', 6, '#3b82f6', 15, '#ec4899'],
+            'circle-radius': ['step', ['get', 'point_count'], 16, 6, 20, 15, 24],
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': '#ffffff',
+          },
+        });
+
+        map.addLayer({
+          id: 'poi-cluster-count',
+          type: 'symbol',
+          source: 'pois-src',
+          filter: ['has', 'point_count'],
+          layout: {
+            'text-field': '{point_count_abbreviated}',
+            'text-size': 12,
+          },
+          paint: { 'text-color': '#000000' },
+        });
+
+        map.addLayer({
+          id: 'poi-points',
+          type: 'circle',
+          source: 'pois-src',
+          filter: ['!', ['has', 'point_count']],
+          paint: {
+            'circle-radius': ['case', ['==', ['get', 'isSelected'], 1], 11, 7.5],
+            'circle-color': ['get', 'color'],
+            'circle-stroke-width': ['case', ['==', ['get', 'isSelected'], 1], 3, 2],
+            'circle-stroke-color': '#ffffff',
+          },
+        });
+
+        map.addLayer({
+          id: 'poi-labels',
+          type: 'symbol',
+          source: 'pois-src',
+          filter: ['!', ['has', 'point_count']],
+          layout: {
+            'text-field': ['get', 'name'],
+            'text-size': 11,
+            'text-offset': [0, 1.35],
+            'text-anchor': 'top',
+            'text-max-width': 12,
+          },
+          paint: {
+            'text-color': '#ffffff',
+            'text-halo-color': '#09090b',
+            'text-halo-width': 1.5,
+          },
+        });
+      }
+    } catch {
+      // ignore style transition errors
+    }
+  };
+
+  // Initialize MapLibre once
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+
+    try {
+      setWorkerUrl('/maplibre-gl-worker.mjs');
+    } catch {
+      // ignore
+    }
+
+    const isLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    const olaStyleUrl = `https://api.olamaps.io/tiles/vector/v1/styles/${activeStyleId}/style.json?api_key=${tileApiKey}`;
+    const initialStyle: string | StyleSpecification =
+      !isLocalhost && tileApiKey ? olaStyleUrl : OPENFREEMAP_DARK_STYLE;
+
+    if (isLocalhost || !tileApiKey) {
+      fallbackStageRef.current = 1;
+    }
+
+    const map = new MapLibreMap({
+      container: containerRef.current,
+      style: initialStyle,
+      center,
+      zoom,
+      pitch: is3DEnabled ? 48 : 0,
+      attributionControl: false,
+      transformRequest: (url: string) => {
+        if (url.includes('api.olamaps.io') && tileApiKey && !url.includes('api_key=')) {
+          return { url: `${url}${url.includes('?') ? '&' : '?'}api_key=${tileApiKey}` };
+        }
+        return { url };
+      },
+    });
+
+    mapRef.current = map;
+
+    map.on('load', () => {
+      map.resize();
+      setStyleReady(true);
+      syncAllLayers(map);
+    });
+
+    map.on('style.load', () => {
+      map.resize();
+      setStyleReady(true);
+      syncAllLayers(map);
+    });
+
+    map.on('error', (e: any) => {
+      const msg = String(e?.error?.message || '').toLowerCase();
+      const status = e?.error?.status;
+      if (fallbackStageRef.current === 0 && (status === 401 || status === 403 || !map.isStyleLoaded())) {
+        fallbackStageRef.current = 1;
+        try {
+          map.setStyle(OPENFREEMAP_DARK_STYLE);
+        } catch {}
+      } else if (fallbackStageRef.current === 1 && (msg.includes('worker') || !map.isStyleLoaded())) {
+        fallbackStageRef.current = 2;
+        try {
+          map.setStyle(OSM_RASTER_FALLBACK_STYLE);
+        } catch {}
+      }
+    });
+
+    // Cluster click -> smooth zoom in
+    map.on('click', 'poi-clusters', async (e) => {
+      const features = map.queryRenderedFeatures(e.point, { layers: ['poi-clusters'] });
+      const clusterId = features[0]?.properties?.cluster_id;
+      const src = map.getSource('pois-src') as GeoJSONSource | undefined;
+      if (src && clusterId !== undefined) {
+        try {
+          const nextZoom = await src.getClusterExpansionZoom(clusterId);
+          const geom = features[0].geometry as GeoJSON.Point;
+          map.easeTo({ center: geom.coordinates as [number, number], zoom: nextZoom });
+        } catch {}
+      }
+    });
+
+    // Unclustered POI click -> open Business Info Card
+    map.on('click', 'poi-points', (e) => {
+      const props = e.features?.[0]?.properties;
+      if (!props?.placeId) return;
+      const match = latestPropsRef.current.places.find(p => p.placeId === props.placeId);
+      if (match) {
+        latestPropsRef.current.onSelectPlace(match);
+        return;
+      }
+      const savedMatch = latestPropsRef.current.savedPlaces.find(
+        sp => sp.placeId === props.placeId || sp.id === props.placeId
+      );
+      if (savedMatch) {
+        latestPropsRef.current.onSelectPlace({
+          placeId: savedMatch.placeId || savedMatch.id,
+          name: savedMatch.name,
+          address: savedMatch.address,
+          lat: savedMatch.lat,
+          lng: savedMatch.lng,
+          types: [savedMatch.label.toLowerCase()],
+          primaryCategory: savedMatch.label,
+          source: 'OLA_MAPS',
+        });
+      }
+    });
+
+    // Alternative route click -> switch route
+    map.on('click', 'routes-alt', (e) => {
+      const rIdx = e.features?.[0]?.properties?.routeIdx;
+      if (typeof rIdx === 'number') {
+        latestPropsRef.current.onSelectRouteIndex(rIdx);
+      }
+    });
+
+    // Empty map click -> Reverse Geocode
+    map.on('click', (e) => {
+      const interactiveLayers = ['poi-clusters', 'poi-points', 'routes-alt'].filter(l => map.getLayer(l));
+      const hit = interactiveLayers.length ? map.queryRenderedFeatures(e.point, { layers: interactiveLayers }) : [];
+      if (hit.length > 0) return;
+      latestPropsRef.current.onMapClickCoordinate(e.lngLat.lat, e.lngLat.lng);
+    });
+
+    map.on('mouseenter', 'poi-points', () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'poi-points', () => {
+      map.getCanvas().style.cursor = '';
+    });
+    map.on('mouseenter', 'poi-clusters', () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', 'poi-clusters', () => {
+      map.getCanvas().style.cursor = '';
+    });
+
+    map.on('moveend', (e: any) => {
+      // Only prompt "Search This Area" for manual pan/zoom moves
+      if (e?.originalEvent) {
+        const c = map.getCenter();
+        latestPropsRef.current.onViewportMoved(c.lat, c.lng, map.getZoom());
+      }
+    });
+
+    const resizeObs =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => map.resize()) : null;
+    if (resizeObs && containerRef.current) resizeObs.observe(containerRef.current);
+
+    return () => {
+      resizeObs?.disconnect();
+      userMarkerRef.current?.remove();
+      driverMarkerRef.current?.remove();
+      selectedMarkerRef.current?.remove();
+      routeMarkersRef.current.forEach(m => m.remove());
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Switch Ola Maps Style dynamically without reloading app
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !tileApiKey || currentStyleIdRef.current === activeStyleId) return;
+    currentStyleIdRef.current = activeStyleId;
+
+    const isLocalhost =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    if (!isLocalhost && fallbackStageRef.current === 0) {
+      try {
+        map.setStyle(
+          `https://api.olamaps.io/tiles/vector/v1/styles/${activeStyleId}/style.json?api_key=${tileApiKey}`
+        );
+      } catch {}
+    }
+  }, [activeStyleId, tileApiKey]);
+
+  // 3D Pitch toggle
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.easeTo({ pitch: is3DEnabled ? 52 : 0, duration: 500 });
+  }, [is3DEnabled]);
+
+  // Sync GeoJSON overlays when data changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReady) return;
+    syncAllLayers(map);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    styleReady,
+    places,
+    savedPlaces,
+    selectedPlace,
+    routes,
+    activeRouteIdx,
+    showTrafficOverlay,
+    showPois,
+    showGeofences,
+    geofences,
+    categoryColor,
+  ]);
+
+  // Fit bounds when routes arrive
+  useEffect(() => {
+    const map = mapRef.current;
+    const active = routes[activeRouteIdx];
+    if (!map || !active || active.coordinates.length < 2) return;
+    const bounds = new LngLatBounds();
+    active.coordinates.forEach(c => bounds.extend(c));
+    map.fitBounds(bounds, {
+      padding: { top: 95, bottom: 95, left: 75, right: 75 },
+      duration: 750,
+      maxZoom: 15.5,
+    });
+  }, [routes, activeRouteIdx]);
+
+  // Live Blue User GPS Marker
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !userLocation) return;
+
+    if (!userMarkerRef.current) {
+      const el = document.createElement('div');
+      el.className = 'relative flex items-center justify-center pointer-events-none';
+      el.innerHTML = `
+        <div class="w-10 h-10 rounded-full bg-blue-500/30 animate-ping absolute"></div>
+        <div class="w-4 h-4 rounded-full bg-blue-500 border-[2.5px] border-white shadow-lg shadow-blue-500/70"></div>
+      `;
+      userMarkerRef.current = new Marker({ element: el, anchor: 'center' })
+        .setLngLat([userLocation.lng, userLocation.lat])
+        .addTo(map);
+    } else {
+      userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
+    }
+  }, [userLocation]);
+
+  // Live Driver Marker (with separate inner bearing rotator)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!driverPose) {
+      driverMarkerRef.current?.remove();
+      driverMarkerRef.current = null;
+      return;
+    }
+
+    if (!driverMarkerRef.current) {
+      const outer = document.createElement('div');
+      outer.className = 'relative flex items-center justify-center pointer-events-none';
+      const inner = document.createElement('div');
+      inner.className = 'relative flex items-center justify-center transition-transform duration-300';
+      inner.innerHTML = `
+        <div class="w-9 h-9 rounded-full bg-amber-400/25 animate-ping absolute"></div>
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 border-2 border-white shadow-xl flex items-center justify-center text-black">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
+            <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+          </svg>
+        </div>
+      `;
+      outer.appendChild(inner);
+      driverInnerRef.current = inner;
+      driverMarkerRef.current = new Marker({ element: outer, anchor: 'center' })
+        .setLngLat([driverPose.lng, driverPose.lat])
+        .addTo(map);
+    } else {
+      driverMarkerRef.current.setLngLat([driverPose.lng, driverPose.lat]);
+      if (driverInnerRef.current && driverPose.heading !== undefined) {
+        driverInnerRef.current.style.transform = `rotate(${Math.round(driverPose.heading)}deg)`;
+      }
+    }
+  }, [driverPose]);
+
+  // Clicked / Selected Pin Marker
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const targetLat = selectedPlace?.lat ?? clickedPin?.lat;
+    const targetLng = selectedPlace?.lng ?? clickedPin?.lng;
+    if (targetLat === undefined || targetLng === undefined) {
+      selectedMarkerRef.current?.remove();
+      selectedMarkerRef.current = null;
+      return;
+    }
+
+    if (!selectedMarkerRef.current) {
+      const el = document.createElement('div');
+      el.className = 'pointer-events-none flex flex-col items-center';
+      el.innerHTML = `
+        <div class="w-7 h-7 rounded-full bg-rose-500 border-2 border-white shadow-xl flex items-center justify-center text-white font-black text-xs">
+          ★
+        </div>
+      `;
+      selectedMarkerRef.current = new Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([targetLng, targetLat])
+        .addTo(map);
+    } else {
+      selectedMarkerRef.current.setLngLat([targetLng, targetLat]);
+    }
+  }, [selectedPlace, clickedPin]);
+
+  // Route A/B & Intermediate Waypoint Pins
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    routeMarkersRef.current.forEach(m => m.remove());
+    routeMarkersRef.current = [];
+
+    const addPin = (lngLat: [number, number], text: string, bg: string) => {
+      const el = document.createElement('div');
+      el.className = 'pointer-events-none';
+      el.innerHTML = `<div class="px-2 py-1 rounded-full ${bg} text-white border-2 border-white shadow-lg text-[10px] font-black">${text}</div>`;
+      routeMarkersRef.current.push(new Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map));
+    };
+
+    if (routeOrigin) addPin(routeOrigin, 'A', 'bg-emerald-500');
+    routeWaypoints.forEach((wp, i) => addPin(wp, `${i + 1}`, 'bg-amber-500 text-black'));
+    if (routeDestination) addPin(routeDestination, 'B', 'bg-rose-500');
+  }, [routeOrigin, routeDestination, routeWaypoints]);
+
+  // Imperative Camera Control Signals
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapActionSignal) return;
+    if (mapActionSignal.type === 'zoomIn') map.zoomIn();
+    else if (mapActionSignal.type === 'zoomOut') map.zoomOut();
+    else if (mapActionSignal.type === 'north') map.easeTo({ bearing: 0, pitch: is3DEnabled ? 48 : 0 });
+    else if (mapActionSignal.type === 'recenter' || mapActionSignal.type === 'flyTo') {
+      if (mapActionSignal.target) {
+        map.flyTo({ center: mapActionSignal.target, zoom: mapActionSignal.zoom || 15, duration: 800 });
+      }
+    } else if (mapActionSignal.type === 'fitRoute') {
+      const active = routes[activeRouteIdx];
+      if (active && active.coordinates.length >= 2) {
+        const b = new LngLatBounds();
+        active.coordinates.forEach(c => b.extend(c));
+        map.fitBounds(b, { padding: 80, duration: 700, maxZoom: 15.5 });
+      }
+    }
+  }, [mapActionSignal, is3DEnabled, routes, activeRouteIdx]);
+
+  return <div ref={containerRef} className="w-full h-full bg-[#09090b]" />;
+}

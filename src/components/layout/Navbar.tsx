@@ -184,6 +184,11 @@ export default function Navbar() {
               <span>Install Mobile App</span>
             </button>
             <span className="text-zinc-700">|</span>
+            <Link href="/maps" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
+              <Compass className="w-3.5 h-3.5" />
+              <span>Ola Maps Explorer</span>
+            </Link>
+            <span className="text-zinc-700">|</span>
             <Link href="/driver" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
               <Truck className="w-3.5 h-3.5" />
               <span>Driver Partner Mode</span>
@@ -304,6 +309,20 @@ export default function Navbar() {
 
           {/* Right: Quick Action CTAs & User Menu */}
           <div className="flex items-center gap-1 sm:gap-2">
+            {/* Ola Maps Fullscreen Explorer CTA */}
+            <Link
+              href="/maps"
+              className={`hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl font-extrabold text-xs border transition-all hover:scale-[1.02] ${
+                pathname === '/maps'
+                  ? 'bg-amber-400 text-black border-amber-300 shadow-md shadow-amber-500/25'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-amber-300 border-amber-500/30 hover:border-amber-400'
+              }`}
+              title="Open Ola Krutrim Maps Explorer & Discovery"
+            >
+              <Compass className="w-4 h-4" />
+              <span>Maps</span>
+            </Link>
+
             {/* Theme Toggle (Light / Dark Mode Button) */}
             <button
               onClick={toggleTheme}
@@ -511,6 +530,14 @@ export default function Navbar() {
                       >
                         <UserIcon className="w-4 h-4 text-blue-500" />
                         <span>My Dashboard & Ads</span>
+                      </Link>
+                      <Link
+                        href="/maps"
+                        onClick={() => setShowProfileDropdown(false)}
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                      >
+                        <Compass className="w-4 h-4 text-amber-500" />
+                        <span>Ola Maps Explorer</span>
                       </Link>
                       <Link
                         href="/tracking"
@@ -742,6 +769,18 @@ export default function Navbar() {
               )}
 
               {/* Theme Toggle in Mobile Drawer */}
+              <Link
+                href="/maps"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full p-3.5 bg-gradient-to-r from-amber-400/20 to-zinc-900 text-amber-300 font-extrabold text-xs rounded-2xl border border-amber-500/40 flex items-center justify-between"
+              >
+                <span className="flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-amber-400" />
+                  <span>Open Ola Maps Explorer &amp; Nearby Discovery</span>
+                </span>
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+
               <div className="p-3.5 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-between border border-slate-200/80 dark:border-slate-700/60">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center shadow-sm">

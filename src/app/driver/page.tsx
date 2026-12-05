@@ -636,7 +636,15 @@ export default function DriverDashboardPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Link
+                    href="/maps"
+                    className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-black rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-colors"
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>Full Maps Explorer</span>
+                  </Link>
+
                   <Link
                     href={`/tracking/${activeTrip.id}`}
                     className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-blue-500/20 transition-colors"

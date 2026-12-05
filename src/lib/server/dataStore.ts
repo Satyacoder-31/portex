@@ -129,3 +129,79 @@ export function updateServerDelivery(id: string, partial: Partial<DeliveryBookin
   return updated;
 }
 
+// ---------------- OLA MAPS USER DATA (SAVED PLACES, GEOFENCES, HISTORY) ----------------
+
+export interface SavedMapPlace {
+  id: string;
+  userId: string;
+  label: 'Home' | 'Work' | 'Favourite' | 'Custom';
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  category?: string;
+  placeId?: string;
+  createdAt: string;
+}
+
+export interface MapGeofence {
+  id: string;
+  userId: string;
+  name: string;
+  zoneType: 'DELIVERY_ZONE' | 'SERVICE_AREA' | 'DRIVER_ZONE' | 'RESTRICTED' | 'CUSTOM';
+  centerLat: number;
+  centerLng: number;
+  radiusMeters: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface MapRouteHistoryItem {
+  id: string;
+  userId: string;
+  originName: string;
+  destinationName: string;
+  origin: [number, number];
+  destination: [number, number];
+  distanceMeters: number;
+  durationSeconds: number;
+  mode: string;
+  createdAt: string;
+}
+
+const MAPS_USER_DATA_FILE = path.join(STORAGE_DIR, 'portex_shared_maps_data_v1.json');
+
+interface MapsUserStore {
+  savedPlaces: SavedMapPlace[];
+  geofences: MapGeofence[];
+  routeHistory: MapRouteHistoryItem[];
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __portex_maps_user_store: MapsUserStore | undefined;
+}
+
+export function getMapsUserStore(): MapsUserStore {
+  if (globalThis.__portex_maps_user_store) {
+    return globalThis.__portex_maps_user_store;
+  }
+  const fromFile = readJsonFile<MapsUserStore>(MAPS_USER_DATA_FILE);
+  if (fromFile) {
+    globalThis.__portex_maps_user_store = fromFile;
+    return fromFile;
+  }
+  const empty: MapsUserStore = { savedPlaces: [], geofences: [], routeHistory: [] };
+  globalThis.__portex_maps_user_store = empty;
+  writeJsonFile(MAPS_USER_DATA_FILE, empty);
+  return empty;
+}
+
+export function updateMapsUserStore(updater: (current: MapsUserStore) => MapsUserStore): MapsUserStore {
+  const next = updater(getMapsUserStore());
+  globalThis.__portex_maps_user_store = next;
+  writeJsonFile(MAPS_USER_DATA_FILE, next);
+  return next;
+}
+
+
