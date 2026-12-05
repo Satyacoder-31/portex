@@ -159,7 +159,7 @@ function LoginForm() {
       const mapped = syncServerUserToClient(data.user);
       loginUser(mapped);
       confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
-      router.push(getRoleDestination(mapped.role));
+      window.location.assign(getRoleDestination(mapped.role));
     } catch {
       setErrorMessage('Network error during login.');
     } finally {
@@ -198,7 +198,7 @@ function LoginForm() {
       const mapped = syncServerUserToClient(data.user);
       loginUser(mapped);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
-      router.push(getRoleDestination(mapped.role));
+      window.location.assign(getRoleDestination(mapped.role));
     } catch {
       setErrorMessage('Google authentication failed.');
     } finally {
@@ -237,7 +237,7 @@ function LoginForm() {
       const mapped = syncServerUserToClient(data.user);
       loginUser(mapped);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
-      router.push(getRoleDestination(mapped.role));
+      window.location.assign(getRoleDestination(mapped.role));
     } catch {
       setErrorMessage('Failed to reach authentication server.');
     } finally {
@@ -294,7 +294,7 @@ function LoginForm() {
       const mapped = syncServerUserToClient(data.user);
       loginUser(mapped);
       confetti({ particleCount: 65, spread: 75, origin: { y: 0.6 } });
-      router.push(getRoleDestination(mapped.role));
+      window.location.assign(getRoleDestination(mapped.role));
     } catch {
       setErrorMessage('OTP sign in failed.');
     } finally {
@@ -353,7 +353,7 @@ function LoginForm() {
       if (data.pendingApproval) {
         showToast('Account registered! KYC submitted for Admin verification.');
       }
-      router.push(getRoleDestination(mapped.role));
+      window.location.assign(getRoleDestination(mapped.role));
     } catch {
       setErrorMessage('Registration request failed.');
     } finally {
