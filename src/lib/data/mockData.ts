@@ -568,12 +568,12 @@ export const INITIAL_DELIVERIES: DeliveryBooking[] = [
     vehicleName: '2-Wheeler (Express Bike)',
     status: 'DRIVER_ASSIGNED',
     pickup: {
-      address: 'Near Aliganj Crossing, Sector-I, Aliganj, Lucknow',
+      address: 'Shop 14, Hazratganj Central Hub, Lucknow',
       city: 'Lucknow',
       contactName: 'Arjun Singhania',
       contactPhone: '+91 99351 88201',
-      lat: 26.8854,
-      lng: 80.9452,
+      lat: 26.8467,
+      lng: 80.9462,
       otp: '4921',
     },
     drop: {

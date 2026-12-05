@@ -212,6 +212,25 @@ export async function POST(request: Request) {
       destLng = 80.9452;
     }
 
+    // If pickup and drop share identical/near-identical coordinates (e.g. legacy mock coords),
+    // re-geocode addresses or separate them across real Lucknow city corridors
+    const isTooClose = Math.abs(originLat - destLat) < 0.002 && Math.abs(originLng - destLng) < 0.002;
+    if (isTooClose) {
+      if (originAddress) {
+        const gOrig = await geocodeAddress(originAddress, bearerToken);
+        if (gOrig) [originLng, originLat] = gOrig;
+      }
+      if (destAddress) {
+        const gDest = await geocodeAddress(destAddress, bearerToken);
+        if (gDest) [destLng, destLat] = gDest;
+      }
+      // If still overlapping after geocoding, shift origin to Hazratganj Central Hub
+      if (Math.abs(originLat - destLat) < 0.002 && Math.abs(originLng - destLng) < 0.002) {
+        originLat = destLat > 26.86 ? 26.8467 : 26.8854;
+        originLng = destLng < 80.97 ? 80.9462 : 81.0065;
+      }
+    }
+
     // 1. Call Ola Maps Routing & Directions API (OAuth Bearer preferred, API Key fallback)
     let olaMapsStatus = 0;
     const authModes: Array<{ useBearer: boolean }> = bearerToken

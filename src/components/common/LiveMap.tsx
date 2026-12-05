@@ -32,8 +32,18 @@ export default function LiveMap({
   statusStage = 'IN_TRANSIT',
   heightClass = 'h-[300px] sm:h-[440px]',
 }: LiveMapProps) {
-  const [progress, setProgress] = useState(statusStage === 'DELIVERED' ? 1.0 : 0.42);
-  const [speed, setSpeed] = useState(38);
+  const [progress, setProgress] = useState(
+    statusStage === 'DELIVERED'
+      ? 1.0
+      : statusStage === 'OUT_FOR_DELIVERY'
+      ? 0.96
+      : statusStage === 'IN_TRANSIT' || statusStage === 'ITEM_PICKED_UP'
+      ? 0.25
+      : 0.0
+  );
+  const [speed, setSpeed] = useState(
+    statusStage === 'IN_TRANSIT' || statusStage === 'ITEM_PICKED_UP' ? 34 : 0
+  );
 
   const defaultOrigin: [number, number] = [pickupLng, pickupLat];
   const defaultDest: [number, number] = [dropLng, dropLat];
@@ -87,13 +97,17 @@ export default function LiveMap({
   useEffect(() => {
     if (statusStage === 'DELIVERED') {
       setProgress(1.0);
-      return;
+      setSpeed(0);
+    } else if (statusStage === 'OUT_FOR_DELIVERY') {
+      setProgress(0.96);
+      setSpeed(0);
+    } else if (statusStage === 'IN_TRANSIT' || statusStage === 'ITEM_PICKED_UP') {
+      setProgress(0.25);
+      setSpeed(34);
+    } else {
+      setProgress(0.0);
+      setSpeed(0);
     }
-    const interval = setInterval(() => {
-      setProgress(prev => (prev >= 0.95 ? 0.2 : Number((prev + 0.015).toFixed(3))));
-      setSpeed(Math.floor(32 + Math.random() * 12));
-    }, 1500);
-    return () => clearInterval(interval);
   }, [statusStage]);
 
   const distanceKm = (distanceMeters / 1000).toFixed(1);

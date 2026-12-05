@@ -5,31 +5,39 @@ import {
   Map as MapLibreMap,
   Marker,
   LngLatBounds,
+  setWorkerUrl,
   type GeoJSONSource,
   type StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Maximize2, Plus, Minus, LocateFixed, Radio } from 'lucide-react';
 
-const CARTO_DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+// Use crisp OpenFreeMap dark vector street map (zero API key watermark) as automatic fallback
+const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
 
+// Direct OpenStreetMap raster tiles (zero API key watermark) as final emergency fallback
 const OSM_RASTER_FALLBACK_STYLE: StyleSpecification = {
   version: 8,
   sources: {
     osm: {
       type: 'raster',
-      tiles: ['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'],
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
       tileSize: 256,
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      attribution: '&copy; OpenStreetMap contributors',
     },
   },
   layers: [
     {
-      id: 'osm-dark-tiles',
+      id: 'osm-street-tiles',
       type: 'raster',
       source: 'osm',
       minzoom: 0,
       maxzoom: 19,
+      paint: {
+        'raster-brightness-max': 0.55,
+        'raster-saturation': -0.45,
+        'raster-contrast': 0.2,
+      },
     },
   ],
 };
@@ -57,7 +65,7 @@ function interpolateAlongRoute(
   progress: number
 ): { point: [number, number]; traveledCoords: [number, number][]; bearing: number } {
   if (!coords || coords.length === 0) {
-    return { point: [81.0065, 26.8505], traveledCoords: [], bearing: 0 };
+    return { point: [80.9462, 26.8467], traveledCoords: [], bearing: 0 };
   }
   if (coords.length === 1) {
     return { point: coords[0], traveledCoords: [coords[0]], bearing: 0 };
@@ -110,7 +118,7 @@ export default function RealMapCanvas({
   destination,
   pickupLabel = '1. PICKUP POINT',
   dropLabel = '2. DROP DESTINATION',
-  progress = 0.05,
+  progress = 0,
   isRideActive = false,
   olaMapsKey = 'YGcLkBJNujR6EeuCt3GVT4TfvAJi1DlB8Upv6xdM',
   useOlaTiles = false,
@@ -123,7 +131,7 @@ export default function RealMapCanvas({
   const pickupMarkerRef = useRef<Marker | null>(null);
   const dropMarkerRef = useRef<Marker | null>(null);
   const vehicleMarkerRef = useRef<Marker | null>(null);
-  const vehicleElRef = useRef<HTMLDivElement | null>(null);
+  const vehicleInnerRef = useRef<HTMLDivElement | null>(null);
   const fallbackStageRef = useRef<number>(0);
 
   const [followDriver, setFollowDriver] = useState(false);
@@ -132,16 +140,27 @@ export default function RealMapCanvas({
   const activeCoords = coordinates.length >= 2 ? coordinates : [origin, destination];
   const { point: vehiclePoint, traveledCoords, bearing } = interpolateAlongRoute(activeCoords, progress);
 
+  // Refs to keep event listeners (load / style.load) synchronized with latest route state
+  const latestRouteRef = useRef({
+    activeCoords,
+    traveledCoords,
+    origin,
+    destination,
+  });
+  latestRouteRef.current = { activeCoords, traveledCoords, origin, destination };
+
   // Helper to add or update route layers cleanly
   const syncRouteLayers = (map: MapLibreMap) => {
     if (!map.isStyleLoaded()) return;
+
+    const { activeCoords: coords, traveledCoords: trav, origin: orig } = latestRouteRef.current;
 
     const fullGeoJson: GeoJSON.Feature<GeoJSON.LineString> = {
       type: 'Feature',
       properties: {},
       geometry: {
         type: 'LineString',
-        coordinates: activeCoords,
+        coordinates: coords,
       },
     };
 
@@ -150,77 +169,99 @@ export default function RealMapCanvas({
       properties: {},
       geometry: {
         type: 'LineString',
-        coordinates: traveledCoords.length >= 2 ? traveledCoords : [origin, origin],
+        coordinates: trav.length >= 2 ? trav : [orig, orig],
       },
     };
 
-    const fullSrc = map.getSource('route-full') as GeoJSONSource | undefined;
-    if (fullSrc) {
-      fullSrc.setData(fullGeoJson);
-    } else {
-      map.addSource('route-full', { type: 'geojson', data: fullGeoJson });
-      map.addLayer({
-        id: 'route-halo',
-        type: 'line',
-        source: 'route-full',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': '#f59e0b',
-          'line-width': 12,
-          'line-opacity': 0.25,
-          'line-blur': 4,
-        },
-      });
-      map.addLayer({
-        id: 'route-line',
-        type: 'line',
-        source: 'route-full',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': '#fbbf24',
-          'line-width': 5,
-          'line-opacity': 0.95,
-        },
-      });
-    }
+    try {
+      const fullSrc = map.getSource('route-full') as GeoJSONSource | undefined;
+      if (fullSrc) {
+        fullSrc.setData(fullGeoJson);
+      } else {
+        map.addSource('route-full', { type: 'geojson', data: fullGeoJson });
+        map.addLayer({
+          id: 'route-halo',
+          type: 'line',
+          source: 'route-full',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#f59e0b',
+            'line-width': 12,
+            'line-opacity': 0.28,
+            'line-blur': 4,
+          },
+        });
+        map.addLayer({
+          id: 'route-line',
+          type: 'line',
+          source: 'route-full',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#fbbf24',
+            'line-width': 5,
+            'line-opacity': 0.96,
+          },
+        });
+      }
 
-    const travSrc = map.getSource('route-traveled') as GeoJSONSource | undefined;
-    if (travSrc) {
-      travSrc.setData(traveledGeoJson);
-    } else {
-      map.addSource('route-traveled', { type: 'geojson', data: traveledGeoJson });
-      map.addLayer({
-        id: 'route-traveled-line',
-        type: 'line',
-        source: 'route-traveled',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': '#10b981',
-          'line-width': 6,
-          'line-opacity': 1,
-        },
-      });
+      const travSrc = map.getSource('route-traveled') as GeoJSONSource | undefined;
+      if (travSrc) {
+        travSrc.setData(traveledGeoJson);
+      } else {
+        map.addSource('route-traveled', { type: 'geojson', data: traveledGeoJson });
+        map.addLayer({
+          id: 'route-traveled-line',
+          type: 'line',
+          source: 'route-traveled',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#10b981',
+            'line-width': 6,
+            'line-opacity': 1,
+          },
+        });
+      }
+    } catch {
+      // Style may be mid-swap
     }
   };
 
-  // Fit bounds helper
+  // Fit bounds helper with safe minimum span so identical points don't zoom awkwardly
   const fitRouteBounds = () => {
     const map = mapRef.current;
-    if (!map || activeCoords.length === 0) return;
+    const { activeCoords: coords, origin: orig, destination: dest } = latestRouteRef.current;
+    if (!map || coords.length === 0) return;
+
     const bounds = new LngLatBounds();
-    activeCoords.forEach(c => bounds.extend(c));
-    bounds.extend(origin);
-    bounds.extend(destination);
+    coords.forEach(c => bounds.extend(c));
+    bounds.extend(orig);
+    bounds.extend(dest);
+
+    // Ensure at least ~500m visual span around single point
+    const ne = bounds.getNorthEast();
+    const sw = bounds.getSouthWest();
+    if (Math.abs(ne.lng - sw.lng) < 0.004 && Math.abs(ne.lat - sw.lat) < 0.004) {
+      bounds.extend([orig[0] - 0.006, orig[1] - 0.005]);
+      bounds.extend([orig[0] + 0.006, orig[1] + 0.005]);
+    }
+
     map.fitBounds(bounds, {
       padding: { top: 65, bottom: 65, left: 55, right: 55 },
-      duration: 800,
+      duration: 750,
       maxZoom: 15,
     });
   };
 
-  // 1. Initialize MapLibre map once
+  // 1. Initialize MapLibre map once with explicit self-hosted Next.js public Web Worker
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+
+    // Critical for Next.js Turbopack: load worker directly from /public instead of chunk URL
+    try {
+      setWorkerUrl('/maplibre-gl-worker.mjs');
+    } catch {
+      // ignore if already configured
+    }
 
     const isVercelDomain =
       typeof window !== 'undefined' && window.location.hostname.includes('portex-theta.vercel.app');
@@ -228,7 +269,7 @@ export default function RealMapCanvas({
 
     const initialStyle: string | StyleSpecification = shouldTryOlaInitially
       ? `https://api.olamaps.io/tiles/vector/v1/styles/default-dark-standard/style.json?api_key=${olaMapsKey}`
-      : CARTO_DARK_STYLE;
+      : OPENFREEMAP_DARK_STYLE;
 
     if (!shouldTryOlaInitially) {
       fallbackStageRef.current = 1;
@@ -238,8 +279,8 @@ export default function RealMapCanvas({
       container: containerRef.current,
       style: initialStyle,
       center: origin,
-      zoom: 12.5,
-      pitch: 32,
+      zoom: 12.8,
+      pitch: 30,
       attributionControl: false,
       transformRequest: (url: string) => {
         if (url.includes('api.olamaps.io') && !url.includes('api_key=')) {
@@ -254,27 +295,33 @@ export default function RealMapCanvas({
     mapRef.current = map;
 
     map.on('load', () => {
+      map.resize();
       setMapReady(true);
       syncRouteLayers(map);
       fitRouteBounds();
     });
 
     map.on('style.load', () => {
+      map.resize();
       setMapReady(true);
       syncRouteLayers(map);
+      fitRouteBounds();
     });
 
     map.on('error', (e: any) => {
+      const msg = String(e?.error?.message || '').toLowerCase();
       const status = e?.error?.status;
-      // Switch cleanly from Ola -> Carto Dark -> OSM Raster if style/tiles fail auth or network
-      if (fallbackStageRef.current === 0 && (status === 401 || status === 403 || !map.isStyleLoaded())) {
+      const isFatalStyleOrWorker =
+        status === 401 || status === 403 || msg.includes('worker') || !map.isStyleLoaded();
+
+      if (fallbackStageRef.current === 0 && isFatalStyleOrWorker) {
         fallbackStageRef.current = 1;
         try {
-          map.setStyle(CARTO_DARK_STYLE);
+          map.setStyle(OPENFREEMAP_DARK_STYLE);
         } catch {
           // ignore
         }
-      } else if (fallbackStageRef.current === 1 && !map.isStyleLoaded()) {
+      } else if (fallbackStageRef.current === 1 && (msg.includes('worker') || !map.isStyleLoaded())) {
         fallbackStageRef.current = 2;
         try {
           map.setStyle(OSM_RASTER_FALLBACK_STYLE);
@@ -284,7 +331,7 @@ export default function RealMapCanvas({
       }
     });
 
-    // Create Pickup Marker
+    // Pickup Marker
     const safePickup = pickupLabel.replace(/[<>]/g, '');
     const pickupEl = document.createElement('div');
     pickupEl.className = 'flex flex-col items-center pointer-events-none';
@@ -300,7 +347,7 @@ export default function RealMapCanvas({
       .setLngLat(origin)
       .addTo(map);
 
-    // Create Drop Marker
+    // Drop Marker
     const safeDrop = dropLabel.replace(/[<>]/g, '');
     const dropEl = document.createElement('div');
     dropEl.className = 'flex flex-col items-center pointer-events-none';
@@ -316,10 +363,12 @@ export default function RealMapCanvas({
       .setLngLat(destination)
       .addTo(map);
 
-    // Create Live Moving Vehicle Marker
+    // Live Moving Vehicle Marker (outer container owned by MapLibre for XY position; inner div handles bearing rotation)
     const vehEl = document.createElement('div');
-    vehEl.className = 'relative flex items-center justify-center pointer-events-none transition-transform duration-300';
-    vehEl.innerHTML = `
+    vehEl.className = 'relative flex items-center justify-center pointer-events-none';
+    const vehInner = document.createElement('div');
+    vehInner.className = 'relative flex items-center justify-center transition-transform duration-300';
+    vehInner.innerHTML = `
       <div class="w-9 h-9 rounded-full bg-amber-400/25 animate-ping absolute"></div>
       <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 border-2 border-white shadow-xl flex items-center justify-center text-black">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
@@ -327,12 +376,25 @@ export default function RealMapCanvas({
         </svg>
       </div>
     `;
-    vehicleElRef.current = vehEl;
+    vehEl.appendChild(vehInner);
+    vehicleInnerRef.current = vehInner;
     vehicleMarkerRef.current = new Marker({ element: vehEl, anchor: 'center' })
       .setLngLat(vehiclePoint)
       .addTo(map);
 
+    // Ensure resize fits cleanly after fonts/layout stabilize
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.resize();
+          })
+        : null;
+    if (resizeObserver && containerRef.current) {
+      resizeObserver.observe(containerRef.current);
+    }
+
     return () => {
+      resizeObserver?.disconnect();
       pickupMarkerRef.current?.remove();
       dropMarkerRef.current?.remove();
       vehicleMarkerRef.current?.remove();
@@ -356,7 +418,7 @@ export default function RealMapCanvas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coordinates, origin[0], origin[1], destination[0], destination[1], mapReady]);
 
-  // 3. Update live moving vehicle marker & rotation smoothly
+  // 3. Update live moving vehicle marker position & inner bearing rotation safely
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -366,8 +428,8 @@ export default function RealMapCanvas({
     }
 
     vehicleMarkerRef.current?.setLngLat(vehiclePoint);
-    if (vehicleElRef.current) {
-      vehicleElRef.current.style.transform = `rotate(${Math.round(bearing)}deg)`;
+    if (vehicleInnerRef.current) {
+      vehicleInnerRef.current.style.transform = `rotate(${Math.round(bearing)}deg)`;
     }
 
     if (followDriver && isRideActive) {

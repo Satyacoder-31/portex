@@ -70,7 +70,8 @@ export default function OlaMapsNavigation({
   const [pickupOtp, setPickupOtp] = useState('');
   const [dropOtp, setDropOtp] = useState('');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [speed, setSpeed] = useState(36);
+  const [speed, setSpeed] = useState(0);
+  const [isSimulating, setIsSimulating] = useState(false);
   const [showDirectionsList, setShowDirectionsList] = useState(true);
   const [focusPoint, setFocusPoint] = useState<[number, number] | null>(null);
 
@@ -78,10 +79,8 @@ export default function OlaMapsNavigation({
     booking.status === 'DELIVERED'
       ? 1.0
       : booking.status === 'OUT_FOR_DELIVERY'
-      ? 0.96
-      : booking.status === 'IN_TRANSIT' || booking.status === 'ITEM_PICKED_UP'
-      ? 0.35
-      : 0.02
+      ? 0.98
+      : 0.0
   );
 
   const [lastSpokenStep, setLastSpokenStep] = useState<number>(-1);
@@ -182,27 +181,80 @@ export default function OlaMapsNavigation({
     };
   }, [booking.pickup.lat, booking.pickup.lng, booking.drop.lat, booking.drop.lng, booking.pickup.address, booking.drop.address]);
 
-  // Turn-by-Turn GPS progression animation when ride is active
+  // Keep progress anchored cleanly to booking stage (never auto-advance status or complete trip on a timer)
   useEffect(() => {
-    if (!isRideActive) {
-      if (isDropReady) setProgress(0.97);
-      if (isDelivered) setProgress(1.0);
+    if (isDelivered) {
+      setProgress(1.0);
+      setSpeed(0);
+      setIsSimulating(false);
+    } else if (isDropReady) {
+      setProgress(0.98);
+      setSpeed(0);
+      setIsSimulating(false);
+    } else if (!isRideActive) {
+      setProgress(0.0);
+      setSpeed(0);
+      setIsSimulating(false);
+    }
+  }, [isRideActive, isDropReady, isDelivered]);
+
+  // Real Device GPS Listener when Ride is Active (only moves when physical device GPS changes)
+  useEffect(() => {
+    if (!isRideActive || typeof window === 'undefined' || !('geolocation' in navigator)) return;
+
+    const watchId = navigator.geolocation.watchPosition(
+      pos => {
+        const { latitude, longitude, speed: gpsSpeed } = pos.coords;
+        if (typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed)) {
+          setSpeed(Math.round(gpsSpeed * 3.6));
+        }
+
+        // Only project GPS onto route if driver is within reasonable range (~25km) of route
+        if (routeCoordinates.length >= 2) {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < routeCoordinates.length; i++) {
+            const d = Math.hypot(routeCoordinates[i][0] - longitude, routeCoordinates[i][1] - latitude);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+          if (bestDist < 0.25) {
+            setProgress(Number((bestIdx / Math.max(routeCoordinates.length - 1, 1)).toFixed(3)));
+          }
+        }
+      },
+      () => {
+        // Permission denied or GPS unavailable — stay stationary unless user triggers test preview
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [isRideActive, routeCoordinates]);
+
+  // Optional Manual Demo Preview (strictly OFF by default; NEVER auto-arrives or completes ride)
+  useEffect(() => {
+    if (!isRideActive || !isSimulating) {
+      if (!isRideActive) setSpeed(0);
       return;
     }
 
     const interval = setInterval(() => {
       setProgress(prev => {
-        if (prev >= 0.96) {
-          if (onArrivedAtDrop) onArrivedAtDrop();
-          return 0.97;
+        if (prev >= 0.95) {
+          setIsSimulating(false);
+          setSpeed(0);
+          return 0.95;
         }
-        return Number((prev + 0.015).toFixed(3));
+        return Number((prev + 0.04).toFixed(3));
       });
-      setSpeed(Math.floor(30 + Math.random() * 14));
-    }, 1500);
+      setSpeed(Math.floor(32 + Math.random() * 12));
+    }, 1200);
 
     return () => clearInterval(interval);
-  }, [isRideActive, isDropReady, isDelivered, onArrivedAtDrop]);
+  }, [isRideActive, isSimulating]);
 
   // Map progress (0..1) -> active step index proportionally by cumulative distance
   const totalStepDistance = navigationSteps.reduce((acc, s) => acc + Math.max(s.distanceMeters, 100), 0);
@@ -572,10 +624,33 @@ export default function OlaMapsNavigation({
                 Package picked up! Follow the highlighted road route and turn-by-turn directions to the buyer drop location. Once you reach the destination, mark arrived to collect the recipient&apos;s Delivery OTP.
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-center gap-3 flex-wrap">
                 <button
                   type="button"
                   onClick={() => {
+                    if (isSimulating) {
+                      setIsSimulating(false);
+                      setSpeed(0);
+                    } else {
+                      if (progress >= 0.95) setProgress(0.0);
+                      setIsSimulating(true);
+                    }
+                  }}
+                  className={`w-full sm:w-auto px-5 py-3.5 font-bold text-xs rounded-xl border flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                    isSimulating
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                      : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700'
+                  }`}
+                >
+                  <Navigation className={`w-4 h-4 ${isSimulating ? 'animate-pulse text-emerald-400' : 'text-amber-400'}`} />
+                  <span>{isSimulating ? 'Pause Route Preview' : 'Simulate Drive Along Route'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSimulating(false);
+                    setSpeed(0);
                     if (onArrivedAtDrop) onArrivedAtDrop();
                   }}
                   className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
