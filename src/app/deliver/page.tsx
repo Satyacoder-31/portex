@@ -586,7 +586,7 @@ export default function DeliverPage() {
                   handlePlaceSearch('pickup', val);
                 }}
                 placeholder="Search pickup street, hub, landmark..."
-                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-indigo-200 dark:border-zinc-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 dark:focus:border-emerald-400"
               />
 
               {activeSearchSlot === 'pickup' && (searchingPlace || suggestions.length > 0) && (
@@ -735,7 +735,7 @@ export default function DeliverPage() {
                   handlePlaceSearch('drop', val);
                 }}
                 placeholder="Search drop location, society, PIN code..."
-                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-indigo-200 dark:border-zinc-700 text-xs text-white focus:outline-none focus:border-sky-400"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 dark:focus:border-sky-400"
               />
 
               {activeSearchSlot === 'drop' && (searchingPlace || suggestions.length > 0) && (
@@ -1031,7 +1031,7 @@ export default function DeliverPage() {
               <button
                 type="button"
                 onClick={() => setAppliedPromoCode(promoInput.trim())}
-                className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors"
               >
                 Apply
               </button>
