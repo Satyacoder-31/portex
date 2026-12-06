@@ -34,7 +34,7 @@ export default function LocationPermissionModal({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md rounded-3xl bg-[#0e0e13] border-2 border-amber-500/35 shadow-2xl overflow-hidden text-white">
+      <div className="w-full max-w-md rounded-3xl bg-[#0e0e13] border-2 border-indigo-500/35 shadow-2xl overflow-hidden text-white">
         <div className="p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -59,7 +59,7 @@ export default function LocationPermissionModal({
                     ? 'Location Services Unavailable'
                     : 'Allow location access'}
                 </h3>
-                <span className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-sky-400 uppercase tracking-wider">
                   Ola Krutrim Maps GPS
                 </span>
               </div>
@@ -91,7 +91,7 @@ export default function LocationPermissionModal({
                   <span>Detects your street address using Ola Reverse Geocoding</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
                   <span>Powers nearby shop distances &amp; live turn-by-turn navigation</span>
                 </div>
               </div>
@@ -100,7 +100,7 @@ export default function LocationPermissionModal({
                 <button
                   type="button"
                   onClick={onAllow}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs shadow-lg shadow-amber-500/25 cursor-pointer transition-transform active:scale-95"
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-indigo-500/25 cursor-pointer transition-transform active:scale-95"
                 >
                   Allow Location
                 </button>
@@ -121,7 +121,7 @@ export default function LocationPermissionModal({
               </p>
 
               <div className="p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 space-y-1.5 text-xs text-zinc-300">
-                <p className="font-bold text-amber-400 flex items-center gap-1.5">
+                <p className="font-bold text-sky-400 flex items-center gap-1.5">
                   <Settings className="w-3.5 h-3.5" /> How to re-enable in Browser Settings:
                 </p>
                 <p className="text-[11px] text-zinc-400">
@@ -136,7 +136,7 @@ export default function LocationPermissionModal({
                 <button
                   type="button"
                   onClick={onAllow}
-                  className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Retry Location</span>
@@ -149,7 +149,7 @@ export default function LocationPermissionModal({
                   }}
                   className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer border border-zinc-700"
                 >
-                  <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                  <MapPin className="w-3.5 h-3.5 text-sky-400" />
                   <span>Select Address Manually</span>
                 </button>
               </div>
@@ -168,7 +168,7 @@ export default function LocationPermissionModal({
                     onNotNow();
                     onManualSearchFocus();
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Search Location Manually</span>

@@ -413,12 +413,12 @@ function LoginForm() {
   const passwordStrength = getPasswordStrength(regPassword);
 
   return (
-    <div className="min-h-screen bg-zinc-950 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-zinc-100">
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 via-indigo-50/40 to-sky-50/50 dark:from-[#0b0d14] dark:via-[#0e111b] dark:to-[#090c14] py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-slate-900 dark:text-zinc-100 transition-colors">
       {/* Top Back Link */}
       <div className="w-full max-w-6xl mb-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-bold text-zinc-400 hover:text-amber-400 transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-sky-300 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Marketplace &amp; Logistics</span>
@@ -428,30 +428,30 @@ function LoginForm() {
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
 
         {/* Left Side: Brand Value & Trust Card */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-blue-700 via-indigo-800 to-blue-950 rounded-3xl p-6 sm:p-8 text-white flex flex-col justify-between shadow-xl relative overflow-hidden">
+        <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-teal-950 rounded-3xl p-6 sm:p-8 text-white flex flex-col justify-between shadow-xl border border-indigo-800/30 relative overflow-hidden">
           {/* Subtle Ambient Background Gradients */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-teal-400/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 w-64 h-64 bg-teal-400/15 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative space-y-6">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-white text-blue-700 flex items-center justify-center font-black text-xl shadow-lg">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-sky-500 to-teal-400 text-white flex items-center justify-center font-black text-xl shadow-lg">
                 P
               </div>
               <span className="text-2xl font-black tracking-tight text-white">
-                PORT<span className="text-blue-300">EX</span>
+                PORT<span className="bg-gradient-to-r from-sky-300 to-teal-300 bg-clip-text text-transparent">EX</span>
               </span>
             </Link>
 
             <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-blue-200 font-bold text-[11px]">
-                <Sparkles className="w-3.5 h-3.5 text-blue-300" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-sky-200 font-bold text-[11px] border border-white/15">
+                <Sparkles className="w-3.5 h-3.5 text-teal-300" />
                 Hyperlocal Logistics + P2P Marketplace
               </span>
               <h1 className="text-2xl sm:text-3xl font-black leading-tight tracking-tight">
-                One Account for Everything You Buy, Sell & Dispatch.
+                One Account for Everything You Buy, Sell &amp; Dispatch.
               </h1>
-              <p className="text-xs text-blue-100/90 leading-relaxed pt-1">
+              <p className="text-xs text-slate-300 leading-relaxed pt-1">
                 India&apos;s unified commerce portal. Connect seamlessly to PORTEX Cargo mini trucks, express 2-wheelers, or buy and sell verified pre-owned items on TradeSquare with 100% escrow protection.
               </p>
             </div>
@@ -459,56 +459,56 @@ function LoginForm() {
             {/* Platform Highlights */}
             <div className="space-y-3 pt-2">
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
-                <div className="w-8 h-8 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-teal-400/20 text-teal-300 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Truck className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white">15-Minute Fleet Dispatch</h4>
-                  <p className="text-[11px] text-blue-100/80">Tata Ace, 2-Wheelers & Pickup trucks ready in Lucknow & UP.</p>
+                  <p className="text-[11px] text-slate-300">Tata Ace, 2-Wheelers &amp; Pickup trucks ready across India.</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
-                <div className="w-8 h-8 rounded-xl bg-blue-400/20 text-blue-300 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white">Escrow Payment Security</h4>
-                  <p className="text-[11px] text-blue-100/80">Buyer funds held safely in escrow and released upon delivery.</p>
+                  <p className="text-[11px] text-slate-300">Buyer funds held safely in escrow and released upon delivery.</p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
-                <div className="w-8 h-8 rounded-xl bg-purple-400/20 text-purple-300 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-400/20 text-indigo-300 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Banknote className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-white">Instant UPI Payouts for Sellers</h4>
-                  <p className="text-[11px] text-blue-100/80">Zero commission fee on peer-to-peer pre-owned sales.</p>
+                  <p className="text-[11px] text-slate-300">Zero commission fee on peer-to-peer pre-owned sales.</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="relative pt-6 mt-6 border-t border-white/10 flex items-center justify-between text-[11px] text-blue-200">
+          <div className="relative pt-6 mt-6 border-t border-white/10 flex items-center justify-between text-[11px] text-sky-200">
             <span className="flex items-center gap-1.5 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
               Verified Enterprise
             </span>
-            <span className="font-mono text-[10px] text-blue-300">GST: 09ABRFM9138P1Z3</span>
+            <span className="font-mono text-[10px] text-indigo-200">GST: 09ABRFM9138P1Z3</span>
           </div>
         </div>
 
         {/* Right Side: Clean Authentication Box */}
-        <div className="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 dark:border-slate-800 flex flex-col justify-center">
+        <div className="lg:col-span-7 bg-gradient-to-br from-white via-white to-indigo-50/40 dark:from-[#121522] dark:via-[#141728] dark:to-[#101824] rounded-3xl p-6 sm:p-8 shadow-xl border border-indigo-100 dark:border-indigo-950/60 flex flex-col justify-center">
 
           {/* Top Tab Toggle: Sign In vs Create Account */}
-          <div className="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-6">
+          <div className="flex p-1 bg-slate-100 dark:bg-zinc-900/90 border border-indigo-100/70 dark:border-zinc-800 rounded-2xl mb-6">
             <button
               type="button"
               onClick={() => setActiveTab('login')}
               className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'login'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                  ? 'bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
@@ -518,7 +518,7 @@ function LoginForm() {
               type="button"
               onClick={() => setActiveTab('register')}
               className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'register'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
+                  ? 'bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-600 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
@@ -556,20 +556,20 @@ function LoginForm() {
               )}
 
               {/* Dedicated Role Credentials & One-Tap Direct Login Grid */}
-              <div className="p-4 sm:p-5 bg-gradient-to-br from-zinc-900/90 to-black rounded-3xl border-2 border-amber-500/30 shadow-xl shadow-amber-500/5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-zinc-800">
+              <div className="p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-[#121629] to-[#0f1c24] rounded-3xl border border-indigo-500/30 shadow-xl shadow-indigo-500/10 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-indigo-900/50">
                   <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                    <span className="p-1.5 rounded-lg bg-gradient-to-br from-indigo-500/20 to-teal-500/20 text-sky-300 border border-indigo-400/30">
                       <Sparkles className="w-4 h-4" />
                     </span>
                     <div>
                       <h3 className="text-xs sm:text-sm font-black text-white tracking-tight flex items-center gap-2">
                         <span>Role Credentials &amp; One-Tap Instant Login</span>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 font-black text-[9px] uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-500 to-teal-500 text-white font-black text-[9px] uppercase tracking-wider">
                           Ready
                         </span>
                       </h3>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-slate-400">
                         Click <strong>One-Tap Login</strong> to sign in instantly, or <strong>Auto-Fill</strong> to test the credential form below.
                       </p>
                     </div>
@@ -604,8 +604,8 @@ function LoginForm() {
                     {
                       role: 'DRIVER' as UserRole,
                       title: 'Driver Pilot (Mohd. Imran)',
-                      badge: '🚚 Cargo Fleet Driver',
-                      badgeStyle: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                      badge: 'Cargo Fleet Driver',
+                      badgeStyle: 'bg-sky-500/15 text-teal-300 border-teal-500/30',
                       email: 'imran.driver@portexlogistics.in',
                       password: 'password123',
                       dest: '/driver',
@@ -654,7 +654,7 @@ function LoginForm() {
                     return (
                       <div
                         key={item.role}
-                        className="p-3 rounded-2xl bg-zinc-900/90 border border-zinc-800 hover:border-amber-500/40 transition-all flex flex-col justify-between space-y-2.5 relative group"
+                        className="p-3 rounded-2xl bg-slate-900/80 border border-indigo-900/40 hover:border-teal-400/50 transition-all flex flex-col justify-between space-y-2.5 relative group"
                       >
                         <div>
                           {/* Header Ribbon */}
@@ -662,7 +662,7 @@ function LoginForm() {
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${item.badgeStyle}`}>
                               {item.badge}
                             </span>
-                            <span className="text-[10px] font-mono text-zinc-500">
+                            <span className="text-[10px] font-mono text-zinc-400">
                               {item.dest}
                             </span>
                           </div>
@@ -675,14 +675,14 @@ function LoginForm() {
                           </p>
 
                           {/* Credentials display block */}
-                          <div className="mt-2 p-2 rounded-xl bg-black/60 border border-zinc-800/80 font-mono text-[10px] space-y-1">
+                          <div className="mt-2 p-2 rounded-xl bg-black/50 border border-indigo-950/60 font-mono text-[10px] space-y-1">
                             <div className="flex items-center justify-between text-zinc-300">
                               <span className="text-zinc-500 font-sans font-bold">Email:</span>
-                              <span className="truncate ml-1 text-amber-300/90 select-all">{item.email}</span>
+                              <span className="truncate ml-1 text-sky-300/95 select-all">{item.email}</span>
                             </div>
                             <div className="flex items-center justify-between text-zinc-300">
                               <span className="text-zinc-500 font-sans font-bold">Pass:</span>
-                              <span className="text-emerald-400 select-all">{item.password}</span>
+                              <span className="text-teal-300 select-all">{item.password}</span>
                             </div>
                           </div>
                         </div>
@@ -692,7 +692,7 @@ function LoginForm() {
                           <button
                             type="button"
                             onClick={() => handleAutoFill(item.email, item.password, (item as any).demo2fa)}
-                            className="py-1.5 px-2 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[10px] font-bold border border-zinc-700/80 flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            className="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-zinc-300 hover:text-white text-[10px] font-bold border border-slate-700/80 flex items-center justify-center gap-1 transition-colors cursor-pointer"
                             title="Auto-fill email and password in the login form"
                           >
                             <Copy className="w-3 h-3 text-zinc-400" />
@@ -702,10 +702,10 @@ function LoginForm() {
                           <button
                             type="button"
                             onClick={() => handleQuickDemoLogin(item.email, item.password, (item as any).demo2fa)}
-                            className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
+                            className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
                             title={`One-tap direct login as ${item.title}`}
                           >
-                            <Zap className="w-3 h-3 fill-zinc-950" />
+                            <Zap className="w-3 h-3 fill-white" />
                             <span>1-Tap Login</span>
                           </button>
                         </div>
@@ -856,7 +856,7 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                    className="w-full py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
                       <span>Verifying credentials...</span>
@@ -929,7 +929,7 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                    className="w-full py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
                       <span>Verifying OTP code...</span>
@@ -1045,13 +1045,13 @@ function LoginForm() {
                     type="button"
                     onClick={() => setSelectedRole('DRIVER')}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'DRIVER'
-                        ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/40 shadow-sm'
+                        ? 'border-teal-500 bg-teal-50/60 dark:bg-teal-950/40 shadow-sm'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <Zap className="w-4 h-4 text-amber-500" />
-                      {selectedRole === 'DRIVER' && <CheckCircle2 className="w-3.5 h-3.5 text-amber-500" />}
+                      <Zap className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                      {selectedRole === 'DRIVER' && <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />}
                     </div>
                     <div className="font-extrabold text-xs text-slate-900 dark:text-white">Driver Partner</div>
                     <div className="text-[10px] text-slate-500">Earn with your vehicle</div>
@@ -1277,8 +1277,8 @@ function LoginForm() {
                 )}
 
                 {selectedRole === 'DRIVER' && (
-                  <div className="p-3.5 bg-amber-50/60 dark:bg-amber-950/20 rounded-xl border border-amber-500/30 space-y-2.5">
-                    <div className="text-[11px] font-black uppercase tracking-wider text-amber-500">
+                  <div className="p-3.5 bg-sky-50/60 dark:bg-sky-950/25 rounded-xl border border-teal-500/30 space-y-2.5">
+                    <div className="text-[11px] font-black uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       Driver KYC &amp; Vehicle Onboarding (Admin Approval Required)
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1415,7 +1415,7 @@ function LoginForm() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                  className="w-full py-3 bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                 >
                   {loading ? (
                     <span>Creating your account...</span>

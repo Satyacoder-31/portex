@@ -144,14 +144,14 @@ export default function BusinessPortalPage() {
   if (!isLoggedIn && !loading && !account) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <Building2 className="w-12 h-12 mx-auto text-amber-400" />
+        <Building2 className="w-12 h-12 mx-auto text-sky-400" />
         <h1 className="text-2xl font-black text-white">PORTEX Business &amp; Enterprise Portal</h1>
         <p className="text-sm text-zinc-400">
           Sign in with your Business / Enterprise or Customer account to access bulk CSV dispatch, recurring bookings, docks, and REST APIs.
         </p>
         <Link
           href="/login?next=/business"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-amber-400 text-black font-black text-sm"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black text-sm"
         >
           <span>Sign In / Use Demo Enterprise</span>
           <ArrowRight className="w-4 h-4" />
@@ -172,7 +172,7 @@ export default function BusinessPortalPage() {
             {account?.companyName || 'Enterprise Logistics Workspace'}
           </h1>
           <p className="text-xs text-zinc-400">
-            GSTIN: <strong className="text-amber-300 font-mono">{account?.gstin || 'N/A'}</strong> &bull; Billing Cycle:{' '}
+            GSTIN: <strong className="text-sky-300 font-mono">{account?.gstin || 'N/A'}</strong> &bull; Billing Cycle:{' '}
             <strong>{account?.billingCycle || 'MONTHLY'}</strong> &bull; Available Credit:{' '}
             <strong className="text-emerald-400">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</strong>
           </p>
@@ -190,7 +190,7 @@ export default function BusinessPortalPage() {
             href="/deliver"
             className="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1.5"
           >
-            <Truck className="w-3.5 h-3.5 text-amber-400" />
+            <Truck className="w-3.5 h-3.5 text-sky-400" />
             <span>Single Dispatch</span>
           </Link>
           <button
@@ -218,7 +218,7 @@ export default function BusinessPortalPage() {
             onClick={() => setTab(t.id as any)}
             className={`px-3.5 py-2 rounded-xl border flex items-center gap-1.5 cursor-pointer ${
               tab === t.id
-                ? 'bg-amber-400 text-black border-amber-300 font-black'
+                ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
                 : 'bg-[#0e0e14] text-zinc-300 border-zinc-800 hover:border-zinc-600'
             }`}
           >
@@ -242,7 +242,7 @@ export default function BusinessPortalPage() {
             </div>
             <div className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800">
               <div className="text-zinc-400">Credit Limit Available</div>
-              <div className="text-xl font-black text-amber-400 mt-1">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</div>
+              <div className="text-xl font-black text-sky-400 mt-1">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</div>
             </div>
             <div className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800">
               <div className="text-zinc-400">Total Shipments</div>
@@ -277,7 +277,7 @@ export default function BusinessPortalPage() {
                 <option value="WEEKLY">WEEKLY</option>
                 <option value="MONTHLY">MONTHLY</option>
               </select>
-              <button type="submit" className="flex-1 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">
                 Save GST Profile
               </button>
             </div>
@@ -295,7 +295,7 @@ export default function BusinessPortalPage() {
                 <div className="flex items-center gap-3">
                   <span className="font-black text-emerald-400">₹{d.pricing?.totalAmount}</span>
                   <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] font-bold">{d.status}</span>
-                  <Link href={`/tracking/${d.id}`} className="text-amber-400 font-bold hover:underline">Track</Link>
+                  <Link href={`/tracking/${d.id}`} className="text-sky-400 font-bold hover:underline">Track</Link>
                 </div>
               </div>
             ))}
@@ -311,8 +311,8 @@ export default function BusinessPortalPage() {
               <h3 className="text-sm font-black">CSV Bulk Booking Upload (Up to 25 Shipments / Batch)</h3>
               <p className="text-zinc-400 text-[11px]">Format: pickupAddress,pickupLat,pickupLng,dropAddress,dropLat,dropLng,vehicleType,weightKg,packageType,receiverPhone</p>
             </div>
-            <label className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 cursor-pointer flex items-center gap-1.5 font-bold hover:border-amber-400">
-              <Upload className="w-3.5 h-3.5 text-amber-400" />
+            <label className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 cursor-pointer flex items-center gap-1.5 font-bold hover:border-sky-400">
+              <Upload className="w-3.5 h-3.5 text-sky-400" />
               <span>Load .csv File</span>
               <input
                 type="file"
@@ -335,7 +335,7 @@ export default function BusinessPortalPage() {
           />
 
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setCsvText(SAMPLE_CSV)} className="text-amber-400 hover:underline font-bold cursor-pointer">
+            <button type="button" onClick={() => setCsvText(SAMPLE_CSV)} className="text-sky-400 hover:underline font-bold cursor-pointer">
               Reset Sample Manifest
             </button>
             <button
@@ -356,7 +356,7 @@ export default function BusinessPortalPage() {
                 <div key={b.id} className="flex items-center justify-between text-[11px] bg-black/40 p-2 rounded-xl">
                   <span className="font-mono text-white">{b.trackingNumber}</span>
                   <span>₹{b.totalAmount}</span>
-                  <Link href={`/tracking/${b.id}`} className="text-amber-400 font-bold underline">Track Live</Link>
+                  <Link href={`/tracking/${b.id}`} className="text-sky-400 font-bold underline">Track Live</Link>
                 </div>
               ))}
             </div>
@@ -399,7 +399,7 @@ export default function BusinessPortalPage() {
               <option value="EICHER_14FT">Heavy 14ft</option>
             </select>
             <input type="number" value={recWeight} onChange={e => setRecWeight(Number(e.target.value) || 10)} className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700" placeholder="Weight kg" />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer flex items-center justify-center gap-1">
+            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer flex items-center justify-center gap-1">
               <Plus className="w-3.5 h-3.5" /> Add Schedule
             </button>
           </form>
@@ -463,7 +463,7 @@ export default function BusinessPortalPage() {
           </div>
 
           <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3">
-            <h3 className="text-sm font-black flex items-center gap-1.5"><Users className="w-4 h-4 text-amber-400" /> Multi-User Team Access</h3>
+            <h3 className="text-sm font-black flex items-center gap-1.5"><Users className="w-4 h-4 text-sky-400" /> Multi-User Team Access</h3>
             <form
               onSubmit={e => {
                 e.preventDefault();
@@ -481,7 +481,7 @@ export default function BusinessPortalPage() {
                   <option value="ACCOUNTANT">ACCOUNTANT</option>
                   <option value="VIEWER">VIEWER</option>
                 </select>
-                <button type="submit" className="px-3 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">Add</button>
+                <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">Add</button>
               </div>
             </form>
             {(account?.teamMembers || []).map((m: any) => (
@@ -490,7 +490,7 @@ export default function BusinessPortalPage() {
                   <div className="font-bold text-white">{m.name}</div>
                   <div className="text-[11px] text-zinc-400">{m.email}</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-bold text-[10px]">{m.role}</span>
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-sky-300 font-bold text-[10px]">{m.role}</span>
               </div>
             ))}
           </div>
@@ -512,7 +512,7 @@ export default function BusinessPortalPage() {
               className="flex gap-2"
             >
               <input value={newKeyName} onChange={e => setNewKeyName(e.target.value)} placeholder="Key label (e.g. SAP WMS Sync)" className="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">Generate API Key</button>
+              <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">Generate API Key</button>
             </form>
 
             {newlyGeneratedKey && (
@@ -524,7 +524,7 @@ export default function BusinessPortalPage() {
             {apiKeys.map(k => (
               <div key={k.id} className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-white">{k.name} <span className="font-mono text-amber-300 ml-2">{k.rawKeyPreview || k.keyPrefix}</span></div>
+                  <div className="font-bold text-white">{k.name} <span className="font-mono text-sky-300 ml-2">{k.rawKeyPreview || k.keyPrefix}</span></div>
                   <div className="text-[11px] text-zinc-400">Requests: {k.usageCount} &bull; Rate Limit: {k.rateLimitPerMin}/min &bull; Status: {k.isActive ? 'ACTIVE' : 'REVOKED'}</div>
                 </div>
                 <div className="flex items-center gap-2">

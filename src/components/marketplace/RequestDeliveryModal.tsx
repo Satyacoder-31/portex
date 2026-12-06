@@ -160,11 +160,11 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-[#0e0e13] rounded-3xl shadow-2xl border border-amber-500/30 overflow-hidden max-h-[90vh] flex flex-col text-white">
+      <div className="relative w-full max-w-2xl bg-[#0e0e13] rounded-3xl shadow-2xl border border-indigo-500/30 overflow-hidden max-h-[90vh] flex flex-col text-white">
         {/* Header */}
         <div className="px-6 py-4 border-b border-zinc-800 flex items-center justify-between bg-[#121218]">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-sky-400 border border-indigo-500/20">
               <Truck className="w-5 h-5" />
             </div>
             <div>
@@ -203,9 +203,9 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
               <div className="text-[11px] text-zinc-400 flex items-center gap-3 mt-1">
                 <span>Weight: <strong className="text-zinc-200">{listing.weightKg} kg</strong></span>
                 <span>Dim: <strong className="text-zinc-200">{listing.dimensions}</strong></span>
-                <span>Price: <strong className="text-amber-400 font-bold">₹{listing.price.toLocaleString('en-IN')}</strong></span>
+                <span>Price: <strong className="text-sky-400 font-bold">₹{listing.price.toLocaleString('en-IN')}</strong></span>
                 {offerPrice && (
-                  <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
+                  <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-sky-300 font-bold">
                     Deal: ₹{offerPrice.toLocaleString('en-IN')}
                   </span>
                 )}
@@ -216,8 +216,8 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
           {/* Pickup and Drop Route Points */}
           <div className="space-y-3">
             <div className="p-3.5 rounded-2xl border border-zinc-800 bg-zinc-950/60 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
+                <span className="w-2 h-2 rounded-full bg-indigo-600" />
                 <span>PICKUP LOCATION (Seller: {listing.sellerName})</span>
               </div>
               <p className="text-xs text-zinc-300 pl-4 font-medium">
@@ -226,16 +226,16 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
               <div className="text-[11px] text-zinc-400 pl-4">Contact: {listing.sellerPhone}</div>
             </div>
 
-            <div className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/5 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <div className="p-3.5 rounded-2xl border border-indigo-500/30 bg-indigo-600/5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-sky-300">
+                <span className="w-2 h-2 rounded-full bg-indigo-600" />
                 <span>DROP DESTINATION (Your Delivery Address)</span>
               </div>
               <input
                 type="text"
                 value={dropAddress}
                 onChange={e => setDropAddress(e.target.value)}
-                className="w-full text-xs font-medium bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-zinc-100 focus:outline-none focus:border-amber-400"
+                className="w-full text-xs font-medium bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-zinc-100 focus:outline-none focus:border-sky-400"
               />
               <div className="flex items-center gap-2 text-[11px] text-zinc-400">
                 <span>Receiver Phone:</span>
@@ -255,7 +255,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
               <label className="text-xs font-bold uppercase tracking-wider text-zinc-400 block">
                 Shipping Fleet Assignment
               </label>
-              <span className="text-[11px] font-bold text-amber-400">
+              <span className="text-[11px] font-bold text-sky-400">
                 Automatic based on weight ({listing.weightKg} kg)
               </span>
             </div>
@@ -267,18 +267,18 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
                   onClick={() => setSelectedVehicleType(v.type)}
                   className={`p-3 rounded-2xl border text-left transition-all relative ${
                     selectedVehicleType === v.type
-                      ? 'border-amber-400 bg-amber-500/15 shadow-lg shadow-amber-500/10 ring-1 ring-amber-400'
+                      ? 'border-sky-400 bg-indigo-500/15 shadow-lg shadow-indigo-500/10 ring-1 ring-sky-400'
                       : 'border-zinc-800 bg-zinc-950/60 hover:border-zinc-700'
                   }`}
                 >
                   {v.type === autoVehicleType && (
-                    <span className="absolute -top-2 right-2 text-[9px] font-black bg-amber-400 text-black px-2 py-0.5 rounded-full shadow-sm">
+                    <span className="absolute -top-2 right-2 text-[9px] font-black bg-gradient-to-r from-indigo-600 to-teal-500 text-white px-2 py-0.5 rounded-full shadow-sm">
                       Auto-Assigned
                     </span>
                   )}
                   <div className="font-bold text-xs text-white">{v.name}</div>
                   <div className="text-[11px] text-zinc-400 mt-0.5">Payload: &le; {v.maxWeightKg} kg</div>
-                  <div className="text-xs font-black text-amber-400 mt-1.5">
+                  <div className="text-xs font-black text-sky-400 mt-1.5">
                     ₹{(v.baseFare + distanceKm * v.perKmRate).toFixed(0)} est.
                   </div>
                 </button>
@@ -305,12 +305,12 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
                   onClick={() => setPaymentMethod(pm.id as any)}
                   className={`p-2.5 rounded-2xl border text-left transition-all ${
                     paymentMethod === pm.id
-                      ? 'border-amber-400 bg-amber-500/15 text-amber-300 font-bold ring-1 ring-amber-400'
+                      ? 'border-sky-400 bg-indigo-500/15 text-sky-300 font-bold ring-1 ring-sky-400'
                       : 'border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:bg-zinc-900'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-xs">
-                    <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-amber-400" />
+                    <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-sky-400" />
                     <span>{pm.name}</span>
                   </div>
                   <div className="text-[10px] text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
@@ -320,7 +320,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
           </div>
 
           {/* Fare Summary Breakdown */}
-          <div className="p-4 rounded-2xl bg-zinc-950 text-white space-y-2 border border-amber-500/25">
+          <div className="p-4 rounded-2xl bg-zinc-950 text-white space-y-2 border border-indigo-500/25">
             <div className="flex justify-between text-xs text-zinc-400">
               <span>Estimated Distance</span>
               <span>{distanceKm} km (~24 mins)</span>
@@ -337,7 +337,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
               <span>GST (18% under SAC 9965)</span>
               <span>₹{gstAmount}</span>
             </div>
-            <div className="pt-2 border-t border-zinc-800 flex justify-between font-black text-sm text-amber-400">
+            <div className="pt-2 border-t border-zinc-800 flex justify-between font-black text-sm text-sky-400">
               <span>Total Logistics Fare</span>
               <span>₹{totalAmount}</span>
             </div>
@@ -348,7 +348,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
         <div className="px-6 py-4 border-t border-zinc-800 bg-[#121218] flex items-center justify-between">
           <div className="text-xs text-zinc-400">
             Payment Mode:{' '}
-            <strong className="text-amber-400">
+            <strong className="text-sky-400">
               {paymentMethod === 'ONLINE_UPI'
                 ? 'Online UPI / QR'
                 : paymentMethod === 'CASH_ON_DELIVERY'
@@ -370,7 +370,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
             <button
               onClick={handleConfirm}
               disabled={isSubmitting}
-              className="px-5 py-2.5 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black text-xs font-black rounded-xl shadow-lg shadow-amber-500/30 flex items-center gap-2 transition-all hover:scale-[1.02]"
+              className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white text-xs font-black rounded-xl shadow-lg shadow-indigo-500/30 flex items-center gap-2 transition-all hover:scale-[1.02]"
             >
               <span>{isSubmitting ? 'Confirming Dispatch...' : 'Confirm & Dispatch Driver'}</span>
               <ArrowRight className="w-4 h-4 text-black" />

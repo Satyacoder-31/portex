@@ -257,7 +257,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-[#0e0e13] rounded-3xl shadow-2xl border border-amber-500/30 overflow-hidden p-6 space-y-5 text-center text-white">
+      <div className="relative w-full max-w-md bg-[#0e0e13] rounded-3xl shadow-2xl border border-indigo-500/30 overflow-hidden p-6 space-y-5 text-center text-white">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -270,13 +270,13 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
         {/* SCREEN 1: PERMISSION REQUEST PROMPT */}
         {(permissionState === 'PROMPT' || permissionState === 'REQUESTING') && (
           <div className="py-2 space-y-5 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/30 shadow-lg shadow-amber-500/20">
-              <Mic className="w-8 h-8 animate-pulse text-amber-400" />
+            <div className="w-16 h-16 rounded-2xl bg-indigo-500/10 text-sky-400 flex items-center justify-center mx-auto border border-indigo-500/30 shadow-lg shadow-indigo-500/20">
+              <Mic className="w-8 h-8 animate-pulse text-sky-400" />
             </div>
 
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-sky-300 border border-indigo-500/30 text-xs font-bold">
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
                 <span>Microphone Permission</span>
               </div>
               <h3 className="text-xl font-black text-white">
@@ -292,7 +292,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                 type="button"
                 onClick={handleRequestPermission}
                 disabled={permissionState === 'REQUESTING'}
-                className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 text-black rounded-xl text-xs font-black shadow-lg shadow-amber-500/30 transition-transform hover:scale-105 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-400 text-white rounded-xl text-xs font-black shadow-lg shadow-indigo-500/30 transition-transform hover:scale-105 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <Mic className="w-4 h-4 text-black" />
                 <span>{permissionState === 'REQUESTING' ? 'Requesting Access...' : 'Allow Microphone Access'}</span>
@@ -312,15 +312,15 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
         {/* SCREEN 2: PERMISSION BLOCKED / DENIED (WITH INSTANT UNBLOCK GUIDE & FALLBACK SEARCH) */}
         {permissionState === 'DENIED' && (
           <div className="py-2 space-y-4 text-left">
-            <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30">
-              <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 flex-shrink-0">
+            <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30">
+              <div className="p-2.5 rounded-xl bg-indigo-500/20 text-sky-400 flex-shrink-0">
                 <MicOff className="w-5 h-5" />
               </div>
               <div className="space-y-0.5">
-                <h4 className="text-xs font-bold text-amber-300">
+                <h4 className="text-xs font-bold text-sky-300">
                   Microphone is Blocked in Browser Settings
                 </h4>
-                <p className="text-[11px] text-amber-200/70">
+                <p className="text-[11px] text-sky-200/70">
                   Your browser address bar has microphone permissions toggled off for this site.
                 </p>
               </div>
@@ -329,7 +329,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
             {/* Step-by-Step Instructions Card */}
             <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs space-y-2.5">
               <div className="font-bold text-zinc-200 flex items-center gap-1.5">
-                <HelpCircle className="w-4 h-4 text-amber-400" />
+                <HelpCircle className="w-4 h-4 text-sky-400" />
                 <span>How to Allow Microphone in 10 seconds:</span>
               </div>
 
@@ -352,7 +352,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                 <button
                   type="button"
                   onClick={handleRequestPermission}
-                  className="px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-500 text-black rounded-xl text-xs font-black shadow-md flex items-center gap-1.5"
+                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-teal-500 text-white rounded-xl text-xs font-black shadow-md flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Retry Microphone</span>
@@ -380,12 +380,12 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                   onChange={e => setManualInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSearchSuccess(manualInput)}
                   placeholder="e.g. MacBook Pro, Tata Ace, Courier..."
-                  className="flex-1 p-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-white focus:outline-none focus:border-amber-400"
+                  className="flex-1 p-2.5 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-white focus:outline-none focus:border-sky-400"
                 />
                 <button
                   type="button"
                   onClick={() => handleSearchSuccess(manualInput)}
-                  className="px-4 py-2.5 bg-gradient-to-r from-amber-400 to-yellow-500 text-black rounded-xl text-xs font-black"
+                  className="px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-teal-500 text-white rounded-xl text-xs font-black"
                 >
                   Search
                 </button>
@@ -399,8 +399,8 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
           <div className="space-y-5">
             {/* Header */}
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-bold mb-2">
-                <Mic className="w-3.5 h-3.5 text-amber-400" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-sky-300 border border-indigo-500/30 text-xs font-bold mb-2">
+                <Mic className="w-3.5 h-3.5 text-sky-400" />
                 <span>Portex Voice Search</span>
               </div>
 
@@ -417,8 +417,8 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
             <div className="relative flex items-center justify-center py-2">
               {isListening && (
                 <>
-                  <span className="absolute w-36 h-36 rounded-full bg-amber-500/20 animate-ping" />
-                  <span className="absolute w-28 h-28 rounded-full bg-amber-500/30 animate-pulse" />
+                  <span className="absolute w-36 h-36 rounded-full bg-indigo-500/20 animate-ping" />
+                  <span className="absolute w-28 h-28 rounded-full bg-indigo-600/30 animate-pulse" />
                 </>
               )}
 
@@ -433,8 +433,8 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                 }}
                 className={`relative z-10 w-20 h-20 rounded-full flex items-center justify-center shadow-2xl transition-all cursor-pointer ${
                   isListening
-                    ? 'bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-600 text-black scale-110 shadow-amber-500/40 ring-4 ring-amber-300/40'
-                    : 'bg-gradient-to-tr from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 text-black shadow-amber-500/30'
+                    ? 'bg-gradient-to-tr from-indigo-600 via-sky-600 to-teal-500 text-white scale-110 shadow-indigo-500/40 ring-4 ring-sky-300/40'
+                    : 'bg-gradient-to-tr from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-400 text-white shadow-indigo-500/30'
                 }`}
               >
                 {isListening ? <Mic className="w-9 h-9 animate-bounce text-black" /> : <Mic className="w-9 h-9 text-black" />}
@@ -445,11 +445,11 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
             <div className="min-h-[48px] flex items-center justify-center px-4 py-2.5 rounded-2xl bg-zinc-950 border border-zinc-800 text-white text-sm font-semibold">
               {transcript ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-amber-400 font-bold">"{transcript}"</span>
+                  <span className="text-sky-400 font-bold">"{transcript}"</span>
                   <button
                     type="button"
                     onClick={() => handleSearchSuccess(transcript)}
-                    className="px-2.5 py-1 bg-gradient-to-r from-amber-400 to-yellow-500 text-black text-xs font-black rounded-lg shadow flex items-center gap-1"
+                    className="px-2.5 py-1 bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-black rounded-lg shadow flex items-center gap-1"
                   >
                     <span>Search</span>
                     <ArrowRight className="w-3 h-3 text-black" />
@@ -471,7 +471,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                 onClick={() => setSelectedLanguage('en-IN')}
                 className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                   selectedLanguage === 'en-IN'
-                    ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black shadow-sm'
+                    ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shadow-sm'
                     : 'bg-zinc-900 text-zinc-400 hover:text-white'
                 }`}
               >
@@ -482,7 +482,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                 onClick={() => setSelectedLanguage('hi-IN')}
                 className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                   selectedLanguage === 'hi-IN'
-                    ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-black font-black shadow-sm'
+                    ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shadow-sm'
                     : 'bg-zinc-900 text-zinc-400 hover:text-white'
                 }`}
               >
@@ -494,8 +494,8 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
 
         {/* Quick Search Suggestions (Always accessible at the bottom) */}
         <div className="pt-2 border-t border-zinc-800 text-left">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 block mb-2 flex items-center gap-1">
-            <Sparkles className="w-3 h-3 text-amber-400" /> Tap to search instantly:
+          <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400 block mb-2 flex items-center gap-1">
+            <Sparkles className="w-3 h-3 text-sky-400" /> Tap to search instantly:
           </span>
           <div className="flex flex-wrap gap-1.5">
             {[
@@ -513,7 +513,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                   setTranscript(item);
                   setTimeout(() => handleSearchSuccess(item), 300);
                 }}
-                className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 hover:text-amber-300 text-zinc-300 rounded-xl text-xs font-medium border border-zinc-800 hover:border-amber-500/40 transition-colors cursor-pointer"
+                className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-800 hover:text-sky-300 text-zinc-300 rounded-xl text-xs font-medium border border-zinc-800 hover:border-indigo-500/40 transition-colors cursor-pointer"
               >
                 🎤 {item}
               </button>

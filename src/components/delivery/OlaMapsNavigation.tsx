@@ -474,7 +474,7 @@ export default function OlaMapsNavigation({
           {permStatus === 'granted' ? (
             <LocateFixed className="w-4 h-4 text-emerald-400 shrink-0" />
           ) : (
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+            <ShieldAlert className="w-4 h-4 text-sky-400 shrink-0" />
           )}
           <span className="text-zinc-200 font-semibold truncate">
             {permStatus === 'granted'
@@ -494,7 +494,7 @@ export default function OlaMapsNavigation({
             <button
               type="button"
               onClick={() => requestDriverGps(true)}
-              className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[11px] cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-[11px] cursor-pointer"
             >
               {permStatus === 'denied' ? 'Retry / Enable GPS' : 'Allow Location'}
             </button>
@@ -509,7 +509,7 @@ export default function OlaMapsNavigation({
           )}
           <Link
             href="/maps"
-            className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-300 border border-amber-500/30 font-bold text-[11px] flex items-center gap-1"
+            className="px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-sky-300 border border-indigo-500/30 font-bold text-[11px] flex items-center gap-1"
           >
             <Compass className="w-3.5 h-3.5" />
             <span>Explore Nearby Maps</span>
@@ -518,20 +518,20 @@ export default function OlaMapsNavigation({
       </div>
 
       {/* 1. TURN-BY-TURN NAVIGATION HUD COCKPIT */}
-      <div className="p-4 sm:p-5 bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] text-white rounded-3xl border-2 border-amber-500/30 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="p-4 sm:p-5 bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] text-white rounded-3xl border-2 border-indigo-500/30 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Active Navigation Step Card */}
           <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 aspect-square rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/25">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 aspect-square rounded-2xl bg-gradient-to-br from-indigo-600 via-sky-600 to-teal-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/25">
               {renderManeuverIcon(activeStep?.maneuver || 'straight', 'w-7 h-7 stroke-[2.5]')}
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                  <Radio className="w-3 h-3 text-amber-400 animate-pulse" />
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-sky-300 border border-indigo-500/30 flex items-center gap-1">
+                  <Radio className="w-3 h-3 text-sky-400 animate-pulse" />
                   Turn-by-Turn GPS ({navigationSteps.length} Steps)
                 </span>
 
@@ -556,7 +556,7 @@ export default function OlaMapsNavigation({
                 {activeStep?.instruction}
               </h2>
               <p className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-2 flex-wrap">
-                <span>Road: <strong className="text-amber-300">{activeStep?.roadName}</strong></span>
+                <span>Road: <strong className="text-sky-300">{activeStep?.roadName}</strong></span>
                 <span>&bull;</span>
                 <span>Next: {nextStep?.instruction?.slice(0, 52)}</span>
               </p>
@@ -565,21 +565,21 @@ export default function OlaMapsNavigation({
 
           {/* Telemetry Numbers & Voice Toggle */}
           <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
-            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-indigo-500/20 text-center">
               <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">Speed</span>
-              <span className="text-base sm:text-lg font-black text-amber-400 font-mono">
+              <span className="text-base sm:text-lg font-black text-sky-400 font-mono">
                 {isRideActive ? speed : 0} <span className="text-[10px] font-normal text-zinc-400">km/h</span>
               </span>
             </div>
 
-            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-indigo-500/20 text-center">
               <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">Remaining</span>
               <span className="text-base sm:text-lg font-black text-white font-mono">
                 {distanceRemainingKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
               </span>
             </div>
 
-            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-amber-500/20 text-center">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-indigo-500/20 text-center">
               <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">ETA</span>
               <span className="text-base sm:text-lg font-black text-emerald-400 font-mono">
                 {etaMinsRemaining} <span className="text-[10px] font-normal text-zinc-400">min</span>
@@ -591,7 +591,7 @@ export default function OlaMapsNavigation({
               onClick={() => setVoiceEnabled(!voiceEnabled)}
               className={`p-2.5 rounded-2xl border transition-colors cursor-pointer ${
                 voiceEnabled
-                  ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+                  ? 'bg-indigo-500/20 text-sky-400 border-indigo-500/40'
                   : 'bg-zinc-900 text-zinc-500 border-zinc-800'
               }`}
               title={voiceEnabled ? 'Mute navigation voice' : 'Enable voice turn-by-turn guidance'}
@@ -607,15 +607,15 @@ export default function OlaMapsNavigation({
             <span className="flex items-center gap-1 text-emerald-400 truncate">
               <MapPin className="w-3 h-3 shrink-0" /> Source: {booking.pickup.address.split(',')[0]}
             </span>
-            <span className="text-amber-400 font-mono shrink-0">{Math.round(progress * 100)}% ({totalDistanceKm} km)</span>
-            <span className="flex items-center gap-1 text-amber-300 truncate">
+            <span className="text-sky-400 font-mono shrink-0">{Math.round(progress * 100)}% ({totalDistanceKm} km)</span>
+            <span className="flex items-center gap-1 text-sky-300 truncate">
               <Flag className="w-3 h-3 shrink-0" /> Destination: {booking.drop.address.split(',')[0]}
             </span>
           </div>
 
           <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-yellow-500 transition-all duration-700 rounded-full"
+              className="h-full bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400 transition-all duration-700 rounded-full"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
@@ -647,13 +647,13 @@ export default function OlaMapsNavigation({
           className="w-full p-4 sm:px-5 flex items-center justify-between text-left hover:bg-zinc-900/60 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-sky-400 border border-indigo-500/30 flex items-center justify-center">
               <RouteIcon className="w-4 h-4" />
             </div>
             <div>
               <h3 className="text-sm font-black text-white flex items-center gap-2">
                 <span>Route &amp; Turn-by-Turn Directions</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-sky-300 font-bold">
                   {totalDistanceKm} km &bull; {totalDurationMins} mins
                 </span>
               </h3>
@@ -673,7 +673,7 @@ export default function OlaMapsNavigation({
         {showDirectionsList && (
           <div className="px-4 pb-4 sm:px-5 sm:pb-5 border-t border-zinc-800/80 pt-3 max-h-72 overflow-y-auto space-y-2">
             {olaHttpStatus === 401 && routeProvider !== 'OLA_MAPS' && (
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex items-center justify-between gap-2 mb-2">
+              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-[11px] text-sky-200 flex items-center justify-between gap-2 mb-2">
                 <span>
                   Ola Maps key returned <strong>401 Unauthorized</strong> (domain/token lock on Krutrim Cloud). Showing live street map &amp; road directions automatically via OSRM Road Engine.
                 </span>
@@ -691,7 +691,7 @@ export default function OlaMapsNavigation({
                   onClick={() => setFocusPoint([...step.location])}
                   className={`w-full text-left p-3 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
                     isCurrent
-                      ? 'bg-amber-500/15 border-amber-500/60 shadow-md shadow-amber-500/10'
+                      ? 'bg-indigo-500/15 border-indigo-500/60 shadow-md shadow-indigo-500/10'
                       : isCompleted
                       ? 'bg-emerald-500/5 border-emerald-500/20 opacity-75 hover:opacity-100'
                       : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700'
@@ -701,7 +701,7 @@ export default function OlaMapsNavigation({
                     <div
                       className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center font-black text-xs ${
                         isCurrent
-                          ? 'bg-amber-400 text-black'
+                          ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white'
                           : isCompleted
                           ? 'bg-emerald-500/20 text-emerald-400'
                           : 'bg-zinc-800 text-zinc-300'
@@ -711,7 +711,7 @@ export default function OlaMapsNavigation({
                     </div>
 
                     <div className="min-w-0">
-                      <p className={`text-xs font-bold leading-snug ${isCurrent ? 'text-amber-300' : 'text-white'}`}>
+                      <p className={`text-xs font-bold leading-snug ${isCurrent ? 'text-sky-300' : 'text-white'}`}>
                         {idx + 1}. {step.instruction}
                       </p>
                       <span className="text-[10px] text-zinc-400 block truncate">
@@ -721,7 +721,7 @@ export default function OlaMapsNavigation({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className={`text-xs font-mono font-black block ${isCurrent ? 'text-amber-400' : 'text-zinc-300'}`}>
+                    <span className={`text-xs font-mono font-black block ${isCurrent ? 'text-sky-400' : 'text-zinc-300'}`}>
                       {step.distanceMeters > 0 ? formatDistance(step.distanceMeters) : 'End'}
                     </span>
                     {step.durationSeconds > 0 && (
@@ -744,13 +744,13 @@ export default function OlaMapsNavigation({
           {(booking.status === 'DRIVER_ASSIGNED' ||
             booking.status === 'DRIVER_ARRIVING_PICKUP' ||
             booking.status === 'BOOKING_CREATED') && (
-            <div className="p-5 rounded-3xl bg-[#101017] border-2 border-amber-500/40 shadow-xl space-y-4">
+            <div className="p-5 rounded-3xl bg-[#101017] border-2 border-indigo-500/40 shadow-xl space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-                  <KeyRound className="w-5 h-5 text-amber-400" />
+                <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+                  <KeyRound className="w-5 h-5 text-sky-400" />
                   <span>Step 1: Enter Pickup OTP to Start Ride &amp; Navigation</span>
                 </div>
-                <span className="text-xs font-mono text-amber-300 font-bold bg-amber-500/15 border border-amber-500/40 px-3 py-1 rounded-lg shadow-sm">
+                <span className="text-xs font-mono text-sky-300 font-bold bg-indigo-500/15 border border-indigo-500/40 px-3 py-1 rounded-lg shadow-sm">
                   Ask Sender for 4-Digit Pickup OTP
                 </span>
               </div>
@@ -758,7 +758,7 @@ export default function OlaMapsNavigation({
               <div className="p-3 bg-black/60 rounded-2xl border border-zinc-800 text-xs space-y-1">
                 <div className="flex items-center justify-between text-zinc-300">
                   <span>Sender: <strong className="text-white">{booking.pickup.contactName}</strong></span>
-                  <a href={`tel:${booking.pickup.contactPhone}`} className="text-amber-400 underline font-bold flex items-center gap-1">
+                  <a href={`tel:${booking.pickup.contactPhone}`} className="text-sky-400 underline font-bold flex items-center gap-1">
                     <Phone className="w-3 h-3" /> {booking.pickup.contactPhone}
                   </a>
                 </div>
@@ -767,7 +767,7 @@ export default function OlaMapsNavigation({
 
               <p className="text-xs text-zinc-300">
                 Arrive at the pickup location, inspect package, and enter the 4-digit Pickup OTP provided by the sender.{' '}
-                <strong className="text-amber-400">Entering the OTP initiates the ride and starts live turn-by-turn navigation along the mapped route!</strong>
+                <strong className="text-sky-400">Entering the OTP initiates the ride and starts live turn-by-turn navigation along the mapped route!</strong>
               </p>
 
               <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -777,13 +777,13 @@ export default function OlaMapsNavigation({
                   value={pickupOtp}
                   onChange={e => setPickupOtp(e.target.value.replace(/\D/g, ''))}
                   placeholder="Enter 4-digit Pickup OTP"
-                  className="w-full sm:w-64 p-3 bg-black border-2 border-amber-400 rounded-xl text-center text-xl font-mono font-black tracking-widest text-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full sm:w-64 p-3 bg-black border-2 border-sky-400 rounded-xl text-center text-xl font-mono font-black tracking-widest text-sky-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
 
                 <button
                   type="button"
                   onClick={handleVerifyPickup}
-                  className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
+                  className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
                 >
                   <CheckCircle2 className="w-4 h-4 text-black" />
                   <span>Verify Pickup OTP &amp; Start Ride Navigation</span>
@@ -794,10 +794,10 @@ export default function OlaMapsNavigation({
 
           {/* STEP 2: RIDE IN PROGRESS (LIVE NAVIGATION TILL DROP) */}
           {isRideActive && (
-            <div className="p-5 rounded-3xl bg-[#0e0e14] border-2 border-amber-500/40 shadow-xl space-y-4">
+            <div className="p-5 rounded-3xl bg-[#0e0e14] border-2 border-indigo-500/40 shadow-xl space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
-                  <Navigation className="w-5 h-5 text-amber-400 animate-spin" />
+                <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
+                  <Navigation className="w-5 h-5 text-sky-400 animate-spin" />
                   <span>Step 2: Ride in Progress &bull; Turn-by-Turn Navigation Active</span>
                 </div>
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
@@ -826,7 +826,7 @@ export default function OlaMapsNavigation({
                     setSpeed(0);
                     if (onArrivedAtDrop) onArrivedAtDrop();
                   }}
-                  className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
+                  className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
                 >
                   <MapPin className="w-4 h-4 text-black" />
                   <span>I Have Arrived at Buyer Destination &rarr;</span>
@@ -886,14 +886,14 @@ export default function OlaMapsNavigation({
 
           {/* COMPLETED CELEBRATION CARD */}
           {isDelivered && (
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] border-2 border-amber-500/40 text-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 text-black flex items-center justify-center mx-auto shadow-lg shadow-amber-500/30">
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] border-2 border-indigo-500/40 text-center space-y-3">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/30">
                 <Sparkles className="w-8 h-8" />
               </div>
               <h3 className="text-lg font-black text-white">Ride Completed &amp; Succeeded!</h3>
               <p className="text-xs text-zinc-300 max-w-md mx-auto">
                 Pickup and Drop OTPs verified along mapped route. Earnings of{' '}
-                <strong className="text-amber-400 font-mono font-black">
+                <strong className="text-sky-400 font-mono font-black">
                   ₹{booking.pricing?.totalAmount || 380}
                 </strong>{' '}
                 have been deposited into your Driver Wallet.

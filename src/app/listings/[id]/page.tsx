@@ -135,17 +135,17 @@ export default function ListingDetailPage() {
 
       {/* Buyer Pending Approval Warning (Non-Admin View) */}
       {!isApproved && userRole !== 'ADMIN' && (
-        <div className="p-4 sm:p-5 bg-amber-500/10 border-2 border-amber-500/40 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg shadow-amber-500/5 animate-in fade-in">
+        <div className="p-4 sm:p-5 bg-indigo-500/10 border-2 border-indigo-500/40 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg shadow-indigo-500/5 animate-in fade-in">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-amber-500 text-zinc-950 rounded-2xl flex-shrink-0 font-black">
+            <div className="p-3 bg-indigo-600 text-white rounded-2xl flex-shrink-0 font-black">
               <Clock className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
                   Pending Admin Verification
                 </span>
-                <span className="text-xs text-amber-400 font-bold">
+                <span className="text-xs text-sky-400 font-bold">
                   Not Live to Buyers
                 </span>
               </div>
@@ -166,7 +166,7 @@ export default function ListingDetailPage() {
                 verifyListing(listing.id, 'APPROVED');
                 showToast(`Listing "${listing.title}" approved & published live!`);
               }}
-              className="mt-2 sm:mt-0 px-4 py-2 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer self-start sm:self-auto flex-shrink-0"
+              className="mt-2 sm:mt-0 px-4 py-2 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer self-start sm:self-auto flex-shrink-0"
             >
               <CheckCircle2 className="w-4 h-4 text-black" />
               <span>⚡ Quick-Approve Now</span>
@@ -177,17 +177,17 @@ export default function ListingDetailPage() {
 
       {/* Product Sold & Closed Notice */}
       {listing.status === 'SOLD' && (
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-zinc-900 to-amber-950/40 border-2 border-amber-500/40 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl shadow-amber-500/5 animate-in fade-in">
+        <div className="p-4 sm:p-5 bg-gradient-to-r from-slate-900 to-indigo-950/60 border-2 border-indigo-500/40 rounded-3xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl shadow-indigo-500/5 animate-in fade-in">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-amber-500 text-zinc-950 rounded-2xl flex-shrink-0 font-black">
+            <div className="p-3 bg-indigo-600 text-white rounded-2xl flex-shrink-0 font-black">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
                   Item Sold &bull; Closed
                 </span>
-                <span className="text-xs text-amber-400 font-bold">
+                <span className="text-xs text-sky-400 font-bold">
                   Purchase Completed
                 </span>
               </div>
@@ -376,8 +376,8 @@ export default function ListingDetailPage() {
             {/* Dual CTAs: Request Porter Delivery & Make Offer */}
             <div className="space-y-2.5 pt-2">
               {listing.status === 'SOLD' ? (
-                <div className="p-4 rounded-2xl bg-zinc-900 border border-amber-500/30 text-center space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 font-bold text-xs border border-amber-500/20">
+                <div className="p-4 rounded-2xl bg-zinc-900 border border-indigo-500/30 text-center space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-sky-400 font-bold text-xs border border-indigo-500/20">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Deal Closed &bull; Product Sold Out
                   </span>
@@ -414,8 +414,8 @@ export default function ListingDetailPage() {
                   </div>
                 </>
               ) : (
-                <div className="p-4 rounded-2xl bg-zinc-900 border border-amber-500/30 text-center space-y-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 font-bold text-xs border border-amber-500/20">
+                <div className="p-4 rounded-2xl bg-zinc-900 border border-indigo-500/30 text-center space-y-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-sky-400 font-bold text-xs border border-indigo-500/20">
                     <Clock className="w-3.5 h-3.5" />
                     Purchases Locked &bull; Awaiting Admin Approval
                   </span>

@@ -891,7 +891,7 @@ export default function MapsExploreWorkspace() {
               onClick={() => setActiveTab(id)}
               className={`py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold cursor-pointer transition-all ${
                 activeTab === id
-                  ? 'bg-amber-400 text-black font-black shadow-sm'
+                  ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shadow-sm'
                   : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
               }`}
             >
@@ -914,7 +914,7 @@ export default function MapsExploreWorkspace() {
                   <button
                     type="button"
                     onClick={() => setShowAllCategories(!showAllCategories)}
-                    className="text-[11px] font-bold text-amber-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-bold text-sky-400 hover:underline cursor-pointer"
                   >
                     {showAllCategories ? 'Show Less' : `All Categories (${PLACE_CATEGORY_CHIPS.length})`}
                   </button>
@@ -931,11 +931,11 @@ export default function MapsExploreWorkspace() {
                           onClick={() => handleQuickCategorySelect(id)}
                           className={`p-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 truncate cursor-pointer transition-colors ${
                             active
-                              ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                              ? 'bg-indigo-500/20 border-indigo-500/60 text-sky-300'
                               : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
                           }`}
                         >
-                          <Icon className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <Icon className="w-3.5 h-3.5 shrink-0 text-sky-400" />
                           <span className="truncate">{label}</span>
                         </button>
                       );
@@ -955,7 +955,7 @@ export default function MapsExploreWorkspace() {
                       ] as const
                     ).map(group => (
                       <div key={group} className="space-y-1">
-                        <span className="text-[10px] font-black uppercase text-amber-400 block">{group}</span>
+                        <span className="text-[10px] font-black uppercase text-sky-400 block">{group}</span>
                         <div className="flex flex-wrap gap-1">
                           {PLACE_CATEGORY_CHIPS.filter(c => c.group === group).map(chip => (
                             <button
@@ -971,7 +971,7 @@ export default function MapsExploreWorkspace() {
                               }}
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer border ${
                                 selectedCategory?.id === chip.id
-                                  ? 'bg-amber-400 text-black border-amber-300'
+                                  ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
                                   : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700'
                               }`}
                             >
@@ -1032,7 +1032,7 @@ export default function MapsExploreWorkspace() {
                           onClick={() => handleSelectPlace(place)}
                           className={`p-3 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
                             isSel
-                              ? 'bg-amber-500/15 border-amber-500/60 shadow-md'
+                              ? 'bg-indigo-500/15 border-indigo-500/60 shadow-md'
                               : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700'
                           }`}
                         >
@@ -1058,7 +1058,7 @@ export default function MapsExploreWorkspace() {
                                 e.stopPropagation();
                                 handleGetDirectionsToPlace(place);
                               }}
-                              className="text-[11px] font-black text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                              className="text-[11px] font-black text-sky-400 hover:underline flex items-center gap-1 cursor-pointer"
                             >
                               <Navigation className="w-3 h-3" /> Directions
                             </button>
@@ -1156,7 +1156,7 @@ export default function MapsExploreWorkspace() {
               </h3>
               {savedPlaces.length === 0 ? (
                 <div className="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-400 text-center space-y-2">
-                  <Bookmark className="w-6 h-6 text-amber-400 mx-auto" />
+                  <Bookmark className="w-6 h-6 text-sky-400 mx-auto" />
                   <p>Select any shop, restaurant, or pin on the map and tap <strong>Save Place</strong> to store Home, Work, or Favourites.</p>
                 </div>
               ) : (
@@ -1199,7 +1199,7 @@ export default function MapsExploreWorkspace() {
                               source: 'OLA_MAPS',
                             })
                           }
-                          className="text-[11px] font-bold text-amber-400 hover:underline cursor-pointer"
+                          className="text-[11px] font-bold text-sky-400 hover:underline cursor-pointer"
                         >
                           Navigate
                         </button>
@@ -1245,7 +1245,7 @@ export default function MapsExploreWorkspace() {
                         }}
                         className="w-full p-2.5 rounded-xl bg-zinc-900/70 hover:bg-zinc-800 border border-zinc-800 text-left text-xs text-zinc-200 flex items-center gap-2 cursor-pointer"
                       >
-                        <History className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <History className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                         <span className="truncate">{q}</span>
                       </button>
                     ))}
@@ -1279,7 +1279,7 @@ export default function MapsExploreWorkspace() {
                           {rh.originName} &rarr; {rh.destinationName}
                         </p>
                         <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                          <span className="uppercase font-bold text-amber-400">{rh.mode}</span>
+                          <span className="uppercase font-bold text-sky-400">{rh.mode}</span>
                           <span>
                             {(rh.distanceMeters / 1000).toFixed(1)} km &bull; {Math.round(rh.durationSeconds / 60)} min
                           </span>
@@ -1295,7 +1295,7 @@ export default function MapsExploreWorkspace() {
           {activeTab === 'geofences' && (
             <div className="space-y-4">
               <form onSubmit={handleCreateGeofence} className="p-3.5 rounded-2xl bg-zinc-900/90 border border-zinc-800 space-y-2.5 text-xs">
-                <h3 className="font-black text-amber-400 flex items-center gap-1.5">
+                <h3 className="font-black text-sky-400 flex items-center gap-1.5">
                   <Shield className="w-4 h-4" /> Create Circular Geofence
                 </h3>
                 <p className="text-[11px] text-zinc-400">
@@ -1332,7 +1332,7 @@ export default function MapsExploreWorkspace() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black cursor-pointer"
                 >
                   Save &amp; Render Geofence
                 </button>
@@ -1372,7 +1372,7 @@ export default function MapsExploreWorkspace() {
                       <button
                         type="button"
                         onClick={() => fireMapSignal('flyTo', [gf.centerLng, gf.centerLat], 14)}
-                        className="text-[11px] font-bold text-amber-400 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-sky-400 hover:underline cursor-pointer"
                       >
                         Center on Map
                       </button>
@@ -1385,9 +1385,9 @@ export default function MapsExploreWorkspace() {
 
           {activeTab === 'driver' && (
             <div className="space-y-3 text-xs">
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-zinc-900 border border-amber-500/40 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-500/15 to-slate-900 border border-indigo-500/40 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-amber-300 flex items-center gap-1.5">
+                  <span className="font-black text-sky-300 flex items-center gap-1.5">
                     <Truck className="w-4 h-4" /> Driver Live Cockpit
                   </span>
                   <button
@@ -1411,7 +1411,7 @@ export default function MapsExploreWorkspace() {
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <div className="p-2.5 rounded-xl bg-black/60 border border-zinc-800">
                     <span className="text-[10px] text-zinc-400 block">Live Speed</span>
-                    <span className="font-mono font-black text-amber-400 text-sm">
+                    <span className="font-mono font-black text-sky-400 text-sm">
                       {userLocation?.speedKmph ?? 0} km/h
                     </span>
                   </div>
@@ -1433,7 +1433,7 @@ export default function MapsExploreWorkspace() {
                 <div className="flex gap-2 pt-1">
                   <Link
                     href="/driver"
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-center"
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-center"
                   >
                     Open Dispatch &amp; OTP Terminal
                   </Link>
@@ -1533,9 +1533,9 @@ export default function MapsExploreWorkspace() {
             <div className="relative flex-1 min-w-[220px] max-w-xl">
               <form
                 onSubmit={handleFullTextSearch}
-                className="flex items-center bg-[#0c0c11]/95 backdrop-blur-xl border border-amber-500/35 rounded-2xl shadow-2xl px-3 py-1.5 gap-2"
+                className="flex items-center bg-[#0c0c11]/95 backdrop-blur-xl border border-indigo-500/35 rounded-2xl shadow-2xl px-3 py-1.5 gap-2"
               >
-                <Search className="w-4 h-4 text-amber-400 shrink-0" />
+                <Search className="w-4 h-4 text-sky-400 shrink-0" />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -1556,7 +1556,7 @@ export default function MapsExploreWorkspace() {
                   }
                   className="w-full bg-transparent text-xs sm:text-sm text-white placeholder-zinc-400 focus:outline-none py-1"
                 />
-                {searchLoading && <RefreshCw className="w-3.5 h-3.5 text-amber-400 animate-spin shrink-0" />}
+                {searchLoading && <RefreshCw className="w-3.5 h-3.5 text-sky-400 animate-spin shrink-0" />}
                 {searchQuery && (
                   <button
                     type="button"
@@ -1575,7 +1575,7 @@ export default function MapsExploreWorkspace() {
                     setActiveTab('directions');
                     setSidebarOpen(true);
                   }}
-                  className="p-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400 text-amber-300 hover:text-black transition-colors cursor-pointer shrink-0"
+                  className="p-1.5 rounded-xl bg-sky-500/20 hover:bg-indigo-600 text-sky-300 hover:text-white transition-colors cursor-pointer shrink-0"
                   title="Directions & Route Planner"
                 >
                   <Navigation className="w-4 h-4" />
@@ -1598,7 +1598,7 @@ export default function MapsExploreWorkspace() {
                             <p className="text-[11px] text-zinc-400 truncate">{item.address}</p>
                           </div>
                           {item.distanceMeters !== undefined && (
-                            <span className="text-[10px] font-mono text-amber-400 shrink-0">
+                            <span className="text-[10px] font-mono text-sky-400 shrink-0">
                               {(item.distanceMeters / 1000).toFixed(1)} km
                             </span>
                           )}
@@ -1630,7 +1630,7 @@ export default function MapsExploreWorkspace() {
                 className={`px-3 py-2.5 rounded-2xl border shadow-xl backdrop-blur-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
                   permStatus === 'granted'
                     ? 'bg-[#0c0c11]/95 border-emerald-500/40 text-emerald-300'
-                    : 'bg-[#0c0c11]/95 border-amber-500/40 text-amber-300'
+                    : 'bg-[#0c0c11]/95 border-indigo-500/40 text-sky-300'
                 }`}
                 title="Detect Current Location"
               >
@@ -1651,7 +1651,7 @@ export default function MapsExploreWorkspace() {
                 onClick={() => setShowLayersMenu(!showLayersMenu)}
                 className={`px-3 py-2.5 rounded-2xl border shadow-xl backdrop-blur-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
                   showLayersMenu
-                    ? 'bg-amber-400 text-black border-amber-300 font-black'
+                    ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
                     : 'bg-[#0c0c11]/95 border-zinc-700 text-white'
                 }`}
                 title="Map Styles & Layers"
@@ -1708,7 +1708,7 @@ export default function MapsExploreWorkspace() {
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border shadow-md backdrop-blur-xl cursor-pointer transition-all ${
                     active
-                      ? 'bg-amber-400 text-black border-amber-300 font-black'
+                      ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
                       : 'bg-[#0c0c11]/90 hover:bg-zinc-900 text-zinc-200 border-zinc-700/80'
                   }`}
                 >
@@ -1727,7 +1727,7 @@ export default function MapsExploreWorkspace() {
                   setShowSearchAreaBtn(false);
                   fetchNearbyByCategory(selectedCategory, viewportCenter.lat, viewportCenter.lng);
                 }}
-                className="pointer-events-auto px-4 py-1.5 rounded-full bg-white text-black font-black text-xs shadow-2xl border border-amber-400 hover:bg-amber-300 transition-colors cursor-pointer flex items-center gap-1.5"
+                className="pointer-events-auto px-4 py-1.5 rounded-full bg-white text-slate-900 font-black text-xs shadow-2xl border border-sky-400 hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search this area</span>
@@ -1737,8 +1737,8 @@ export default function MapsExploreWorkspace() {
 
           {/* Persistent non-intrusive Location Status Banner when denied, unavailable, or dismissed */}
           {(permStatus === 'denied' || permStatus === 'unavailable' || (permStatus === 'prompt' && !permModalOpen)) && (
-            <div className="pointer-events-auto self-start max-w-xl px-3.5 py-2 rounded-2xl bg-[#0e0e14]/95 border border-amber-500/40 backdrop-blur-xl shadow-xl flex items-center gap-2.5 text-xs">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="pointer-events-auto self-start max-w-xl px-3.5 py-2 rounded-2xl bg-[#0e0e14]/95 border border-indigo-500/40 backdrop-blur-xl shadow-xl flex items-center gap-2.5 text-xs">
+              <AlertTriangle className="w-4 h-4 text-sky-400 shrink-0" />
               <span className="text-zinc-200 truncate">
                 {permStatus === 'denied'
                   ? 'Location blocked in browser settings.'
@@ -1755,7 +1755,7 @@ export default function MapsExploreWorkspace() {
                     requestCurrentLocation(true);
                   }
                 }}
-                className="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[11px] shrink-0 cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-[11px] shrink-0 cursor-pointer"
               >
                 {permStatus === 'denied' ? 'How to Allow' : 'Enable GPS'}
               </button>
@@ -1772,9 +1772,9 @@ export default function MapsExploreWorkspace() {
 
         {/* FLOATING MAP LAYERS POPOVER */}
         {showLayersMenu && (
-          <div className="absolute top-16 right-14 z-30 w-72 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-amber-500/35 shadow-2xl text-white space-y-3">
+          <div className="absolute top-16 right-14 z-30 w-72 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/35 shadow-2xl text-white space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-amber-400">
+              <span className="text-xs font-black uppercase tracking-wider text-sky-400">
                 Ola Maps Styles &amp; Layers
               </span>
               <button type="button" onClick={() => setShowLayersMenu(false)} className="text-zinc-400 hover:text-white cursor-pointer">
@@ -1793,7 +1793,7 @@ export default function MapsExploreWorkspace() {
                   }}
                   className={`p-2 rounded-xl border text-left text-[11px] cursor-pointer ${
                     activeStyleId === st.id
-                      ? 'bg-amber-400/20 border-amber-400 text-amber-300 font-black'
+                      ? 'bg-sky-500/20 border-sky-400 text-sky-300 font-black'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-zinc-700'
                   }`}
                 >
@@ -1858,7 +1858,7 @@ export default function MapsExploreWorkspace() {
           <button
             type="button"
             onClick={() => fireMapSignal('north')}
-            className="w-10 h-10 rounded-2xl bg-[#0c0c11]/95 hover:bg-zinc-900 text-amber-400 border border-zinc-700 flex items-center justify-center shadow-xl cursor-pointer"
+            className="w-10 h-10 rounded-2xl bg-[#0c0c11]/95 hover:bg-zinc-900 text-sky-400 border border-zinc-700 flex items-center justify-center shadow-xl cursor-pointer"
             title="Reset Compass North"
           >
             <Compass className="w-4 h-4" />
@@ -1908,10 +1908,10 @@ export default function MapsExploreWorkspace() {
 
         {/* CLICKED MAP PIN REVERSE-GEOCODE CARD */}
         {!selectedPlace && clickedPin && (
-          <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-[370px] z-30 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-amber-500/40 shadow-2xl text-white space-y-2.5">
+          <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-[370px] z-30 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/40 shadow-2xl text-white space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className="text-[10px] font-black uppercase text-amber-400 block">
+                <span className="text-[10px] font-black uppercase text-sky-400 block">
                   Dropped Map Pin (Reverse Geocoded)
                 </span>
                 <p className="text-xs font-bold text-white mt-0.5 leading-snug">
@@ -1946,7 +1946,7 @@ export default function MapsExploreWorkspace() {
                     source: 'OLA_MAPS',
                   })
                 }
-                className="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Navigation className="w-3.5 h-3.5" /> Directions Here
               </button>

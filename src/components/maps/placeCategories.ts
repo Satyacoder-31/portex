@@ -18,10 +18,10 @@ export const PLACE_CATEGORY_CHIPS: CategoryChipItem[] = [
   // Food and Restaurants
   { id: 'restaurant', label: 'Restaurants', group: 'Food & Restaurants', olaType: 'restaurant', searchQuery: 'restaurants', color: '#f97316' },
   { id: 'cafe', label: 'Cafes', group: 'Food & Restaurants', olaType: 'cafe', searchQuery: 'cafes coffee', color: '#ea580c' },
-  { id: 'bakery', label: 'Bakeries', group: 'Food & Restaurants', olaType: 'bakery', searchQuery: 'bakery cake shop', color: '#f59e0b' },
+  { id: 'bakery', label: 'Bakeries', group: 'Food & Restaurants', olaType: 'bakery', searchQuery: 'bakery cake shop', color: '#4f46e5' },
   { id: 'fast_food', label: 'Fast Food', group: 'Food & Restaurants', searchQuery: 'fast food', color: '#fb923c' },
-  { id: 'street_food', label: 'Street Food', group: 'Food & Restaurants', searchQuery: 'street food chaat', color: '#fbbf24' },
-  { id: 'dining', label: 'Hotels & Dining', group: 'Food & Restaurants', searchQuery: 'hotels and dining', color: '#f59e0b' },
+  { id: 'street_food', label: 'Street Food', group: 'Food & Restaurants', searchQuery: 'street food chaat', color: '#38bdf8' },
+  { id: 'dining', label: 'Hotels & Dining', group: 'Food & Restaurants', searchQuery: 'hotels and dining', color: '#4f46e5' },
 
   // Shopping
   { id: 'shopping_mall', label: 'Shopping Malls', group: 'Shopping', olaType: 'shopping_mall', searchQuery: 'shopping mall', color: '#ec4899' },

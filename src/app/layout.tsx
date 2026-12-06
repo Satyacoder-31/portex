@@ -72,7 +72,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#f6f7f9] text-slate-900 dark:bg-[#0c0d10] dark:text-zinc-100 selection:bg-amber-500 selection:text-black transition-colors duration-200 overflow-x-hidden w-full max-w-full">
+      <body className="min-h-screen flex flex-col bg-[#f6f7f9] text-slate-900 dark:bg-[#0c0d10] dark:text-zinc-100 selection:bg-indigo-600 selection:text-white transition-colors duration-200 overflow-x-hidden w-full max-w-full">
         <PortexProvider>
           <Navbar />
           <main className="flex-1 pb-24 md:pb-0 overflow-x-hidden w-full max-w-full">{children}</main>

@@ -452,10 +452,10 @@ export default function DeliverPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
       {/* Header Banner */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#0e0e14] via-[#15151f] to-[#09090d] border border-amber-500/30 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#0e0e14] via-[#15151f] to-[#09090d] border border-indigo-500/30 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-[10px] font-black uppercase tracking-wider">
               PORTEX Cargo Engine
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
@@ -475,12 +475,12 @@ export default function DeliverPage() {
             href="/tracking"
             className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1.5"
           >
-            <Navigation className="w-3.5 h-3.5 text-amber-400" />
+            <Navigation className="w-3.5 h-3.5 text-sky-400" />
             <span>My Deliveries</span>
           </Link>
           <Link
             href="/maps"
-            className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white text-xs font-black flex items-center gap-1.5"
           >
             <MapPin className="w-3.5 h-3.5" />
             <span>Explore Ola Maps</span>
@@ -489,13 +489,13 @@ export default function DeliverPage() {
       </div>
 
       {!isLoggedIn && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
-          <span className="text-amber-200 font-semibold">
+        <div className="p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-between gap-3 text-xs">
+          <span className="text-sky-200 font-semibold">
             Sign in to confirm bookings, save addresses, and receive pickup/delivery OTPs.
           </span>
           <Link
             href="/login?next=/deliver"
-            className="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-black shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shrink-0"
           >
             Sign In
           </Link>
@@ -527,7 +527,7 @@ export default function DeliverPage() {
                     { id: `wp-${Date.now()}`, address: '', lat: pickup.lat, lng: pickup.lng },
                   ])
                 }
-                className="px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-sky-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Stop
               </button>
@@ -536,7 +536,7 @@ export default function DeliverPage() {
             {savedAddresses.length > 0 && (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                 <span className="text-[10px] font-bold text-zinc-400 flex items-center gap-1 shrink-0">
-                  <Bookmark className="w-3 h-3 text-amber-400" /> Saved:
+                  <Bookmark className="w-3 h-3 text-sky-400" /> Saved:
                 </span>
                 {savedAddresses.map(addr => (
                   <button
@@ -640,7 +640,7 @@ export default function DeliverPage() {
             {waypoints.map((wp, idx) => (
               <div key={wp.id} className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-700 space-y-2 relative">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-amber-300">
+                  <span className="text-[10px] font-black uppercase text-sky-300">
                     Intermediate Stop #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -702,9 +702,9 @@ export default function DeliverPage() {
             ))}
 
             {/* Destination Box */}
-            <div className="p-3.5 rounded-2xl bg-amber-500/5 border border-amber-500/25 space-y-2.5 relative">
+            <div className="p-3.5 rounded-2xl bg-indigo-600/5 border border-indigo-500/25 space-y-2.5 relative">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-black text-amber-400 uppercase tracking-wider">
+                <label className="text-[11px] font-black text-sky-400 uppercase tracking-wider">
                   Drop Destination *
                 </label>
                 <div className="flex items-center gap-3">
@@ -718,7 +718,7 @@ export default function DeliverPage() {
                   <button
                     type="button"
                     onClick={() => detectCurrentGpsFor('drop')}
-                    className="text-[11px] font-bold text-amber-300 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <LocateFixed className="w-3.5 h-3.5" /> Use GPS
                   </button>
@@ -735,7 +735,7 @@ export default function DeliverPage() {
                   handlePlaceSearch('drop', val);
                 }}
                 placeholder="Search drop location, society, PIN code..."
-                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white focus:outline-none focus:border-sky-400"
               />
 
               {activeSearchSlot === 'drop' && (searchingPlace || suggestions.length > 0) && (
@@ -783,7 +783,7 @@ export default function DeliverPage() {
           {/* 2. PACKAGE WEIGHT, DIMENSIONS, PHOTOS & SCHEDULE */}
           <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-4 shadow-xl">
             <h2 className="text-sm font-black text-white flex items-center gap-2">
-              <Package className="w-4 h-4 text-amber-400" />
+              <Package className="w-4 h-4 text-sky-400" />
               <span>2. Parcel Specs, Photos &amp; Pickup Schedule</span>
             </h2>
 
@@ -836,12 +836,12 @@ export default function DeliverPage() {
                 />
               </div>
               <div className="flex items-end pb-1">
-                <label className="flex items-center gap-2 text-xs font-bold text-amber-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-bold text-sky-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isFragile}
                     onChange={e => setIsFragile(e.target.checked)}
-                    className="w-4 h-4 accent-amber-400"
+                    className="w-4 h-4 accent-indigo-500"
                   />
                   <span>Fragile / Handle With Care</span>
                 </label>
@@ -876,7 +876,7 @@ export default function DeliverPage() {
                   type="checkbox"
                   checked={needLoadingHelper}
                   onChange={e => setNeedLoadingHelper(e.target.checked)}
-                  className="w-4 h-4 accent-amber-400"
+                  className="w-4 h-4 accent-indigo-500"
                 />
                 <span>Include Loading / Unloading Driver Assistance</span>
               </label>
@@ -887,7 +887,7 @@ export default function DeliverPage() {
                   onClick={() => setScheduleMode('NOW')}
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
                     scheduleMode === 'NOW'
-                      ? 'bg-amber-400 text-black border-amber-300'
+                      ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
                       : 'bg-zinc-900 text-zinc-300 border-zinc-700'
                   }`}
                 >
@@ -898,7 +898,7 @@ export default function DeliverPage() {
                   onClick={() => setScheduleMode('LATER')}
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1 cursor-pointer ${
                     scheduleMode === 'LATER'
-                      ? 'bg-amber-400 text-black border-amber-300'
+                      ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
                       : 'bg-zinc-900 text-zinc-300 border-zinc-700'
                   }`}
                 >
@@ -919,7 +919,7 @@ export default function DeliverPage() {
 
             <div className="flex items-center gap-3 flex-wrap pt-1">
               <label className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-700 text-xs text-zinc-300 font-bold flex items-center gap-1.5 cursor-pointer">
-                <Camera className="w-4 h-4 text-amber-400" />
+                <Camera className="w-4 h-4 text-sky-400" />
                 <span>Upload Parcel Photos ({parcelPhotos.length}/4)</span>
                 <input type="file" accept="image/*" multiple onChange={handleParcelPhotoUpload} className="hidden" />
               </label>
@@ -938,10 +938,10 @@ export default function DeliverPage() {
           <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-3 shadow-xl">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-white flex items-center gap-2">
-                <Truck className="w-4 h-4 text-amber-400" />
+                <Truck className="w-4 h-4 text-sky-400" />
                 <span>3. Select Vehicle Category ({weightKg} kg)</span>
               </h2>
-              {quoting && <span className="text-[11px] text-amber-400 animate-pulse">Recalculating fares...</span>}
+              {quoting && <span className="text-[11px] text-sky-400 animate-pulse">Recalculating fares...</span>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -954,7 +954,7 @@ export default function DeliverPage() {
                     onClick={() => setSelectedVehicleType(q.vehicle.type)}
                     className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex gap-3 ${
                       isSelected
-                        ? 'bg-amber-500/15 border-amber-400 shadow-lg'
+                        ? 'bg-indigo-500/15 border-sky-400 shadow-lg'
                         : !q.isCompatibleWeight
                         ? 'bg-zinc-900/40 border-zinc-800 opacity-50'
                         : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-600'
@@ -968,7 +968,7 @@ export default function DeliverPage() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs font-black text-white leading-tight">{q.vehicle.name}</span>
-                        <span className="text-sm font-black text-amber-400 shrink-0">
+                        <span className="text-sm font-black text-sky-400 shrink-0">
                           ₹{Math.round(q.pricing.totalAmount)}
                         </span>
                       </div>
@@ -1004,7 +1004,7 @@ export default function DeliverPage() {
             />
           </div>
 
-          <div className="p-5 rounded-3xl bg-[#0c0c10] border-2 border-amber-500/35 space-y-4 shadow-2xl text-white">
+          <div className="p-5 rounded-3xl bg-[#0c0c10] border-2 border-indigo-500/35 space-y-4 shadow-2xl text-white">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <div>
                 <h3 className="text-sm font-black">Transparent Fare Summary</h3>
@@ -1019,7 +1019,7 @@ export default function DeliverPage() {
             {/* Promo Code Input */}
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="w-3.5 h-3.5 text-amber-400 absolute left-3 top-2.5" />
+                <Tag className="w-3.5 h-3.5 text-sky-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={promoInput}
@@ -1037,7 +1037,7 @@ export default function DeliverPage() {
               </button>
             </div>
             {promoMessage && (
-              <p className="text-[11px] text-amber-300 font-semibold">{promoMessage}</p>
+              <p className="text-[11px] text-sky-300 font-semibold">{promoMessage}</p>
             )}
 
             {activeQuote && (
@@ -1075,7 +1075,7 @@ export default function DeliverPage() {
                   </div>
                 )}
                 {activeQuote.pricing.peakSurcharge > 0 && (
-                  <div className="flex justify-between text-amber-300">
+                  <div className="flex justify-between text-sky-300">
                     <span>Zone Demand Surcharge</span>
                     <span>₹{activeQuote.pricing.peakSurcharge.toFixed(2)}</span>
                   </div>
@@ -1096,7 +1096,7 @@ export default function DeliverPage() {
                   <span>GST ({activeQuote.pricing.gstPercent}%)</span>
                   <span>₹{activeQuote.pricing.gstAmount.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-baseline text-base font-black text-amber-400 pt-1">
+                <div className="flex justify-between items-baseline text-base font-black text-sky-400 pt-1">
                   <span>Total Payable</span>
                   <span className="text-xl font-mono">₹{activeQuote.pricing.totalAmount.toFixed(2)}</span>
                 </div>
@@ -1106,7 +1106,7 @@ export default function DeliverPage() {
             {/* Payment Method */}
             <div className="space-y-2 pt-2 border-t border-zinc-800">
               <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                <CreditCard className="w-3.5 h-3.5 text-amber-400" /> Payment Method
+                <CreditCard className="w-3.5 h-3.5 text-sky-400" /> Payment Method
               </label>
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 {[
@@ -1121,7 +1121,7 @@ export default function DeliverPage() {
                     onClick={() => setPaymentMethod(m.id as any)}
                     className={`py-2 px-3 rounded-xl border font-bold cursor-pointer ${
                       paymentMethod === m.id
-                        ? 'bg-amber-400/20 text-amber-300 border-amber-400'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-400'
                         : 'bg-zinc-900 text-zinc-300 border-zinc-800'
                     }`}
                   >
@@ -1134,7 +1134,7 @@ export default function DeliverPage() {
             <button
               type="submit"
               disabled={bookingLoading || quoting}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-sm shadow-xl shadow-amber-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
             >
               {bookingLoading ? (
                 <>
@@ -1158,7 +1158,7 @@ export default function DeliverPage() {
       {/* Razorpay / Sandbox Payment Verification Modal */}
       {paymentModalData && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-3xl bg-[#0e0e14] border-2 border-amber-500/40 p-6 space-y-4 text-white shadow-2xl">
+          <div className="max-w-md w-full rounded-3xl bg-[#0e0e14] border-2 border-indigo-500/40 p-6 space-y-4 text-white shadow-2xl">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6" />
@@ -1174,7 +1174,7 @@ export default function DeliverPage() {
             <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-1.5 text-xs">
               <div className="flex justify-between">
                 <span className="text-zinc-400">Order Reference</span>
-                <span className="font-mono text-amber-300">{paymentModalData.providerOrderId}</span>
+                <span className="font-mono text-sky-300">{paymentModalData.providerOrderId}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-400">Payable Amount</span>

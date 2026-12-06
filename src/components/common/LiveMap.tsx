@@ -143,7 +143,7 @@ export default function LiveMap({
         {/* Compact Bottom Driver Overlay */}
         <div className="mt-2 p-3 sm:px-4 rounded-2xl bg-slate-900/95 border border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-black font-black text-xs shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-teal-500 flex items-center justify-center text-white font-black text-xs shrink-0">
               {driverName
                 .split(' ')
                 .map(w => w[0])
@@ -166,7 +166,7 @@ export default function LiveMap({
 
           <div className="text-right shrink-0">
             <span className="text-[9px] text-slate-400 block">Stage</span>
-            <span className="text-[10px] sm:text-xs font-bold text-amber-400 uppercase tracking-wide">
+            <span className="text-[10px] sm:text-xs font-bold text-sky-400 uppercase tracking-wide">
               {statusStage.replace(/_/g, ' ')}
             </span>
           </div>
@@ -175,7 +175,7 @@ export default function LiveMap({
 
       {steps.length > 0 && (
         <div className="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-bold text-amber-400">
+          <div className="flex items-center justify-between text-[11px] font-bold text-sky-400">
             <span className="flex items-center gap-1.5">
               <RouteIcon className="w-3.5 h-3.5" /> Next Directions Preview ({distanceKm} km)
             </span>
@@ -187,7 +187,7 @@ export default function LiveMap({
                 <span className="truncate pr-2">
                   {idx + 1}. {s.instruction}
                 </span>
-                <span className="text-amber-400 font-mono shrink-0">
+                <span className="text-sky-400 font-mono shrink-0">
                   {s.distanceMeters >= 1000 ? `${(s.distanceMeters / 1000).toFixed(1)} km` : `${s.distanceMeters} m`}
                 </span>
               </div>

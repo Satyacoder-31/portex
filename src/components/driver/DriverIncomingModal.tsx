@@ -51,7 +51,7 @@ export default function DriverIncomingModal() {
               {incomingJob.vehicleType}
             </h3>
             <p className="text-xs text-slate-400">
-              Auto-expires in <strong className="text-amber-400 font-mono text-sm">{countdown}s</strong>
+              Auto-expires in <strong className="text-sky-400 font-mono text-sm">{countdown}s</strong>
             </p>
           </div>
         </div>

@@ -520,7 +520,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                       imgs: CATEGORY_SAMPLE_PHOTOS.furniture,
                     })
                   }
-                  className="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 text-[10px] font-bold border border-amber-200 dark:border-amber-800 cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-sky-400 text-[10px] font-bold border border-indigo-200 dark:border-indigo-700 cursor-pointer"
                 >
                   Dining Table
                 </button>
@@ -975,10 +975,10 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
           <div className="text-center py-6 space-y-5 animate-in fade-in">
             {publishedListingId ? (
               <div className="space-y-4">
-                <div className="w-16 h-16 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center mx-auto shadow-lg">
+                <div className="w-16 h-16 rounded-full bg-indigo-500/20 text-indigo-500 flex items-center justify-center mx-auto shadow-lg">
                   <Sparkles className="w-10 h-10" />
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold text-xs border border-amber-500/30 mx-auto">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400 font-bold text-xs border border-indigo-500/30 mx-auto">
                   <span>⏳ Awaiting Admin Verification</span>
                 </div>
                 <h3 className="text-2xl font-black text-slate-900 dark:text-white">
@@ -999,7 +999,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                         if (onClose) onClose();
                       }
                     }}
-                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs rounded-xl shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
+                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
                   >
                     <CheckCircle2 className="w-4 h-4 text-black" />
                     <span>⚡ Quick-Approve &amp; Go Live Now</span>

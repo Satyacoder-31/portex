@@ -192,7 +192,7 @@ export default function RealMapCanvas({
           source: 'route-full',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': '#f59e0b',
+            'line-color': '#4f46e5',
             'line-width': 12,
             'line-opacity': 0.28,
             'line-blur': 4,
@@ -204,7 +204,7 @@ export default function RealMapCanvas({
           source: 'route-full',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
-            'line-color': '#fbbf24',
+            'line-color': '#38bdf8',
             'line-width': 5,
             'line-opacity': 0.96,
           },
@@ -362,13 +362,13 @@ export default function RealMapCanvas({
     const dropEl = document.createElement('div');
     dropEl.className = 'flex flex-col items-center pointer-events-none';
     dropEl.innerHTML = `
-      <div class="w-6 h-6 rounded-full bg-amber-500 border-2 border-white shadow-lg shadow-amber-500/50 flex items-center justify-center">
+      <div class="w-6 h-6 rounded-full bg-indigo-600 border-2 border-white shadow-lg shadow-indigo-500/50 flex items-center justify-center">
         <div class="w-2 h-2 rounded-full bg-white"></div>
       </div>
     `;
     const dropText = document.createElement('div');
     dropText.className =
-      'mt-1 px-2 py-0.5 rounded-md bg-black/90 border border-amber-500/70 text-amber-400 text-[9px] font-black whitespace-nowrap shadow-md';
+      'mt-1 px-2 py-0.5 rounded-md bg-black/90 border border-indigo-500/70 text-sky-400 text-[9px] font-black whitespace-nowrap shadow-md';
     dropText.textContent = safeDrop;
     dropEl.appendChild(dropText);
     dropLabelElRef.current = dropText;
@@ -382,8 +382,8 @@ export default function RealMapCanvas({
     const vehInner = document.createElement('div');
     vehInner.className = 'relative flex items-center justify-center transition-transform duration-300';
     vehInner.innerHTML = `
-      <div class="w-9 h-9 rounded-full bg-amber-400/25 animate-ping absolute"></div>
-      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 border-2 border-white shadow-xl flex items-center justify-center text-black">
+      <div class="w-9 h-9 rounded-full bg-indigo-600/25 animate-ping absolute"></div>
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-teal-500 border-2 border-white shadow-xl flex items-center justify-center text-white">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
           <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
         </svg>
@@ -518,9 +518,9 @@ export default function RealMapCanvas({
       <div ref={containerRef} className="w-full h-full" />
 
       {/* Top Left Attribution & Engine Pill */}
-      <div className="absolute top-3 left-3 z-10 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-amber-500/35 flex items-center gap-2 max-w-[calc(100%-80px)]">
+      <div className="absolute top-3 left-3 z-10 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-indigo-500/35 flex items-center gap-2 max-w-[calc(100%-80px)]">
         <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-        <span className="text-[10px] font-black text-amber-300 truncate">
+        <span className="text-[10px] font-black text-sky-300 truncate">
           {providerBadge}
         </span>
         <span className="text-[9px] font-mono text-zinc-400 border-l border-zinc-700 pl-2 hidden sm:inline">
@@ -552,7 +552,7 @@ export default function RealMapCanvas({
             setFollowDriver(false);
             fitRouteBounds();
           }}
-          className="w-8 h-8 rounded-xl bg-black/85 hover:bg-zinc-900 text-amber-400 border border-amber-500/40 flex items-center justify-center shadow-md cursor-pointer"
+          className="w-8 h-8 rounded-xl bg-black/85 hover:bg-zinc-900 text-sky-400 border border-indigo-500/40 flex items-center justify-center shadow-md cursor-pointer"
           title="Fit Entire Route"
         >
           <Maximize2 className="w-3.5 h-3.5" />
@@ -562,7 +562,7 @@ export default function RealMapCanvas({
           onClick={() => setFollowDriver(!followDriver)}
           className={`w-8 h-8 rounded-xl border flex items-center justify-center shadow-md cursor-pointer transition-colors ${
             followDriver
-              ? 'bg-amber-400 text-black border-amber-300'
+              ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
               : 'bg-black/85 hover:bg-zinc-900 text-zinc-300 border-zinc-700'
           }`}
           title={followDriver ? 'Following Vehicle' : 'Follow Driver Vehicle'}
@@ -578,7 +578,7 @@ export default function RealMapCanvas({
           {vehiclePoint[1].toFixed(4)}&deg;N, {vehiclePoint[0].toFixed(4)}&deg;E
         </span>
         <span className="text-zinc-600">&bull;</span>
-        <span className="text-amber-400 font-bold">{Math.round(bearing)}&deg;</span>
+        <span className="text-sky-400 font-bold">{Math.round(bearing)}&deg;</span>
       </div>
     </div>
   );

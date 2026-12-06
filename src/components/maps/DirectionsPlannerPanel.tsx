@@ -138,7 +138,7 @@ export default function DirectionsPlannerPanel({
                 </p>
                 {currentStep?.roadName && (
                   <span className="text-[11px] text-zinc-400 block truncate">
-                    On: <strong className="text-amber-300">{currentStep.roadName}</strong>
+                    On: <strong className="text-sky-300">{currentStep.roadName}</strong>
                   </span>
                 )}
               </div>
@@ -161,7 +161,7 @@ export default function DirectionsPlannerPanel({
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="p-2 rounded-xl bg-black/50 border border-zinc-800">
               <span className="text-[10px] text-zinc-400 block">Total</span>
-              <span className="font-mono font-black text-amber-400">{formatDist(activeRoute.distanceMeters)}</span>
+              <span className="font-mono font-black text-sky-400">{formatDist(activeRoute.distanceMeters)}</span>
             </div>
             <div className="p-2 rounded-xl bg-black/50 border border-zinc-800">
               <span className="text-[10px] text-zinc-400 block">ETA</span>
@@ -181,7 +181,7 @@ export default function DirectionsPlannerPanel({
                 <span>Road snap offset: <strong>{nearestRoadInfo.distanceMeters.toFixed(1)}m</strong></span>
               )}
               {speedLimitInfo && (
-                <span className="flex items-center gap-1 text-amber-300 font-bold">
+                <span className="flex items-center gap-1 text-sky-300 font-bold">
                   <Gauge className="w-3.5 h-3.5" /> {speedLimitInfo}
                 </span>
               )}
@@ -194,7 +194,7 @@ export default function DirectionsPlannerPanel({
               onClick={onTogglePauseNavigation}
               className="flex-1 py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-bold border border-zinc-700 flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              {isNavPaused ? <Play className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5 text-amber-400" />}
+              {isNavPaused ? <Play className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5 text-sky-400" />}
               <span>{isNavPaused ? 'Resume' : 'Pause'}</span>
             </button>
             <button
@@ -222,7 +222,7 @@ export default function DirectionsPlannerPanel({
             onClick={() => onModeChange(id)}
             className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
               mode === id
-                ? 'bg-amber-400 text-black font-black shadow-sm'
+                ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shadow-sm'
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -259,7 +259,7 @@ export default function DirectionsPlannerPanel({
         {/* Intermediate Waypoints */}
         {waypoints.map((wp, idx) => (
           <div key={wp.id} className="flex items-center gap-1.5">
-            <span className="w-6 h-6 rounded-full bg-amber-500 text-black text-[10px] font-black flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
               {idx + 1}
             </span>
             <div className="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs truncate">
@@ -312,7 +312,7 @@ export default function DirectionsPlannerPanel({
           <button
             type="button"
             onClick={() => onSearchStopRequest('addWaypoint')}
-            className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer"
+            className="text-xs font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" /> Add Stop
           </button>
@@ -338,7 +338,7 @@ export default function DirectionsPlannerPanel({
             type="button"
             onClick={onCalculateRoute}
             disabled={!originStop || !destinationStop || loadingRoute}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Navigation className="w-3.5 h-3.5" />
             <span>{loadingRoute ? 'Routing...' : 'Get Route'}</span>
@@ -424,7 +424,7 @@ export default function DirectionsPlannerPanel({
           <button
             type="button"
             onClick={() => setShowSteps(!showSteps)}
-            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-amber-300 hover:bg-zinc-800/50 cursor-pointer"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-sky-300 hover:bg-zinc-800/50 cursor-pointer"
           >
             <span>Turn-by-Turn Instructions ({activeRoute.steps.length})</span>
             <span>{showSteps ? 'Hide' : 'Show'}</span>
@@ -438,11 +438,11 @@ export default function DirectionsPlannerPanel({
                   type="button"
                   onClick={() => onFocusStep(s.location)}
                   className={`w-full py-2 px-1 text-left flex items-center justify-between gap-2 text-xs hover:bg-zinc-800/40 rounded-lg cursor-pointer ${
-                    isNavigating && idx === activeStepIdx ? 'bg-amber-500/15 text-amber-300' : 'text-zinc-200'
+                    isNavigating && idx === activeStepIdx ? 'bg-indigo-500/15 text-sky-300' : 'text-zinc-200'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-amber-400 shrink-0">{stepIcon(s.maneuver)}</span>
+                    <span className="text-sky-400 shrink-0">{stepIcon(s.maneuver)}</span>
                     <span className="truncate">{idx + 1}. {s.instruction}</span>
                   </div>
                   <span className="text-[10px] font-mono text-zinc-400 shrink-0">

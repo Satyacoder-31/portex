@@ -236,13 +236,12 @@ export default function HomePage() {
                       <Link
                         key={item.id}
                         href={item.href}
-                        className={`group relative overflow-hidden rounded-t-[160px] border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${
-                          isCenter
-                            ? 'h-56 sm:h-64 col-span-2 sm:col-span-1'
-                            : idx >= 3
+                        className={`group relative overflow-hidden rounded-t-[160px] border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${isCenter
+                          ? 'h-56 sm:h-64 col-span-2 sm:col-span-1'
+                          : idx >= 3
                             ? 'hidden sm:block h-44 sm:h-52'
                             : 'h-44 sm:h-52'
-                        }`}
+                          }`}
                       >
                         <img
                           src={item.img}
@@ -451,11 +450,10 @@ export default function HomePage() {
                       type="button"
                       onClick={handleGetVerified}
                       disabled={isVerifiedUnlocked}
-                      className={`px-4 py-2.5 rounded-full font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer border ${
-                        isVerifiedUnlocked
-                          ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-transparent shadow-sm cursor-default'
-                          : 'bg-gradient-to-r from-white to-indigo-50 dark:from-slate-900 dark:to-indigo-950/60 hover:from-indigo-50 hover:to-violet-50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60'
-                      }`}
+                      className={`px-4 py-2.5 rounded-full font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer border ${isVerifiedUnlocked
+                        ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-transparent shadow-sm cursor-default'
+                        : 'bg-gradient-to-r from-white to-indigo-50 dark:from-slate-900 dark:to-indigo-950/60 hover:from-indigo-50 hover:to-violet-50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60'
+                        }`}
                     >
                       {isVerifiedUnlocked ? (
                         <>

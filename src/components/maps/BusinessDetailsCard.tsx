@@ -83,12 +83,12 @@ export default function BusinessDetailsCard({
   };
 
   return (
-    <div className="bg-[#0e0e14]/95 backdrop-blur-2xl border border-amber-500/35 rounded-3xl shadow-2xl overflow-hidden text-white flex flex-col max-h-[68vh] sm:max-h-[75vh]">
+    <div className="bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/35 rounded-3xl shadow-2xl overflow-hidden text-white flex flex-col max-h-[68vh] sm:max-h-[75vh]">
       {/* Header */}
       <div className="p-4 sm:p-5 border-b border-zinc-800/80 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-sky-300 border border-indigo-500/30">
               {place.primaryCategory}
             </span>
             {place.openingHours?.openNow !== undefined && (
@@ -103,8 +103,8 @@ export default function BusinessDetailsCard({
               </span>
             )}
             {place.rating !== undefined && (
-              <span className="text-[11px] font-bold text-amber-400 flex items-center gap-0.5">
-                <Star className="w-3.5 h-3.5 fill-amber-400" />
+              <span className="text-[11px] font-bold text-sky-400 flex items-center gap-0.5">
+                <Star className="w-3.5 h-3.5 fill-sky-400" />
                 {place.rating}
                 {place.userRatingsTotal !== undefined ? (
                   <span className="text-zinc-400 font-normal ml-0.5">({place.userRatingsTotal})</span>
@@ -121,7 +121,7 @@ export default function BusinessDetailsCard({
             <p className="text-xs text-emerald-400 font-bold mt-0.5 flex items-center gap-2">
               {distLabel && <span>{distLabel}</span>}
               {distLabel && etaLabel && <span className="text-zinc-600">&bull;</span>}
-              {etaLabel && <span className="text-amber-300">{etaLabel}</span>}
+              {etaLabel && <span className="text-sky-300">{etaLabel}</span>}
             </p>
           )}
         </div>
@@ -157,7 +157,7 @@ export default function BusinessDetailsCard({
           <button
             type="button"
             onClick={() => onGetDirections(place)}
-            className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 text-black font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 cursor-pointer"
+            className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 cursor-pointer"
           >
             <Navigation className="w-4 h-4" />
             <span>Get Directions</span>
@@ -188,8 +188,8 @@ export default function BusinessDetailsCard({
 
         {/* Save As Category Selector */}
         {showSaveOptions && (
-          <div className="p-3 rounded-2xl bg-zinc-900/90 border border-amber-500/30 space-y-2">
-            <span className="text-[11px] font-bold text-amber-300 block">Save location as:</span>
+          <div className="p-3 rounded-2xl bg-zinc-900/90 border border-indigo-500/30 space-y-2">
+            <span className="text-[11px] font-bold text-sky-300 block">Save location as:</span>
             <div className="grid grid-cols-4 gap-1.5">
               {(['Home', 'Work', 'Favourite', 'Custom'] as const).map(lbl => (
                 <button
@@ -199,7 +199,7 @@ export default function BusinessDetailsCard({
                     onSavePlace(place, lbl);
                     setShowSaveOptions(false);
                   }}
-                  className="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-amber-400 hover:text-black text-[11px] font-bold transition-colors cursor-pointer"
+                  className="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-indigo-600 hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
                 >
                   {lbl}
                 </button>
@@ -212,7 +212,7 @@ export default function BusinessDetailsCard({
         <div className="space-y-2.5 text-xs">
           {place.address && (
             <div className="flex items-start gap-2.5 text-zinc-300">
-              <MapPin className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
               <span className="leading-relaxed">{place.address}</span>
             </div>
           )}
@@ -242,7 +242,7 @@ export default function BusinessDetailsCard({
 
           {place.openingHours?.weekdayText && place.openingHours.weekdayText.length > 0 && (
             <div className="flex items-start gap-2.5 text-zinc-300">
-              <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
               <div className="space-y-0.5 text-[11px]">
                 {place.openingHours.weekdayText.slice(0, 7).map((line, i) => (
                   <div key={i}>{line}</div>
@@ -284,7 +284,7 @@ export default function BusinessDetailsCard({
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white">{rev.authorName}</span>
                     {rev.rating > 0 && (
-                      <span className="text-amber-400 font-bold">{rev.rating} ★</span>
+                      <span className="text-sky-400 font-bold">{rev.rating} ★</span>
                     )}
                   </div>
                   {rev.text && <p className="text-zinc-300">{rev.text}</p>}

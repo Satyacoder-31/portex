@@ -110,7 +110,7 @@ export default function FullInteractiveMap({
   routeDestination,
   routeWaypoints,
   geofences,
-  categoryColor = '#f59e0b',
+  categoryColor = '#4f46e5',
   mapActionSignal,
   onSelectPlace,
   onSelectRouteIndex,
@@ -213,7 +213,7 @@ export default function FullInteractiveMap({
               '#ef4444',
               'DRIVER_ZONE',
               '#10b981',
-              '#f59e0b',
+              '#4f46e5',
             ],
             'fill-opacity': 0.14,
           },
@@ -230,7 +230,7 @@ export default function FullInteractiveMap({
               '#ef4444',
               'DRIVER_ZONE',
               '#10b981',
-              '#f59e0b',
+              '#4f46e5',
             ],
             'line-width': 2,
             'line-dasharray': [3, 2],
@@ -331,7 +331,7 @@ export default function FullInteractiveMap({
                   placeId: p.placeId,
                   name: p.name,
                   category: p.primaryCategory,
-                  color: curSelected?.placeId === p.placeId ? '#fbbf24' : curColor,
+                  color: curSelected?.placeId === p.placeId ? '#38bdf8' : curColor,
                   isSelected: curSelected?.placeId === p.placeId ? 1 : 0,
                   isSaved: 0,
                 },
@@ -371,7 +371,7 @@ export default function FullInteractiveMap({
           source: 'pois-src',
           filter: ['has', 'point_count'],
           paint: {
-            'circle-color': ['step', ['get', 'point_count'], '#f59e0b', 6, '#3b82f6', 15, '#ec4899'],
+            'circle-color': ['step', ['get', 'point_count'], '#4f46e5', 6, '#3b82f6', 15, '#ec4899'],
             'circle-radius': ['step', ['get', 'point_count'], 16, 6, 20, 15, 24],
             'circle-stroke-width': 2.5,
             'circle-stroke-color': '#ffffff',
@@ -691,8 +691,8 @@ export default function FullInteractiveMap({
       const inner = document.createElement('div');
       inner.className = 'relative flex items-center justify-center transition-transform duration-300';
       inner.innerHTML = `
-        <div class="w-9 h-9 rounded-full bg-amber-400/25 animate-ping absolute"></div>
-        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-400 border-2 border-white shadow-xl flex items-center justify-center text-black">
+        <div class="w-9 h-9 rounded-full bg-indigo-600/25 animate-ping absolute"></div>
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-teal-500 border-2 border-white shadow-xl flex items-center justify-center text-white">
           <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
             <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
           </svg>
@@ -755,7 +755,7 @@ export default function FullInteractiveMap({
     };
 
     if (routeOrigin) addPin(routeOrigin, 'A', 'bg-emerald-500');
-    routeWaypoints.forEach((wp, i) => addPin(wp, `${i + 1}`, 'bg-amber-500 text-black'));
+    routeWaypoints.forEach((wp, i) => addPin(wp, `${i + 1}`, 'bg-indigo-600 text-white'));
     if (routeDestination) addPin(routeDestination, 'B', 'bg-rose-500');
   }, [routeOrigin, routeDestination, routeWaypoints]);
 

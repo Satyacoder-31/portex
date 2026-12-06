@@ -127,7 +127,7 @@ export default function AdminLiveDispatchMap({
       el.className = `px-2 py-1 rounded-full text-[10px] font-black shadow-lg border cursor-pointer ${
         del.driverId
           ? 'bg-blue-500 text-white border-white'
-          : 'bg-amber-400 text-black border-black animate-pulse'
+          : 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-black animate-pulse'
       }`;
       el.textContent = `📦 ${del.trackingNumber}`;
       el.onclick = () => setSelectedDelivery(del);
@@ -160,16 +160,16 @@ export default function AdminLiveDispatchMap({
       </div>
 
       <div className="lg:col-span-4 p-4 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3 text-xs max-h-[440px] overflow-y-auto">
-        <h3 className="font-black text-sm flex items-center gap-1.5 text-amber-400">
+        <h3 className="font-black text-sm flex items-center gap-1.5 text-sky-400">
           <Truck className="w-4 h-4" /> Manual Fleet Assignment
         </h3>
         {selectedDelivery ? (
-          <div className="p-3.5 rounded-2xl bg-zinc-900 border border-amber-500/40 space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-zinc-900 border border-indigo-500/40 space-y-2.5">
             <div className="font-mono font-bold text-white">{selectedDelivery.trackingNumber}</div>
             <div className="text-[11px] text-zinc-400">
               {selectedDelivery.pickup?.address} &rarr; {selectedDelivery.drop?.address}
             </div>
-            <div className="text-[11px] text-amber-300 font-bold">
+            <div className="text-[11px] text-sky-300 font-bold">
               Vehicle: {selectedDelivery.vehicleName} &bull; ₹{selectedDelivery.pricing?.totalAmount}
             </div>
             <div className="space-y-1.5 pt-1">
@@ -211,7 +211,7 @@ export default function AdminLiveDispatchMap({
                   <div className="font-mono font-bold text-white truncate">{d.trackingNumber}</div>
                   <div className="text-[10px] text-zinc-400 truncate">{d.driverName ? `Driver: ${d.driverName}` : 'Unassigned'}</div>
                 </div>
-                <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               </button>
             ))}
         </div>

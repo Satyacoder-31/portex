@@ -22,13 +22,13 @@ export default function HelpCenterPage() {
       ]}
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">
-        <Link href="/deliver" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-amber-400 text-amber-300">
+        <Link href="/deliver" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-sky-400 text-sky-300">
           Book a PORTEX Cargo Vehicle &rarr;
         </Link>
-        <Link href="/tracking" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-amber-400 text-emerald-300">
+        <Link href="/tracking" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-sky-400 text-emerald-300">
           Track Live Deliveries &rarr;
         </Link>
-        <Link href="/faq" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-amber-400 text-blue-300">
+        <Link href="/faq" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-sky-400 text-blue-300">
           Read Frequently Asked Questions &rarr;
         </Link>
       </div>

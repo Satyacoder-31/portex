@@ -154,11 +154,11 @@ export default function Navbar() {
   ];
 
   const roleMeta: Record<UserRole, { title: string; color: string; badge: string; desc: string }> = {
-    BUYER: { title: 'Buyer Mode', color: 'bg-blue-600', badge: 'Shopper', desc: 'Browse marketplace & book deliveries' },
-    SELLER: { title: 'Seller Mode', color: 'bg-emerald-600', badge: 'Merchant', desc: 'Manage your listings & accept offers' },
-    DRIVER: { title: 'Driver Partner', color: 'bg-amber-600', badge: 'Logistics', desc: 'Accept trips, view earnings & GPS route' },
-    ADMIN: { title: 'Admin Console', color: 'bg-purple-600', badge: 'Operations', desc: 'Platform GMV, KYC & GST settings' },
-    ENTERPRISE: { title: 'Enterprise', color: 'bg-indigo-600', badge: 'Corporate', desc: 'Fleet contracts & recurring invoicing' },
+    BUYER: { title: 'Buyer Mode', color: 'bg-indigo-600', badge: 'Shopper', desc: 'Browse marketplace & book deliveries' },
+    SELLER: { title: 'Seller Mode', color: 'bg-violet-600', badge: 'Merchant', desc: 'Manage your listings & accept offers' },
+    DRIVER: { title: 'Driver Partner', color: 'bg-teal-600', badge: 'Logistics', desc: 'Accept trips, view earnings & GPS route' },
+    ADMIN: { title: 'Admin Console', color: 'bg-sky-600', badge: 'Operations', desc: 'Platform GMV, KYC & GST settings' },
+    ENTERPRISE: { title: 'Enterprise', color: 'bg-indigo-700', badge: 'Corporate', desc: 'Fleet contracts & recurring invoicing' },
   };
 
   return (
@@ -172,7 +172,7 @@ export default function Navbar() {
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-indigo-50 dark:hover:bg-zinc-800 transition-colors"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5 text-slate-900 dark:text-indigo-300" />
@@ -199,7 +199,7 @@ export default function Navbar() {
               </button>
 
               {showCityDropdown && (
-                <div className="absolute left-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2">
+                <div className="absolute left-0 mt-2 w-56 bg-white dark:bg-[#121522] rounded-2xl shadow-2xl border border-indigo-100 dark:border-indigo-900/50 p-2 z-50 animate-in fade-in slide-in-from-top-2">
                   <div className="px-2.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                     Select City Hub
                   </div>
@@ -212,7 +212,7 @@ export default function Navbar() {
                       }}
                       className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-colors ${
                         selectedCity === c.name
-                          ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold'
+                          ? 'bg-gradient-to-r from-indigo-50 to-sky-50 dark:from-indigo-950/60 dark:to-sky-950/50 text-indigo-600 dark:text-indigo-300 font-bold'
                           : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -220,7 +220,7 @@ export default function Navbar() {
                         <div>{c.name}</div>
                         <span className="text-[10px] text-slate-400 block">{c.state}</span>
                       </div>
-                      {selectedCity === c.name && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
+                      {selectedCity === c.name && <Check className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />}
                     </button>
                   ))}
                 </div>
@@ -273,7 +273,7 @@ export default function Navbar() {
             {userRole === 'DRIVER' ? (
               <Link
                 href="/driver"
-                className="hidden lg:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs shadow-xs whitespace-nowrap"
+                className="hidden lg:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-bold text-xs shadow-xs whitespace-nowrap"
               >
                 <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                 <span>Pilot Cockpit</span>
@@ -289,7 +289,7 @@ export default function Navbar() {
             )}
 
             {/* Grouped Clean Utility Icons Capsule */}
-            <div className="hidden sm:flex items-center gap-0.5 bg-gradient-to-r from-slate-100 to-indigo-50/60 dark:from-zinc-900 dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 rounded-full p-0.5">
+            <div className="hidden sm:flex items-center gap-0.5 bg-gradient-to-r from-slate-100 to-indigo-50/60 dark:from-zinc-900 dark:via-[#141620] dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 rounded-full p-0.5">
               <Link
                 href="/chat"
                 className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors"
@@ -314,11 +314,11 @@ export default function Navbar() {
               </Link>
               <button
                 onClick={toggleTheme}
-                className="p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-amber-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-sky-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 aria-label="Toggle dark and light mode"
               >
-                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-700" />}
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-sky-300" /> : <Moon className="w-4 h-4 text-indigo-700" />}
               </button>
             </div>
 
@@ -327,13 +327,13 @@ export default function Navbar() {
               <div className="flex items-center gap-1.5">
                 <Link
                   href="/login"
-                  className="h-9 px-3.5 rounded-full border border-slate-200 dark:border-zinc-700 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="h-9 px-3.5 rounded-full border border-indigo-200/80 dark:border-zinc-700 text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-indigo-50 dark:hover:bg-zinc-800 flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <span>Login</span>
                 </Link>
                 <Link
                   href="/login?tab=register"
-                  className="hidden sm:flex h-9 px-4 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black text-xs font-bold items-center whitespace-nowrap transition-colors"
+                  className="hidden sm:flex h-9 px-4 rounded-full bg-gradient-to-r from-slate-900 via-indigo-900 to-teal-800 hover:from-indigo-600 hover:to-teal-600 dark:from-white dark:to-indigo-100 text-white dark:text-slate-950 text-xs font-bold items-center whitespace-nowrap transition-all"
                 >
                   <span>Sign up</span>
                 </Link>
@@ -342,7 +342,7 @@ export default function Navbar() {
               <div className="relative" ref={profileDropdownRef}>
                 <button
                   onClick={() => setShowProfileDropdown(!showProfileDropdown)}
-                  className="group flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700/80 border border-slate-300/80 dark:border-slate-700 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                  className="group flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-full bg-gradient-to-r from-slate-100 to-indigo-50/70 dark:from-slate-800 dark:to-indigo-950/60 hover:from-indigo-50 hover:to-sky-50 border border-indigo-200/70 dark:border-indigo-900/50 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                   title={`Account: ${currentUser.name}`}
                   aria-label="Profile and account menu"
                 >
@@ -353,7 +353,7 @@ export default function Navbar() {
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
                       }}
-                      className="w-8 h-8 rounded-full object-cover ring-2 ring-blue-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900 shadow-sm"
+                      className="w-8 h-8 rounded-full object-cover ring-2 ring-indigo-500 ring-offset-1 ring-offset-white dark:ring-offset-slate-900 shadow-sm"
                     />
                     <span
                       className={`w-2.5 h-2.5 rounded-full ${roleMeta[userRole].color} absolute -bottom-0.5 -right-0.5 border-2 border-white dark:border-slate-900`}
@@ -364,7 +364,7 @@ export default function Navbar() {
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate max-w-[85px]">
                       {currentUser.name.split(' ')[0]}
                     </span>
-                    <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                    <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">
                       {roleMeta[userRole].title}
                     </span>
                   </div>
@@ -373,9 +373,9 @@ export default function Navbar() {
                 </button>
 
                 {showProfileDropdown && (
-                  <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2">
+                  <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-[#121522] rounded-2xl shadow-2xl border border-indigo-100 dark:border-indigo-900/50 p-2 z-50 animate-in fade-in slide-in-from-top-2">
                     {/* User Profile Header */}
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl mb-2 flex items-center gap-3">
+                    <div className="p-3 bg-gradient-to-br from-indigo-50/70 to-sky-50/70 dark:from-slate-800/80 dark:to-indigo-950/60 rounded-xl mb-2 flex items-center gap-3">
                       <img
                         src={currentUser.avatar}
                         alt={currentUser.name}
@@ -386,7 +386,7 @@ export default function Navbar() {
                           {currentUser.name}
                         </h4>
                         <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
-                        <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.2 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.2 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
                           {roleMeta[userRole].title}
                         </span>
                       </div>
@@ -396,31 +396,31 @@ export default function Navbar() {
                       <Link
                         href="/dashboard"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <UserIcon className="w-4 h-4 text-blue-500" />
-                        <span>My Dashboard & Ads</span>
+                        <UserIcon className="w-4 h-4 text-indigo-500" />
+                        <span>My Dashboard &amp; Ads</span>
                       </Link>
                       <Link
                         href="/maps"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <Compass className="w-4 h-4 text-amber-500" />
+                        <Compass className="w-4 h-4 text-sky-500" />
                         <span>Ola Maps Explorer</span>
                       </Link>
                       <Link
                         href="/tracking"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <Package className="w-4 h-4 text-emerald-500" />
+                        <Package className="w-4 h-4 text-teal-500" />
                         <span>Live Shipments ({activeDeliveriesCount})</span>
                       </Link>
                       <Link
                         href="/deliver"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
                         <Truck className="w-4 h-4 text-teal-500" />
                         <span>Book PORTEX Cargo Delivery</span>
@@ -428,15 +428,15 @@ export default function Navbar() {
                       <Link
                         href="/business"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <Building2 className="w-4 h-4 text-emerald-500" />
+                        <Building2 className="w-4 h-4 text-teal-500" />
                         <span>Business &amp; Bulk Portal</span>
                       </Link>
                       <Link
                         href="/sell"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
                         <PlusCircle className="w-4 h-4 text-indigo-500" />
                         <span>Post a Free Ad</span>
@@ -444,26 +444,25 @@ export default function Navbar() {
                       <Link
                         href="/driver"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <Navigation className="w-4 h-4 text-amber-500" />
+                        <Navigation className="w-4 h-4 text-sky-500" />
                         <span>Driver Partner Hub</span>
                       </Link>
                       <Link
                         href="/admin"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <Building2 className="w-4 h-4 text-purple-500" />
-                        <span>Admin & Business GST</span>
+                        <Building2 className="w-4 h-4 text-violet-500" />
+                        <span>Admin &amp; Business GST</span>
                       </Link>
-
                       <Link
                         href="/dashboard?tab=profile"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
-                        <Settings className="w-4 h-4 text-purple-500" />
+                        <Settings className="w-4 h-4 text-indigo-500" />
                         <span>Edit Profile &amp; Settings</span>
                       </Link>
                       <a
@@ -471,7 +470,7 @@ export default function Navbar() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
                         <Smartphone className="w-4 h-4 text-teal-500" />
                         <span>Download Android App (APK)</span>
@@ -480,18 +479,18 @@ export default function Navbar() {
                       {/* Theme Switcher inside Profile Menu */}
                       <button
                         onClick={toggleTheme}
-                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between transition-colors border-t border-slate-100 dark:border-slate-800 mt-1 pt-2 cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center justify-between transition-colors border-t border-slate-100 dark:border-slate-800 mt-1 pt-2 cursor-pointer"
                       >
                         <span className="flex items-center gap-2">
                           {theme === 'dark' ? (
-                            <Sun className="w-4 h-4 text-amber-400" />
+                            <Sun className="w-4 h-4 text-sky-300" />
                           ) : (
-                            <Moon className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+                            <Moon className="w-4 h-4 text-indigo-600" />
                           )}
                           <span>Theme</span>
                         </span>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                          {theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-slate-700">
+                          {theme === 'dark' ? 'Switch Light' : 'Switch Dark'}
                         </span>
                       </button>
 
@@ -563,15 +562,15 @@ export default function Navbar() {
       {/* Mobile Slide-Over Drawer Navigation */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200 flex">
-          <div className="w-[85%] max-w-sm bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col justify-between animate-in slide-in-from-left duration-300 overflow-y-auto">
+          <div className="w-[85%] max-w-sm bg-white dark:bg-[#0f1118] h-full shadow-2xl flex flex-col justify-between animate-in slide-in-from-left duration-300 overflow-y-auto">
             {/* Drawer Header */}
-            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div className="p-5 border-b border-indigo-100/80 dark:border-slate-800 flex items-center justify-between">
               <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-lg">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white flex items-center justify-center font-black text-lg">
                   P
                 </div>
                 <span className="font-black text-xl text-slate-900 dark:text-white">
-                  PORT<span className="text-blue-500">EX</span>
+                  PORT<span className="bg-gradient-to-r from-indigo-600 to-teal-500 dark:from-indigo-400 dark:to-teal-400 bg-clip-text text-transparent">EX</span>
                 </span>
               </Link>
               <button
@@ -584,14 +583,13 @@ export default function Navbar() {
 
             {/* Drawer Body */}
             <div className="p-5 space-y-5 flex-1">
-              {/* Prominent User Profile Card on Mobile Drawer */}
               {/* Mobile Drawer Auth */}
               {!isLoggedIn ? (
                 <div className="space-y-2">
                   <Link
                     href="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs rounded-2xl shadow-md flex items-center justify-center gap-2"
+                    className="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-bold text-xs rounded-2xl shadow-md flex items-center justify-center gap-2"
                   >
                     <UserIcon className="w-4 h-4" />
                     <span>Sign In to PORTEX</span>
@@ -609,7 +607,7 @@ export default function Navbar() {
                   <Link
                     href="/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="p-3.5 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-800/60 rounded-2xl border border-blue-200/80 dark:border-slate-700 flex items-center gap-3.5 hover:shadow-md transition-all"
+                    className="p-3.5 bg-gradient-to-r from-indigo-50 to-sky-50 dark:from-slate-800 dark:to-indigo-950/60 rounded-2xl border border-indigo-200/80 dark:border-slate-700 flex items-center gap-3.5 hover:shadow-md transition-all"
                   >
                     <div className="relative flex-shrink-0">
                       <img
@@ -618,7 +616,7 @@ export default function Navbar() {
                         onError={(e) => {
                           (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
                         }}
-                        className="w-12 h-12 rounded-full object-cover ring-2 ring-blue-500 shadow-md"
+                        className="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-500 shadow-md"
                       />
                       <span
                         className={`w-3 h-3 rounded-full ${roleMeta[userRole].color} absolute bottom-0 right-0 border-2 border-white dark:border-slate-900`}
@@ -629,10 +627,10 @@ export default function Navbar() {
                         <h4 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
                           {currentUser.name}
                         </h4>
-                        <ShieldCheck className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                        <ShieldCheck className="w-3.5 h-3.5 text-indigo-500 flex-shrink-0" />
                       </div>
                       <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
-                      <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-600 text-white">
+                      <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">
                         {roleMeta[userRole].title} Mode
                       </span>
                     </div>
@@ -645,7 +643,7 @@ export default function Navbar() {
                     className="w-full py-2 px-3 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl flex items-center justify-between transition-colors"
                   >
                     <div className="flex items-center gap-2">
-                      <Settings className="w-4 h-4 text-purple-500" />
+                      <Settings className="w-4 h-4 text-indigo-500" />
                       <span>Edit Profile &amp; Settings</span>
                     </div>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -664,26 +662,26 @@ export default function Navbar() {
                 </div>
               )}
 
-              {/* Theme Toggle in Mobile Drawer */}
+              {/* Maps & Theme */}
               <Link
                 href="/maps"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full p-3.5 bg-gradient-to-r from-amber-400/20 to-zinc-900 text-amber-300 font-extrabold text-xs rounded-2xl border border-amber-500/40 flex items-center justify-between"
+                className="w-full p-3.5 bg-gradient-to-r from-indigo-500/15 via-sky-500/15 to-teal-500/15 text-indigo-700 dark:text-sky-300 font-extrabold text-xs rounded-2xl border border-indigo-400/35 flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-amber-400" />
+                  <Compass className="w-4 h-4 text-indigo-500 dark:text-sky-400" />
                   <span>Open Ola Maps Explorer &amp; Nearby Discovery</span>
                 </span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
 
-              <div className="p-3.5 bg-slate-100 dark:bg-slate-800 rounded-2xl flex items-center justify-between border border-slate-200/80 dark:border-slate-700/60">
+              <div className="p-3.5 bg-gradient-to-r from-slate-50 to-indigo-50/50 dark:from-slate-800/80 dark:to-indigo-950/40 rounded-2xl flex items-center justify-between border border-indigo-100/80 dark:border-slate-700/60">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-700 flex items-center justify-center shadow-sm">
                     {theme === 'dark' ? (
                       <Moon className="w-4 h-4 text-indigo-400" />
                     ) : (
-                      <Sun className="w-4 h-4 text-amber-500" />
+                      <Sun className="w-4 h-4 text-indigo-600" />
                     )}
                   </div>
                   <div>
@@ -697,20 +695,20 @@ export default function Navbar() {
                 </div>
                 <button
                   onClick={toggleTheme}
-                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 shadow-sm active:scale-95 transition-all cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-bold border border-indigo-200/70 dark:border-slate-700 shadow-sm active:scale-95 transition-all cursor-pointer"
                 >
-                  {theme === 'dark' ? '☀️ Switch Light' : '🌙 Switch Dark'}
+                  {theme === 'dark' ? 'Switch Light' : 'Switch Dark'}
                 </button>
               </div>
 
-              {/* Primary Mobile Action Buttons & Navigation Links (Strictly Role Tailored) */}
+              {/* Primary Mobile Action Buttons & Navigation Links */}
               {userRole === 'DRIVER' ? (
                 <>
                   <div className="space-y-2">
                     <Link
                       href="/driver"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full p-3.5 bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-extrabold text-xs rounded-2xl shadow-md shadow-amber-500/20 flex items-center justify-between"
+                      className="w-full p-3.5 bg-gradient-to-r from-sky-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-sky-500/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <Truck className="w-4 h-4" /> Open Pilot Cockpit
@@ -724,7 +722,7 @@ export default function Navbar() {
                       className="w-full p-3.5 bg-slate-900 text-white font-extrabold text-xs rounded-2xl border border-slate-800 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        <Banknote className="w-4 h-4 text-emerald-400" /> Pilot Wallet (₹1,840)
+                        <Banknote className="w-4 h-4 text-teal-400" /> Pilot Wallet (₹1,840)
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>
@@ -736,28 +734,28 @@ export default function Navbar() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Navigation className="w-4 h-4 text-amber-500" /> Live GPS Radar Map
+                      <Navigation className="w-4 h-4 text-sky-500" /> Live GPS Radar Map
                     </Link>
                     <Link
                       href="/dashboard?tab=trips"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Package className="w-4 h-4 text-emerald-500" /> Assigned Trips &amp; History
+                      <Package className="w-4 h-4 text-teal-500" /> Assigned Trips &amp; History
                     </Link>
                     <Link
                       href="/dashboard?tab=vehicle"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <ShieldCheck className="w-4 h-4 text-blue-500" /> Fleet Vehicle Specs &amp; RC
+                      <ShieldCheck className="w-4 h-4 text-indigo-500" /> Fleet Vehicle Specs &amp; RC
                     </Link>
                     <Link
                       href="/chat"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <MessageSquare className="w-4 h-4 text-purple-500" /> Driver SOS &amp; Support
+                      <MessageSquare className="w-4 h-4 text-violet-500" /> Driver SOS &amp; Support
                     </Link>
                   </div>
                 </>
@@ -767,7 +765,7 @@ export default function Navbar() {
                     <Link
                       href="/deliver"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-between"
+                      className="w-full p-3.5 bg-gradient-to-r from-sky-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-sky-600/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <Truck className="w-4 h-4" /> + Dispatch Fleet Truck
@@ -781,7 +779,7 @@ export default function Navbar() {
                       className="w-full p-3.5 bg-slate-900 text-white font-extrabold text-xs rounded-2xl border border-slate-800 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-emerald-400" /> 18% GST Invoices &amp; ITC
+                        <FileText className="w-4 h-4 text-teal-400" /> 18% GST Invoices &amp; ITC
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>
@@ -793,21 +791,21 @@ export default function Navbar() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Compass className="w-4 h-4 text-emerald-500" /> Active Freight Consignments
+                      <Compass className="w-4 h-4 text-teal-500" /> Active Freight Consignments
                     </Link>
                     <Link
                       href="/dashboard?tab=docks"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Building2 className="w-4 h-4 text-blue-500" /> Warehouse Docks &amp; Hubs
+                      <Building2 className="w-4 h-4 text-indigo-500" /> Warehouse Docks &amp; Hubs
                     </Link>
                     <Link
                       href="/chat"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <MessageSquare className="w-4 h-4 text-purple-500" /> Key Account Manager
+                      <MessageSquare className="w-4 h-4 text-violet-500" /> Key Account Manager
                     </Link>
                   </div>
                 </>
@@ -817,7 +815,7 @@ export default function Navbar() {
                     <Link
                       href="/sell"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full p-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-blue-600/20 flex items-center justify-between"
+                      className="w-full p-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-indigo-600/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <PlusCircle className="w-4 h-4" /> + Post New Product
@@ -828,7 +826,7 @@ export default function Navbar() {
                     <Link
                       href="/dashboard?tab=offers"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full p-3.5 bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-extrabold text-xs rounded-2xl flex items-center justify-between"
+                      className="w-full p-3.5 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-extrabold text-xs rounded-2xl flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <MessageSquare className="w-4 h-4" /> Buyer Offers (2 Pending)
@@ -843,21 +841,21 @@ export default function Navbar() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <ShoppingBag className="w-4 h-4 text-blue-500" /> Store Inventory Catalog
+                      <ShoppingBag className="w-4 h-4 text-indigo-500" /> Store Inventory Catalog
                     </Link>
                     <Link
                       href="/deliver"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Truck className="w-4 h-4 text-emerald-500" /> Book PORTEX Cargo for Sold Goods
+                      <Truck className="w-4 h-4 text-teal-500" /> Book PORTEX Cargo for Sold Goods
                     </Link>
                     <Link
                       href="/dashboard?tab=payouts"
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Banknote className="w-4 h-4 text-emerald-500" /> Escrow UPI Payouts
+                      <Banknote className="w-4 h-4 text-teal-500" /> Escrow UPI Payouts
                     </Link>
                   </div>
                 </>
@@ -867,7 +865,7 @@ export default function Navbar() {
                     <Link
                       href="/deliver"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-between"
+                      className="w-full p-3.5 bg-gradient-to-r from-sky-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-sky-600/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <Truck className="w-4 h-4" /> Book PORTEX Cargo
@@ -878,7 +876,7 @@ export default function Navbar() {
                     <Link
                       href="/sell"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full p-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-blue-600/20 flex items-center justify-between"
+                      className="w-full p-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-indigo-600/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
                         <PlusCircle className="w-4 h-4" /> Post an Ad / Sell
@@ -893,7 +891,7 @@ export default function Navbar() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Compass className="w-4 h-4 text-blue-500" /> Browse Marketplace
+                      <Compass className="w-4 h-4 text-indigo-500" /> Browse Marketplace
                     </Link>
 
                     <Link
@@ -902,10 +900,10 @@ export default function Navbar() {
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center justify-between transition-colors"
                     >
                       <span className="flex items-center gap-3">
-                        <Package className="w-4 h-4 text-emerald-500" /> My Deliveries
+                        <Package className="w-4 h-4 text-teal-500" /> My Deliveries
                       </span>
                       {activeDeliveriesCount > 0 && (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-400">
                           {activeDeliveriesCount} Active
                         </span>
                       )}
@@ -917,7 +915,7 @@ export default function Navbar() {
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center justify-between transition-colors"
                     >
                       <span className="flex items-center gap-3">
-                        <MessageSquare className="w-4 h-4 text-blue-500" /> Messages &amp; Offers
+                        <MessageSquare className="w-4 h-4 text-indigo-500" /> Messages &amp; Offers
                       </span>
                       {unreadMessagesCount > 0 && (
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500 text-white">
@@ -935,9 +933,9 @@ export default function Navbar() {
                   href="/api/apk"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-2"
+                  className="w-full p-3 rounded-2xl bg-gradient-to-r from-sky-50 to-teal-50 dark:from-sky-950/40 dark:to-teal-950/40 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-teal-300 font-bold text-xs flex items-center justify-center gap-2"
                 >
-                  <Smartphone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <Smartphone className="w-4 h-4 text-sky-600 dark:text-teal-400" />
                   <span>Download Android APK (v1.0.2)</span>
                 </a>
               </div>
@@ -946,7 +944,7 @@ export default function Navbar() {
               <div className="pt-2">
                 <button
                   onClick={handleInstallApp}
-                  className="w-full p-3 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-2"
+                  className="w-full p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-2"
                 >
                   <Smartphone className="w-4 h-4" />
                   <span>Install PORTEX App</span>

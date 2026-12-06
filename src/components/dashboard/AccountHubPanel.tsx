@@ -172,7 +172,7 @@ export default function AccountHubPanel() {
           </h3>
           <p className="text-xs text-zinc-400">
             Active Backend Sessions: <strong className="text-emerald-400">{activeSessions}</strong> &bull; Plan:{' '}
-            <strong className="text-amber-400">{activeSub?.planName || 'Standard Free'}</strong>
+            <strong className="text-sky-400">{activeSub?.planName || 'Standard Free'}</strong>
           </p>
         </div>
 
@@ -249,7 +249,7 @@ export default function AccountHubPanel() {
             onClick={() => setSection(t.id as any)}
             className={`px-3 py-2 rounded-xl border flex items-center gap-1.5 cursor-pointer ${
               section === t.id
-                ? 'bg-amber-400 text-black border-amber-300 font-black'
+                ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
                 : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600'
             }`}
           >
@@ -271,7 +271,7 @@ export default function AccountHubPanel() {
               <div key={ord.id} className="p-4 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-amber-400">#{ord.orderNumber}</span>
+                    <span className="font-mono font-black text-sky-400">#{ord.orderNumber}</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">
                       {ord.escrowStatus}
                     </span>
@@ -361,7 +361,7 @@ export default function AccountHubPanel() {
               placeholder="City"
               className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
             />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-amber-400 text-black font-black flex items-center justify-center gap-1 cursor-pointer">
+            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black flex items-center justify-center gap-1 cursor-pointer">
               <Plus className="w-3.5 h-3.5" /> Save Address
             </button>
           </form>
@@ -370,7 +370,7 @@ export default function AccountHubPanel() {
             {addresses.map(a => (
               <div key={a.id} className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-amber-400">{a.tag}</span>
+                  <span className="text-[10px] font-black uppercase text-sky-400">{a.tag}</span>
                   <p className="font-bold text-white">{a.line1}</p>
                   <p className="text-zinc-400">{a.city}, {a.pincode}</p>
                 </div>
@@ -423,7 +423,7 @@ export default function AccountHubPanel() {
               placeholder="Masked ID (****4242 or user@okicici)"
               className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
             />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
+            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">
               Save Method
             </button>
           </form>
@@ -490,7 +490,7 @@ export default function AccountHubPanel() {
                 });
                 loadAccountHub();
               }}
-              className="px-3 py-1 rounded-xl bg-zinc-800 text-amber-300 font-bold cursor-pointer"
+              className="px-3 py-1 rounded-xl bg-zinc-800 text-sky-300 font-bold cursor-pointer"
             >
               Mark All Read
             </button>
@@ -498,7 +498,7 @@ export default function AccountHubPanel() {
 
           <div className="space-y-2 max-h-64 overflow-y-auto">
             {notifications.map(n => (
-              <div key={n.id} className={`p-3 rounded-2xl border ${n.isRead ? 'bg-zinc-900/50 border-zinc-800' : 'bg-amber-500/10 border-amber-500/40'}`}>
+              <div key={n.id} className={`p-3 rounded-2xl border ${n.isRead ? 'bg-zinc-900/50 border-zinc-800' : 'bg-indigo-500/10 border-indigo-500/40'}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-white">{n.title}</span>
                   <span className="text-[10px] font-mono text-zinc-400">{n.channel} • {n.providerStatus}</span>
@@ -516,10 +516,10 @@ export default function AccountHubPanel() {
           {plans.map(plan => {
             const isCurrent = activeSub?.planCode === plan.code;
             return (
-              <div key={plan.code} className={`p-4 rounded-2xl border space-y-3 ${isCurrent ? 'bg-amber-500/15 border-amber-400' : 'bg-zinc-900 border-zinc-800'}`}>
+              <div key={plan.code} className={`p-4 rounded-2xl border space-y-3 ${isCurrent ? 'bg-indigo-500/15 border-sky-400' : 'bg-zinc-900 border-zinc-800'}`}>
                 <div className="flex items-center justify-between">
                   <h4 className="font-black text-sm text-white">{plan.name}</h4>
-                  <span className="font-black text-amber-400 text-base">₹{plan.priceMonthly}/mo</span>
+                  <span className="font-black text-sky-400 text-base">₹{plan.priceMonthly}/mo</span>
                 </div>
                 <ul className="space-y-1 text-zinc-300">
                   {plan.benefits.map((b: string, i: number) => (
@@ -549,7 +549,7 @@ export default function AccountHubPanel() {
                   <button
                     type="button"
                     onClick={() => handleSubscribe(plan.code)}
-                    className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black cursor-pointer"
                   >
                     Activate {plan.name}
                   </button>
@@ -564,10 +564,10 @@ export default function AccountHubPanel() {
       {section === 'referrals' && (
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="p-4 rounded-2xl bg-zinc-900 border border-amber-500/30">
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-indigo-500/30">
               <div className="text-zinc-400">Your Referral Code</div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="text-lg font-black font-mono text-amber-400">
+                <span className="text-lg font-black font-mono text-sky-400">
                   {referralData?.referralCode || 'PORTEX'}
                 </span>
                 <button
@@ -578,7 +578,7 @@ export default function AccountHubPanel() {
                       showToast('Referral code copied!');
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-amber-400 text-black font-black cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer"
                 >
                   Copy
                 </button>
@@ -717,7 +717,7 @@ export default function AccountHubPanel() {
           {tickets.map(t => (
             <div key={t.id} className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-between">
               <div>
-                <span className="font-mono text-amber-400 font-bold">{t.id}</span>
+                <span className="font-mono text-sky-400 font-bold">{t.id}</span>
                 <p className="font-bold text-white">{t.subject}</p>
                 <p className="text-zinc-400">{t.message}</p>
               </div>

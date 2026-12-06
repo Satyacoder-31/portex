@@ -40,7 +40,7 @@ export default function SupportTicketForm({
   };
 
   return (
-    <div className="p-6 rounded-3xl bg-[#0e0e14] border border-amber-500/30 space-y-4 text-white">
+    <div className="p-6 rounded-3xl bg-[#0e0e14] border border-indigo-500/30 space-y-4 text-white">
       <h3 className="text-base font-black">{heading}</h3>
       {submittedTicket && (
         <div className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-300 flex items-center gap-2">
@@ -114,7 +114,7 @@ export default function SupportTicketForm({
         />
         <button
           type="submit"
-          className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black flex items-center gap-1.5 cursor-pointer"
+          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black flex items-center gap-1.5 cursor-pointer"
         >
           <Send className="w-3.5 h-3.5" /> Submit Request
         </button>

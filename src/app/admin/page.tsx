@@ -118,7 +118,7 @@ export default function AdminPage() {
 
   if (loading && !data && !authError) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center text-xs font-bold text-amber-400 animate-pulse">
+      <div className="min-h-[70vh] flex items-center justify-center text-xs font-bold text-sky-400 animate-pulse">
         Verifying Admin 2FA Session &amp; Loading Operations Data...
       </div>
     );
@@ -130,7 +130,7 @@ export default function AdminPage() {
         <Lock className="w-12 h-12 text-purple-400 mx-auto" />
         <h2 className="text-xl font-black">Restricted Operations Admin Portal</h2>
         <p className="text-xs text-zinc-400">{authError}</p>
-        <p className="text-[11px] font-mono text-amber-300 bg-black/50 p-3 rounded-xl border border-zinc-800">
+        <p className="text-[11px] font-mono text-sky-300 bg-black/50 p-3 rounded-xl border border-zinc-800">
           Demo Admin: admin@portexlogistics.in / admin123 &bull; 2FA: 918273
         </p>
         <Link
@@ -189,7 +189,7 @@ export default function AdminPage() {
             onClick={loadAdminData}
             className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-amber-400" /> Refresh
+            <RefreshCw className="w-3.5 h-3.5 text-sky-400" /> Refresh
           </button>
         </div>
       </div>
@@ -215,7 +215,7 @@ export default function AdminPage() {
             onClick={() => setTab(t.id as AdminTab)}
             className={`px-3.5 py-2 rounded-xl border cursor-pointer ${
               tab === t.id
-                ? 'bg-amber-400 text-black border-amber-300 font-black'
+                ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
                 : 'bg-[#0e0e14] text-zinc-300 border-zinc-800 hover:border-zinc-600'
             }`}
           >
@@ -230,9 +230,9 @@ export default function AdminPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
             {[
               { label: 'Total Users', value: kpis.totalUsers, sub: `${kpis.totalCustomers} Customers`, color: 'text-white' },
-              { label: 'Drivers & Sellers', value: `${kpis.totalDrivers} / ${kpis.totalSellers}`, sub: `${kpis.pendingDriverKyc} Driver KYC Pending`, color: 'text-amber-400' },
+              { label: 'Drivers & Sellers', value: `${kpis.totalDrivers} / ${kpis.totalSellers}`, sub: `${kpis.pendingDriverKyc} Driver KYC Pending`, color: 'text-sky-400' },
               { label: 'Bookings (Active / Done)', value: `${kpis.activeDeliveries} / ${kpis.completedDeliveries}`, sub: `${kpis.cancelledDeliveries} Cancelled`, color: 'text-emerald-400' },
-              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`, color: 'text-amber-400' },
+              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`, color: 'text-sky-400' },
               { label: 'Driver Payouts', value: `₹${Number(kpis.totalPayouts || 0).toLocaleString('en-IN')}`, sub: 'Ledger Settlements', color: 'text-emerald-400' },
               { label: 'Held Escrow Balance', value: `₹${Number(kpis.heldEscrow || 0).toLocaleString('en-IN')}`, sub: 'Buyer Protection Hold', color: 'text-blue-400' },
               { label: 'Marketplace Listings', value: kpis.totalListings, sub: `${kpis.pendingListings} Pending Approval`, color: 'text-purple-400' },
@@ -249,7 +249,7 @@ export default function AdminPage() {
           {/* External Integration Health & Adapter Status */}
           <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3">
             <h3 className="text-sm font-black flex items-center gap-2">
-              <Server className="w-4 h-4 text-amber-400" />
+              <Server className="w-4 h-4 text-sky-400" />
               <span>External Service Adapters &amp; Environment Configuration</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -264,7 +264,7 @@ export default function AdminPage() {
                 <div key={idx} className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-white">{int.name}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${int.ok ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${int.ok ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-sky-300'}`}>
                       {int.ok ? 'LIVE CONFIGURED' : 'SANDBOX MODE'}
                     </span>
                   </div>
@@ -278,7 +278,7 @@ export default function AdminPage() {
           <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
-              <span className="text-[11px] font-mono text-amber-400">
+              <span className="text-[11px] font-mono text-sky-400">
                 Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
               </span>
             </div>
@@ -293,7 +293,7 @@ export default function AdminPage() {
                       <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
                     <div className="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400" style={{ width: `${pct}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -356,7 +356,7 @@ export default function AdminPage() {
                         </span>
                       </div>
                       <div className="text-zinc-400 mt-1">
-                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-amber-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-sky-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
                       </div>
                     </div>
                     <button
@@ -394,7 +394,7 @@ export default function AdminPage() {
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-sm font-black">{drv.fullName}</h3>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                        drv.kycStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'
+                        drv.kycStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-sky-300'
                       }`}>
                         {drv.kycStatus}
                       </span>
@@ -443,7 +443,7 @@ export default function AdminPage() {
                     {docs.map((doc: any) => (
                       <div key={doc.id} className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-between">
                         <div>
-                          <span className="font-bold text-amber-300 block">{doc.docType}</span>
+                          <span className="font-bold text-sky-300 block">{doc.docType}</span>
                           <span className="font-mono text-[10px] text-zinc-400">{doc.docNumber}</span>
                         </div>
                         <span className="text-[10px] font-bold text-zinc-300">{doc.status}</span>
@@ -491,7 +491,7 @@ export default function AdminPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-black text-sm">{v.name}</h3>
-                  <span className="font-mono text-[10px] text-amber-400">{v.type}</span>
+                  <span className="font-mono text-[10px] text-sky-400">{v.type}</span>
                 </div>
                 <label className="flex items-center gap-1.5 font-bold cursor-pointer">
                   <input type="checkbox" name="isAvailable" defaultChecked={v.isAvailable} />
@@ -523,7 +523,7 @@ export default function AdminPage() {
 
               <button
                 type="submit"
-                className="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black cursor-pointer"
+                className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black cursor-pointer"
               >
                 Save Vehicle Rules
               </button>
@@ -549,7 +549,7 @@ export default function AdminPage() {
                 type="button"
                 onClick={() => setDeliveryStatusFilter(st)}
                 className={`px-3 py-2 rounded-xl border font-bold cursor-pointer ${
-                  deliveryStatusFilter === st ? 'bg-amber-400 text-black border-amber-300' : 'bg-[#0e0e14] border-zinc-800 text-zinc-300'
+                  deliveryStatusFilter === st ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300' : 'bg-[#0e0e14] border-zinc-800 text-zinc-300'
                 }`}
               >
                 {st.replace(/_/g, ' ')}
@@ -562,7 +562,7 @@ export default function AdminPage() {
               <div key={del.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-black text-amber-400">#{del.trackingNumber}</span>
+                    <span className="font-mono font-black text-sky-400">#{del.trackingNumber}</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold text-[10px]">
                       {del.status}
                     </span>
@@ -641,7 +641,7 @@ export default function AdminPage() {
       {tab === 'marketplace' && (
         <div className="space-y-5 text-xs">
           <div className="space-y-3">
-            <h3 className="font-black text-sm text-amber-400">Product Listings Moderation ({listingsList.length})</h3>
+            <h3 className="font-black text-sm text-sky-400">Product Listings Moderation ({listingsList.length})</h3>
             {listingsList.map(l => (
               <div key={l.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -682,7 +682,7 @@ export default function AdminPage() {
                       });
                       loadAdminData();
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-indigo-500/20 text-sky-300 font-bold cursor-pointer"
                   >
                     {l.isFeatured ? 'Unfeature' : 'Feature'}
                   </button>
@@ -746,7 +746,7 @@ export default function AdminPage() {
                 </div>
               ))}
 
-              <h4 className="font-black text-sm text-amber-400 pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
+              <h4 className="font-black text-sm text-sky-400 pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
               {(data.withdrawalRequests || []).map((w: any) => (
                 <div key={w.id} className="p-3 rounded-xl bg-zinc-900 flex items-center justify-between gap-2">
                   <div>
@@ -754,7 +754,7 @@ export default function AdminPage() {
                     <span className="block text-[10px] font-mono text-zinc-400">{w.referenceId} • {w.bankIfsc} • {w.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-black text-amber-300">₹{w.amount}</span>
+                    <span className="font-black text-sky-300">₹{w.amount}</span>
                     {w.status === 'PENDING' && (
                       <>
                         <button
@@ -779,7 +779,7 @@ export default function AdminPage() {
             </div>
 
             <div className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 space-y-2.5">
-              <h4 className="font-black text-sm text-amber-400">Payments &amp; Refunds ({(data.payments || []).length})</h4>
+              <h4 className="font-black text-sm text-sky-400">Payments &amp; Refunds ({(data.payments || []).length})</h4>
               {(data.payments || []).map((pay: any) => (
                 <div key={pay.id} className="p-3 rounded-xl bg-zinc-900 flex items-center justify-between">
                   <div>
@@ -815,7 +815,7 @@ export default function AdminPage() {
           <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
-              <span className="text-[11px] font-mono text-amber-400">
+              <span className="text-[11px] font-mono text-sky-400">
                 Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
               </span>
             </div>
@@ -830,7 +830,7 @@ export default function AdminPage() {
                       <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
                     <div className="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400" style={{ width: `${pct}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -893,7 +893,7 @@ export default function AdminPage() {
                         </span>
                       </div>
                       <div className="text-zinc-400 mt-1">
-                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-amber-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-sky-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
                       </div>
                     </div>
                     <button
@@ -941,7 +941,7 @@ export default function AdminPage() {
             className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-amber-400" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
+              <Tag className="w-4 h-4 text-sky-400" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <input
@@ -981,13 +981,13 @@ export default function AdminPage() {
                 className="px-2 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
               />
             </div>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
+            <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">
               Save Promotional Coupon
             </button>
             {(data.coupons || []).map((c: any) => (
               <div key={c.code} className="p-2.5 rounded-xl bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono font-bold text-amber-300">{c.code}</span>
+                  <span className="font-mono font-bold text-sky-300">{c.code}</span>
                   <span className="text-zinc-400 ml-2">{c.description}</span>
                 </div>
                 <span className="text-[10px] font-mono text-zinc-400">
@@ -1131,7 +1131,7 @@ export default function AdminPage() {
           {(data.supportTickets || []).map((t: any) => (
             <div key={t.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex items-center justify-between">
               <div>
-                <span className="font-mono text-amber-400 font-bold">{t.id} • {t.category}</span>
+                <span className="font-mono text-sky-400 font-bold">{t.id} • {t.category}</span>
                 <p className="font-bold text-white">{t.subject}</p>
                 <p className="text-zinc-400">{t.message}</p>
               </div>
@@ -1160,7 +1160,7 @@ export default function AdminPage() {
           {(data.adminLogs || []).map((log: any) => (
             <div key={log.id} className="p-3.5 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex items-center justify-between gap-3">
               <div>
-                <span className="font-mono font-bold text-amber-400">{log.action}</span>
+                <span className="font-mono font-bold text-sky-400">{log.action}</span>
                 <span className="text-zinc-400 ml-2">[{log.module}] by {log.adminName}</span>
                 <p className="text-zinc-300 mt-0.5">{log.details}</p>
               </div>

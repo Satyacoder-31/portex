@@ -63,7 +63,7 @@ const NINE_SERVICES = [
     href: '/deliver?vehicle=TWO_WHEELER',
     badge: '12 min ETA',
     icon: Bike,
-    accent: 'from-amber-500 to-orange-500',
+    accent: 'from-sky-600 to-teal-600',
   },
   {
     key: 'THREE_WHEELER',
@@ -103,7 +103,7 @@ const NINE_SERVICES = [
     href: '/deliver?vehicle=PICKUP_8FT',
     badge: '8ft Bed',
     icon: Truck,
-    accent: 'from-amber-600 to-yellow-600',
+    accent: 'from-indigo-600 to-violet-600',
   },
   {
     key: 'HEAVY_COMMERCIAL',

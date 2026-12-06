@@ -58,7 +58,7 @@ export default function ProofOfDeliveryModal({
     ctx.moveTo(pt.x, pt.y);
     ctx.lineWidth = 2.5;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = '#fbbf24';
+    ctx.strokeStyle = '#38bdf8';
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -127,7 +127,7 @@ export default function ProofOfDeliveryModal({
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <form
         onSubmit={handleFormSubmit}
-        className="max-w-lg w-full rounded-3xl bg-[#0e0e14] border-2 border-amber-500/40 p-5 sm:p-6 space-y-4 text-white shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="max-w-lg w-full rounded-3xl bg-[#0e0e14] border-2 border-indigo-500/40 p-5 sm:p-6 space-y-4 text-white shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -158,7 +158,7 @@ export default function ProofOfDeliveryModal({
               value={otp}
               onChange={e => setOtp(e.target.value)}
               placeholder="Ask customer"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-amber-500/40 font-mono text-center text-base font-black tracking-widest text-amber-300"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-indigo-500/40 font-mono text-center text-base font-black tracking-widest text-sky-300"
             />
           </div>
           <div>
@@ -189,12 +189,12 @@ export default function ProofOfDeliveryModal({
         <div className="space-y-1.5 text-xs">
           <div className="flex items-center justify-between">
             <label className="font-bold text-zinc-400 flex items-center gap-1">
-              <PenTool className="w-3.5 h-3.5 text-amber-400" /> Receiver Digital Signature
+              <PenTool className="w-3.5 h-3.5 text-sky-400" /> Receiver Digital Signature
             </label>
             <button
               type="button"
               onClick={clearSignature}
-              className="text-[11px] text-amber-400 hover:underline cursor-pointer"
+              className="text-[11px] text-sky-400 hover:underline cursor-pointer"
             >
               Clear Sign
             </button>
@@ -213,7 +213,7 @@ export default function ProofOfDeliveryModal({
 
         <div className="flex items-center gap-3">
           <label className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-            <Camera className="w-4 h-4 text-amber-400" />
+            <Camera className="w-4 h-4 text-sky-400" />
             <span>{deliveryPhotoUrl ? 'Change POD Photo' : 'Attach Delivery Photo'}</span>
             <input type="file" accept="image/*" onChange={handlePhotoSelect} className="hidden" />
           </label>

@@ -306,13 +306,13 @@ export default function DriverDashboardPage() {
 
       {/* Role Verification Banner if user is not in DRIVER role */}
       {currentUser.role !== 'DRIVER' && userRole !== 'DRIVER' && (
-        <div className="p-4 sm:p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-3 text-amber-300">
-            <div className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 shrink-0">
+        <div className="p-4 sm:p-5 rounded-3xl bg-indigo-500/10 border-2 border-indigo-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex items-center gap-3 text-sky-300">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/20 text-sky-400 shrink-0">
               <AlertCircle className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-black text-sm text-amber-400">Driver Role Required for Ride Acceptance</h4>
+              <h4 className="font-black text-sm text-sky-400">Driver Role Required for Ride Acceptance</h4>
               <p className="text-zinc-300 mt-0.5">
                 You are currently viewing as <strong className="text-white uppercase font-mono">{userRole || currentUser.role}</strong>. Delivery orders can only be accepted by accounts logged in as Driver with specific matching vehicles.
               </p>
@@ -324,7 +324,7 @@ export default function DriverDashboardPage() {
               setUserRole('DRIVER');
               showToast('Switched to DRIVER role. You can now accept matching rides.');
             }}
-            className="px-5 py-2.5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black rounded-xl text-xs shadow-lg shadow-amber-500/20 shrink-0 cursor-pointer transition-transform hover:scale-105"
+            className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black rounded-xl text-xs shadow-lg shadow-indigo-500/20 shrink-0 cursor-pointer transition-transform hover:scale-105"
           >
             Switch to Driver Role
           </button>
@@ -335,7 +335,7 @@ export default function DriverDashboardPage() {
       <div className="p-6 bg-slate-900 text-white rounded-3xl border border-slate-800 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <div className="relative shrink-0 flex-shrink-0">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-500 flex items-center justify-center text-slate-950 font-black text-xl sm:text-2xl shadow-lg shadow-amber-500/20">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl bg-gradient-to-tr from-indigo-600 to-teal-500 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-lg shadow-indigo-500/20">
               IK
             </div>
             <span
@@ -353,7 +353,7 @@ export default function DriverDashboardPage() {
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Active Vehicle: <strong className="text-amber-400">{driverProfile.vehicleModel}</strong> &bull; Plate: <span className="font-mono text-slate-200 font-bold">{driverProfile.vehicleNumber}</span> &bull; Portex Platinum Tier
+              Active Vehicle: <strong className="text-sky-400">{driverProfile.vehicleModel}</strong> &bull; Plate: <span className="font-mono text-slate-200 font-bold">{driverProfile.vehicleNumber}</span> &bull; Portex Platinum Tier
             </p>
           </div>
         </div>
@@ -372,7 +372,7 @@ export default function DriverDashboardPage() {
                   onClick={() => setDriverVehicleType(vType)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-amber-500 text-black shadow-sm font-black'
+                      ? 'bg-indigo-600 text-white shadow-sm font-black'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800'
                   }`}
                 >
@@ -385,7 +385,7 @@ export default function DriverDashboardPage() {
           <button
             type="button"
             onClick={loadDriverWorkspace}
-            className="p-3 sm:px-4 sm:py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer"
+            className="p-3 sm:px-4 sm:py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-indigo-500/25 flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer"
             title="Refresh live dispatch radar"
           >
             <Radio className="w-4 h-4 animate-pulse" />
@@ -430,19 +430,19 @@ export default function DriverDashboardPage() {
           return (
             <div className={`p-6 rounded-3xl border-2 shadow-2xl animate-in zoom-in-95 duration-200 ${
               isIncomingMatched
-                ? 'bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-slate-900 border-amber-500'
+                ? 'bg-gradient-to-r from-indigo-500/20 via-sky-500/20 to-slate-900 border-indigo-500'
                 : 'bg-gradient-to-r from-rose-500/20 via-slate-900 to-slate-950 border-rose-500/60'
             }`}>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <div className="relative">
                     <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      isIncomingMatched ? 'bg-amber-400' : 'bg-rose-400'
+                      isIncomingMatched ? 'bg-indigo-600' : 'bg-rose-400'
                     }`} />
                     <div className={`relative w-12 h-12 rounded-2xl flex items-center justify-center font-black ${
                       isIncomingMatched
-                        ? 'bg-gradient-to-tr from-amber-500 to-yellow-400 text-black'
-                        : 'bg-gradient-to-tr from-rose-500 to-amber-500 text-white'
+                        ? 'bg-gradient-to-tr from-indigo-600 to-teal-500 text-white'
+                        : 'bg-gradient-to-tr from-indigo-600 to-violet-600 text-white'
                     }`}>
                       <Radio className="w-6 h-6 animate-pulse" />
                     </div>
@@ -450,7 +450,7 @@ export default function DriverDashboardPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-xs uppercase tracking-wider font-mono font-black ${
-                        isIncomingMatched ? 'text-amber-400' : 'text-rose-400'
+                        isIncomingMatched ? 'text-sky-400' : 'text-rose-400'
                       }`}>
                         🚨 INCOMING RIDE REQUEST: {reqVehicleName}
                       </span>
@@ -497,7 +497,7 @@ export default function DriverDashboardPage() {
                         setDriverVehicleType(incomingJob.vehicleType as any);
                         handleAcceptJob(incomingJob.id);
                       }}
-                      className="py-3 px-5 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs rounded-xl shadow-lg shadow-amber-500/25 flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105"
+                      className="py-3 px-5 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105"
                     >
                       <Truck className="w-4 h-4 text-black" />
                       <span>Switch to {incomingJob.vehicleType} &amp; Accept</span>
@@ -557,7 +557,7 @@ export default function DriverDashboardPage() {
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
             Partner Rating
           </span>
-          <div className="text-2xl sm:text-3xl font-black text-amber-500 mt-1">
+          <div className="text-2xl sm:text-3xl font-black text-indigo-500 mt-1">
             {driverEarnings.rating} ★
           </div>
           <span className="text-[11px] text-slate-400 mt-1 block">
@@ -627,7 +627,7 @@ export default function DriverDashboardPage() {
                     className={`p-5 rounded-2xl border space-y-4 transition-colors shadow-lg ${
                       isJobMatched
                         ? 'bg-slate-900/90 border-blue-500/30 hover:border-blue-400'
-                        : 'bg-slate-950/90 border-amber-500/30 hover:border-amber-400'
+                        : 'bg-slate-950/90 border-indigo-500/30 hover:border-sky-400'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -644,7 +644,7 @@ export default function DriverDashboardPage() {
                               <CheckCircle2 className="w-3 h-3" /> Vehicle Matched ({reqVehicleName})
                             </span>
                           ) : (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 flex items-center gap-1">
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/20 text-sky-300 font-bold border border-indigo-500/30 flex items-center gap-1">
                               <AlertCircle className="w-3 h-3" /> Requires {reqVehicleName}
                             </span>
                           )}
@@ -676,9 +676,9 @@ export default function DriverDashboardPage() {
                         </div>
                       </div>
                       <div className="flex items-start gap-2 pt-1.5 border-t border-slate-800/80">
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0 mt-1" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 flex-shrink-0 mt-1" />
                         <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 block">
                             2. Destination (Drop Location)
                           </span>
                           <span className="font-semibold text-white break-words block">{job.drop.address}</span>
@@ -712,7 +712,7 @@ export default function DriverDashboardPage() {
                             setDriverVehicleType(job.vehicleType);
                             handleAcceptJob(job.id);
                           }}
-                          className="flex-1 py-3 bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs rounded-xl shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
+                          className="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
                         >
                           <Truck className="w-4 h-4 text-black" />
                           <span>Switch to {job.vehicleType.split('_')[0]} &amp; Accept</span>
@@ -749,7 +749,7 @@ export default function DriverDashboardPage() {
                   Listening for deliveries dispatched across Lucknow. When an order matches your vehicle, it will alert here in real time.
                 </p>
                 {allBroadcastJobs.length > 0 && (
-                  <p className="text-xs text-amber-400 font-medium mt-2">
+                  <p className="text-xs text-sky-400 font-medium mt-2">
                     💡 There are {allBroadcastJobs.length} ride requests for other vehicles. Tap above vehicle buttons or click &quot;All Fleet&quot; to inspect.
                   </p>
                 )}
@@ -789,7 +789,7 @@ export default function DriverDashboardPage() {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-900 rounded-2xl border border-slate-800">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-400 flex items-center justify-center font-black">
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-black">
                     <Truck className="w-5 h-5" />
                   </div>
                   <div>
@@ -802,7 +802,7 @@ export default function DriverDashboardPage() {
                       </span>
                     </div>
                     <p className="text-xs text-slate-400 font-mono mt-0.5">
-                      #{activeTrip.trackingNumber} &bull; Required Vehicle: <strong className="text-amber-400">{getVehicleDisplayName(activeTrip.vehicleType)}</strong>
+                      #{activeTrip.trackingNumber} &bull; Required Vehicle: <strong className="text-sky-400">{getVehicleDisplayName(activeTrip.vehicleType)}</strong>
                     </p>
                   </div>
                 </div>
@@ -810,7 +810,7 @@ export default function DriverDashboardPage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Link
                     href="/maps"
-                    className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-black rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-colors"
+                    className="px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md shadow-indigo-500/20 transition-colors"
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     <span>Full Maps Explorer</span>
@@ -878,7 +878,7 @@ export default function DriverDashboardPage() {
                             setSosModalOpen(false);
                             loadDriverWorkspace();
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-black cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-black cursor-pointer"
                         >
                           Cancel Pre-Pickup
                         </button>
@@ -955,23 +955,23 @@ export default function DriverDashboardPage() {
                   </div>
                 </div>
 
-                <div className="p-4 sm:p-5 rounded-2xl bg-[#13100a] border border-amber-500/35 space-y-2 shadow-lg">
+                <div className="p-4 sm:p-5 rounded-2xl bg-[#111524] border border-indigo-500/35 space-y-2 shadow-lg">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5" />
                       2. Destination (Drop Location)
                     </span>
-                    <span className="font-mono text-[11px] text-black font-black bg-amber-400 px-2.5 py-0.5 rounded-lg">
+                    <span className="font-mono text-[11px] text-white font-black bg-indigo-600 px-2.5 py-0.5 rounded-lg">
                       Drop OTP: {activeTrip.dropOtp || activeTrip.drop?.otp || '8302'}
                     </span>
                   </div>
                   <p className="font-extrabold text-sm text-white">{activeTrip.drop.contactName}</p>
                   <p className="text-slate-300 leading-relaxed">{activeTrip.drop.address}</p>
-                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-amber-500/15">
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-indigo-500/15">
                     <span>Receiver Contact: <strong className="text-white">{activeTrip.drop.contactPhone}</strong></span>
                     <a
                       href={`tel:${activeTrip.drop.contactPhone}`}
-                      className="text-amber-400 hover:underline font-bold flex items-center gap-1"
+                      className="text-sky-400 hover:underline font-bold flex items-center gap-1"
                     >
                       <Phone className="w-3 h-3" /> Call Destination
                     </a>
@@ -1137,9 +1137,9 @@ export default function DriverDashboardPage() {
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-amber-400" /> Vehicle Photographs &amp; Operating Base Address
+                <Camera className="w-4 h-4 text-sky-400" /> Vehicle Photographs &amp; Operating Base Address
               </span>
-              <label className="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
+              <label className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">
                 + Upload Vehicle Photo
                 <input
                   type="file"
@@ -1209,7 +1209,7 @@ export default function DriverDashboardPage() {
             <span className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${
               driverProfile.kycStatus === 'APPROVED'
                 ? 'bg-emerald-500/20 text-emerald-400'
-                : 'bg-amber-500/20 text-amber-400'
+                : 'bg-indigo-500/20 text-sky-400'
             }`}>
               <CheckCircle2 className="w-3.5 h-3.5" /> {driverProfile.kycStatus}
             </span>
@@ -1310,7 +1310,7 @@ export default function DriverDashboardPage() {
                     <span className="block text-[11px] text-slate-400">{w.bankIfsc} &bull; A/C ****{String(w.bankAccountNo || '').slice(-4)}</span>
                   </div>
                   <div className="text-right">
-                    <span className="font-black text-amber-400 block">₹{w.amount}</span>
+                    <span className="font-black text-sky-400 block">₹{w.amount}</span>
                     <span className="text-[10px] font-bold uppercase text-emerald-400">{w.status}</span>
                   </div>
                 </div>
@@ -1330,7 +1330,7 @@ export default function DriverDashboardPage() {
                   </div>
                   <div className="text-right">
                     <span className="font-black text-emerald-400 block">₹{p.amount.toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] uppercase font-bold text-amber-300">{p.status}</span>
+                    <span className="text-[10px] uppercase font-bold text-sky-300">{p.status}</span>
                   </div>
                 </div>
               ))
