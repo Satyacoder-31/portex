@@ -7,6 +7,7 @@ import {
   Package,
   ShieldCheck,
   Star,
+  ArrowLeft,
   ArrowRight,
   Sparkles,
   CheckCircle2,
@@ -34,6 +35,54 @@ export default function HomePage() {
   const { listings, showToast, userRole, currentUser } = usePortex();
   const [isVerifiedUnlocked, setIsVerifiedUnlocked] = useState(false);
   const [activePillar, setActivePillar] = useState<'BOTH' | 'CARGOMOVE' | 'TRADESQUARE'>('BOTH');
+  const [archShift, setArchShift] = useState(0);
+
+  const editorialArches = [
+    {
+      id: 'arch-bike',
+      title: '2-Wheeler Express',
+      tag: 'From ₹45',
+      sub: '12 min arrival',
+      href: '/deliver?vehicle=TWO_WHEELER',
+      img: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      id: 'arch-truck',
+      title: 'PORTEX Cargo Fleet',
+      tag: 'Up to 3.5 Ton',
+      sub: 'Live Ola Maps GPS',
+      href: '/deliver?vehicle=TATA_ACE_MINI_TRUCK',
+      img: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      id: 'arch-tech',
+      title: 'Verified Tech & Deals',
+      tag: 'Escrow Shield',
+      sub: 'Starts ₹99 fee',
+      href: '/marketplace?verified=true',
+      featured: true,
+      img: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      id: 'arch-home',
+      title: 'Packers & Shifting',
+      tag: 'Helpers Ready',
+      sub: '1BHK–4BHK Moves',
+      href: '/deliver?vehicle=PICKUP_8FT&helper=1',
+      img: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=500&q=80',
+    },
+    {
+      id: 'arch-auto',
+      title: 'TradeSquare Autos',
+      tag: 'KYC Verified',
+      sub: 'Direct Seller Chat',
+      href: '/marketplace?cat=vehicles',
+      img: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=500&q=80',
+    },
+  ];
+  const orderedArches = editorialArches.map(
+    (_, idx) => editorialArches[(idx + archShift + editorialArches.length) % editorialArches.length]
+  );
 
   // Exact 10 Categories matching the user's reference screenshot (2 rows x 5 items)
   const screenshotCategories = [
@@ -116,8 +165,8 @@ export default function HomePage() {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 w-full max-w-full overflow-x-hidden">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-6 sm:space-y-8 w-full max-w-full overflow-x-hidden">
+    <div className="bg-[#f6f7f9] dark:bg-[#0c0d10] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 w-full max-w-full overflow-x-hidden">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-6 sm:space-y-8 w-full max-w-full overflow-x-hidden">
         {/* 1. DRIVER PARTNER VIEW */}
         {userRole === 'DRIVER' && <DriverHomeView />}
 
@@ -128,11 +177,103 @@ export default function HomePage() {
         {userRole === 'SELLER' && <SellerHomeView />}
 
         {/* ========================================================
-            4. TWO BIG FLAGSHIP PILLARS: PORTEX CARGO + PORTEX TRADESQUARE
-            Large architectural side-by-side split + dedicated workspaces
+            4. EDITORIAL HERO + ARCHED SHOWCASE & TWO BIG FLAGSHIP PILLARS
            ======================================================== */}
         {(!userRole || userRole === 'BUYER') && (
           <>
+            {/* Editorial Minimalist Centered Showcase (CHICX-inspired silhouette for PORTEX) */}
+            <section className="relative rounded-[2rem] bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 pt-8 sm:pt-12 px-4 sm:px-8 pb-0 overflow-hidden shadow-xs transition-colors">
+              <div className="max-w-3xl mx-auto text-center space-y-4">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900/70 text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                  Dual Logistics &amp; Verified Escrow Platform
+                </span>
+
+                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+                  Where cargo moves fast,
+                  <br className="hidden sm:inline" /> local trade flourishes
+                </h1>
+
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
+                  Uniting on-demand mini trucks, 2-wheelers &amp; fleet dispatch on{' '}
+                  <strong className="text-slate-900 dark:text-white">PORTEX Cargo</strong> with verified escrow shopping on{' '}
+                  <strong className="text-slate-900 dark:text-white">PORTEX TradeSquare</strong>.
+                </p>
+
+                <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
+                  <a
+                    href="#pillar-cargomove"
+                    className="inline-flex items-center gap-3 rounded-full bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black pl-5 pr-1.5 py-1.5 text-xs font-bold transition-colors"
+                  >
+                    <span>Book PORTEX Cargo</span>
+                    <span className="w-7 h-7 rounded-full bg-white text-black dark:bg-black dark:text-white flex items-center justify-center">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </a>
+                  <a
+                    href="#pillar-tradesquare"
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-900 text-slate-800 dark:text-zinc-200 px-5 py-2.5 text-xs font-semibold transition-colors"
+                  >
+                    <span>Explore TradeSquare</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Signature 5-Arch Visual Strip */}
+              <div className="relative mt-8 sm:mt-10 pt-2">
+                <button
+                  type="button"
+                  aria-label="Previous showcase item"
+                  onClick={() => setArchShift(s => s - 1)}
+                  className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white items-center justify-center shadow-md hover:scale-105 cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next showcase item"
+                  onClick={() => setArchShift(s => s + 1)}
+                  className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white items-center justify-center shadow-md hover:scale-105 cursor-pointer"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 items-end">
+                  {orderedArches.map((item, idx) => {
+                    const isCenter = idx === 2;
+                    return (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        className={`group relative overflow-hidden rounded-t-[160px] border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${
+                          isCenter
+                            ? 'h-56 sm:h-64 col-span-2 sm:col-span-1'
+                            : idx >= 3
+                            ? 'hidden sm:block h-44 sm:h-52'
+                            : 'h-44 sm:h-52'
+                        }`}
+                      >
+                        <img
+                          src={item.img}
+                          alt={item.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                        <div className="absolute inset-x-3 bottom-3 text-center space-y-0.5">
+                          <span className="inline-block px-2 py-0.5 rounded-full bg-white/90 dark:bg-black/75 text-slate-900 dark:text-white text-[10px] font-bold">
+                            {item.tag}
+                          </span>
+                          <div className="text-xs font-bold text-white truncate">{item.title}</div>
+                          {isCenter && (
+                            <div className="text-[10px] text-zinc-300">{item.sub}</div>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
             {/* Grand Side-by-Side Pillar Showcase */}
             <section className="space-y-3">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
@@ -152,9 +293,9 @@ export default function HomePage() {
                     </div>
 
                     <div>
-                      <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-none">
+                      <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-none">
                         PORTEX <span className="text-emerald-600 dark:text-emerald-400">Cargo</span>
-                      </h1>
+                      </h2>
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-2.5 max-w-md leading-relaxed">
                         On-demand 2-wheelers, mini trucks, 8ft pickups, 14ft commercial containers &amp; home packers with live GPS and GST billing.
                       </p>

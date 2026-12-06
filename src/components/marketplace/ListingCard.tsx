@@ -29,9 +29,9 @@ export default function ListingCard({ listing }: ListingCardProps) {
 
   return (
     <>
-      <div className="group relative bg-[#0e0e12] rounded-xl sm:rounded-2xl overflow-hidden border border-zinc-800/90 hover:border-amber-500/50 shadow-lg hover:shadow-xl hover:shadow-amber-500/10 transition-all duration-300 flex flex-col justify-between">
+      <div className="group relative bg-white dark:bg-[#111318] rounded-xl sm:rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 hover:border-amber-500/50 shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between">
         {/* Top Image & Overlays */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-950">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-zinc-950">
           <img
             src={listing.images[0] || 'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=600&q=80'}
             alt={listing.title}
@@ -105,50 +105,50 @@ export default function ListingCard({ listing }: ListingCardProps) {
             {/* Price & Views */}
             <div className="flex items-baseline justify-between mb-1 sm:mb-1.5 gap-1">
               <div className="flex items-baseline gap-1 sm:gap-2 truncate">
-                <span className="text-sm sm:text-lg md:text-xl font-black text-amber-400 truncate">
+                <span className="text-sm sm:text-lg md:text-xl font-black text-slate-900 dark:text-amber-400 truncate">
                   ₹{listing.price.toLocaleString('en-IN')}
                 </span>
                 {listing.originalPrice && (
-                  <span className="text-[10px] sm:text-xs text-zinc-500 line-through hidden xs:inline">
+                  <span className="text-[10px] sm:text-xs text-slate-400 dark:text-zinc-500 line-through hidden xs:inline">
                     ₹{listing.originalPrice.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] sm:text-[11px] text-zinc-400 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
-                <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400/70" /> {listing.views}
+              <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
+                <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 dark:text-amber-400/70" /> {listing.views}
               </span>
             </div>
 
             {/* Title */}
             <Link href={`/listings/${listing.id}`}>
-              <h3 className="font-semibold text-zinc-100 text-xs sm:text-sm line-clamp-2 leading-tight sm:leading-snug hover:text-amber-400 transition-colors min-h-[2rem]">
+              <h3 className="font-semibold text-slate-900 dark:text-zinc-100 text-xs sm:text-sm line-clamp-2 leading-tight sm:leading-snug hover:text-amber-600 dark:hover:text-amber-400 transition-colors min-h-[2rem]">
                 {listing.title}
               </h3>
             </Link>
 
             {/* Location & Seller Info */}
-            <div className="mt-2 pt-2 sm:mt-3 sm:pt-3 border-t border-zinc-800/80 space-y-1">
-              <div className="flex items-center text-[10px] sm:text-xs text-zinc-400 gap-1 truncate">
-                <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400 flex-shrink-0" />
+            <div className="mt-2 pt-2 sm:mt-3 sm:pt-3 border-t border-slate-100 dark:border-zinc-800/80 space-y-1">
+              <div className="flex items-center text-[10px] sm:text-xs text-slate-500 dark:text-zinc-400 gap-1 truncate">
+                <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-500 dark:text-amber-400 flex-shrink-0" />
                 <span className="truncate">{listing.location.city ? `${listing.location.city}, ${listing.location.address.split(',')[0]}` : listing.location.address}</span>
               </div>
 
-              <div className="flex items-center justify-between text-[10px] sm:text-xs text-zinc-400 gap-1">
+              <div className="flex items-center justify-between text-[10px] sm:text-xs text-slate-500 dark:text-zinc-400 gap-1">
                 <div className="flex items-center gap-1 truncate">
-                  <span className="font-medium text-zinc-300 truncate">{listing.sellerName.split(' ')[0]}</span>
+                  <span className="font-medium text-slate-700 dark:text-zinc-300 truncate">{listing.sellerName.split(' ')[0]}</span>
                   {listing.sellerIsVerified && (
                     <span title="Verified Seller">
-                      <ShieldCheck className="w-3 h-3 text-amber-400 flex-shrink-0" />
+                      <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-amber-400 flex-shrink-0" />
                     </span>
                   )}
                 </div>
-                <span className="text-[9px] sm:text-[11px] text-zinc-500 flex-shrink-0">{listing.createdAt}</span>
+                <span className="text-[9px] sm:text-[11px] text-slate-400 dark:text-zinc-500 flex-shrink-0">{listing.createdAt}</span>
               </div>
             </div>
           </div>
 
-          {/* Quick Dual Action Buttons (Gold & Black) */}
-          <div className="mt-2 pt-2 sm:mt-3.5 sm:pt-3 border-t border-zinc-800 grid grid-cols-2 gap-1.5 sm:gap-2">
+          {/* Quick Dual Action Buttons */}
+          <div className="mt-2 pt-2 sm:mt-3.5 sm:pt-3 border-t border-slate-100 dark:border-zinc-800 grid grid-cols-2 gap-1.5 sm:gap-2">
             {isExpired ? (
               <button
                 onClick={() => renewListing(listing.id)}

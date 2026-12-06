@@ -14,47 +14,47 @@ export default function Footer() {
   if (pathname === '/chat') return null;
 
   return (
-    <footer className="bg-[#060608] text-zinc-400 pt-16 pb-12 border-t border-amber-500/20">
+    <footer className="bg-white dark:bg-[#090a0d] text-slate-600 dark:text-zinc-400 pt-16 pb-12 border-t border-slate-200 dark:border-zinc-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Value Prop Banner */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 pb-12 border-b border-zinc-800/80">
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-[#0e0e12] border border-amber-500/20 hover:border-amber-400/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 pb-12 border-b border-slate-200 dark:border-zinc-800/80">
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-zinc-800 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-zinc-100 text-xs font-bold">100% Verified Sellers</h4>
-              <p className="text-[11px] text-zinc-400 mt-0.5">Strict KYC & fraud detection</p>
+              <h4 className="text-slate-900 dark:text-zinc-100 text-xs font-bold">100% Verified Sellers</h4>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Strict KYC & fraud detection</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-[#0e0e12] border border-amber-500/20 hover:border-amber-400/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-zinc-800 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-zinc-100 text-xs font-bold">Hyperlocal PORTEX Cargo Dispatch</h4>
-              <p className="text-[11px] text-zinc-400 mt-0.5">2-Wheeler to 14ft heavy trucks</p>
+              <h4 className="text-slate-900 dark:text-zinc-100 text-xs font-bold">Hyperlocal PORTEX Cargo Dispatch</h4>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">2-Wheeler to 14ft heavy trucks</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-[#0e0e12] border border-amber-500/20 hover:border-amber-400/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-zinc-800 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-zinc-100 text-xs font-bold">Escrow Purchase Safety</h4>
-              <p className="text-[11px] text-zinc-400 mt-0.5">Funds released upon delivery</p>
+              <h4 className="text-slate-900 dark:text-zinc-100 text-xs font-bold">Escrow Purchase Safety</h4>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">Funds released upon delivery</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 p-4 rounded-2xl bg-[#0e0e12] border border-amber-500/20 hover:border-amber-400/40 transition-colors">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+          <div className="flex items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-zinc-800 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-zinc-100 text-xs font-bold">Digital Proof of Delivery</h4>
-              <p className="text-[11px] text-zinc-400 mt-0.5">OTP verification & signatures</p>
+              <h4 className="text-slate-900 dark:text-zinc-100 text-xs font-bold">Digital Proof of Delivery</h4>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">OTP verification & signatures</p>
             </div>
           </div>
         </div>
@@ -64,27 +64,27 @@ export default function Footer() {
           {/* Col 1: Brand Info */}
           <div className="col-span-2 space-y-4">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-yellow-400 flex items-center justify-center text-black font-black text-lg shadow-md shadow-amber-500/20">
+              <div className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-amber-400 flex items-center justify-center text-white dark:text-black font-black text-lg">
                 P
               </div>
-              <span className="text-xl font-black text-white tracking-tight">
-                PORT<span className="text-amber-400">EX</span>
+              <span className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                PORT<span className="text-amber-500 dark:text-amber-400">EX</span>
               </span>
             </Link>
-            <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed max-w-sm">
               PORTEX is India’s unified commerce &amp; fleet platform combining PORTEX TradeSquare escrow exchange and PORTEX Cargo hyperlocal logistics. Buy locally or book verified bikes and commercial trucks to your doorstep within hours.
             </p>
 
             {/* Business Registration Reference Badge */}
-            <div className="p-3.5 rounded-2xl bg-[#0d0d10] border border-amber-500/25 text-[11px] space-y-1">
-              <div className="text-amber-300 font-bold flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#111318] border border-slate-200 dark:border-zinc-800 text-[11px] space-y-1">
+              <div className="text-amber-700 dark:text-amber-300 font-bold flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 Operating Entity: {businessProfile.legalName}
               </div>
-              <div className="text-zinc-400 font-mono text-[10px]">
+              <div className="text-slate-600 dark:text-zinc-400 font-mono text-[10px]">
                 GSTIN: {businessProfile.gstin} &bull; {businessProfile.jurisdiction}
               </div>
-              <div className="text-zinc-500 text-[10px] truncate">
+              <div className="text-slate-500 dark:text-zinc-500 text-[10px] truncate">
                 Regd: {businessProfile.principalAddress}
               </div>
             </div>
@@ -92,7 +92,7 @@ export default function Footer() {
 
           {/* Col 2: Marketplace */}
           <div className="space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">Marketplace</h5>
+            <h5 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-amber-400">TradeSquare</h5>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/marketplace" className="hover:text-amber-300 transition-colors">
@@ -115,16 +115,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/sell" className="hover:text-amber-300 transition-colors font-bold text-amber-400">
+                <Link href="/sell" className="hover:text-amber-600 dark:hover:text-amber-300 transition-colors font-bold text-amber-600 dark:text-amber-400">
                   + Post a Free Ad
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Col 3: Logistics (Porter) */}
+          {/* Col 3: Logistics (PORTEX Cargo) */}
           <div className="space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">PORTEX Cargo</h5>
+            <h5 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-amber-400">PORTEX Cargo</h5>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/deliver" className="hover:text-amber-300 transition-colors">
@@ -137,8 +137,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/deliver" className="hover:text-amber-300 transition-colors">
-                  Tata Ace (Chota Hathi)
+                <Link href="/deliver" className="hover:text-amber-600 dark:hover:text-amber-300 transition-colors">
+                  Mini Truck Carrier
                 </Link>
               </li>
               <li>
@@ -147,7 +147,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/driver" className="hover:text-amber-300 transition-colors text-amber-400 font-bold flex items-center gap-1">
+                <Link href="/driver" className="hover:text-amber-600 dark:hover:text-amber-300 transition-colors text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                   Driver Partner Hub <ArrowUpRight className="w-3 h-3" />
                 </Link>
               </li>
@@ -156,15 +156,15 @@ export default function Footer() {
 
           {/* Col 4: Platform & Support */}
           <div className="space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">Enterprise & Trust</h5>
+            <h5 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-amber-400">Enterprise &amp; Trust</h5>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/business" className="hover:text-amber-300 transition-colors flex items-center gap-1 text-emerald-400 font-bold">
+                <Link href="/business" className="hover:text-emerald-600 dark:hover:text-emerald-300 transition-colors flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
                   Business Logistics Desk <ArrowUpRight className="w-3 h-3" />
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="hover:text-amber-300 transition-colors flex items-center gap-1 text-amber-400 font-bold">
+                <Link href="/admin" className="hover:text-amber-600 dark:hover:text-amber-300 transition-colors flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
                   Admin Operations <ArrowUpRight className="w-3 h-3" />
                 </Link>
               </li>
@@ -218,14 +218,14 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-zinc-800 text-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-zinc-500">
+        <div className="pt-8 border-t border-slate-200 dark:border-zinc-800 text-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-slate-500 dark:text-zinc-500">
             &copy; {new Date().getFullYear()} PORTEX Platform. All rights reserved. Developed for {businessProfile.legalName}.
           </p>
-          <div className="flex items-center gap-4 text-zinc-500 text-xs">
-            <span className="text-amber-400/80 font-medium">Obsidian Gold Edition</span>
+          <div className="flex items-center gap-4 text-slate-500 dark:text-zinc-500 text-xs">
+            <span className="text-amber-600 dark:text-amber-400 font-medium">Unified Logistics &amp; Trade</span>
             <span>&bull;</span>
-            <span>Built with Next.js, TypeScript & Tailwind CSS</span>
+            <span>Built with Next.js, TypeScript &amp; Tailwind CSS</span>
           </div>
         </div>
       </div>

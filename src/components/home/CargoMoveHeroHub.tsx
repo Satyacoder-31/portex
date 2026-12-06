@@ -364,35 +364,35 @@ export default function CargoMoveHeroHub() {
   return (
     <section
       id="pillar-cargomove"
-      className="rounded-3xl bg-[#111318] text-zinc-100 border border-zinc-800 border-t-4 border-t-emerald-500 shadow-lg p-5 sm:p-8 space-y-6"
+      className="rounded-3xl bg-white dark:bg-[#111318] text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 border-t-4 border-t-emerald-500 dark:border-t-emerald-500 shadow-sm p-5 sm:p-8 space-y-6 transition-colors"
     >
       {/* Top PORTEX Cargo Header + City Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-zinc-800 pb-5">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-emerald-400 text-[11px] font-bold tracking-wide">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-zinc-900 border border-emerald-200 dark:border-zinc-700 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold tracking-wide">
             <Truck className="w-3.5 h-3.5" />
             <span>SECTION 1 &bull; PORTEX CARGO LOGISTICS</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-            PORTEX <span className="text-emerald-400">Cargo</span> &bull; Fleet &amp; Parcel Dispatch
+          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+            PORTEX <span className="text-emerald-600 dark:text-emerald-400">Cargo</span> &bull; Fleet &amp; Parcel Dispatch
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 max-w-2xl">
             From 20kg bike couriers to 3.5-ton intercity carriers with automatic Ola Maps address suggestions, live GPS tracking, OTP security, and GST invoicing.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-zinc-900/90 border border-zinc-700 rounded-xl px-3 py-2 flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-emerald-400" />
+          <div className="bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-xl px-3 py-2 flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <select
               aria-label="Select Operating City"
               value={activeCityName}
               onChange={e => handleCitySelect(e.target.value)}
-              className="bg-transparent text-xs font-bold text-white outline-none cursor-pointer"
+              className="bg-transparent text-xs font-bold text-slate-900 dark:text-white outline-none cursor-pointer"
             >
               {(serviceAreas.length ? serviceAreas : [{ city: 'Lucknow' }, { city: 'Kanpur' }, { city: 'Delhi NCR' }, { city: 'Bengaluru' }]).map(
                 area => (
-                  <option key={area.city} value={area.city} className="bg-zinc-900 text-white">
+                  <option key={area.city} value={area.city} className="bg-white dark:bg-zinc-900 text-slate-900 dark:text-white">
                     {area.city} Fleet Active
                   </option>
                 )
@@ -401,14 +401,14 @@ export default function CargoMoveHeroHub() {
           </div>
           <Link
             href="/business"
-            className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 transition"
           >
             <Building2 className="w-3.5 h-3.5" />
             <span>Business Desk</span>
           </Link>
           <Link
             href="/help"
-            className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-bold flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 text-xs font-bold flex items-center gap-1.5"
           >
             <Headphones className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Support</span>
@@ -421,10 +421,10 @@ export default function CargoMoveHeroHub() {
         <form
           ref={formContainerRef}
           onSubmit={handleQuickEstimate}
-          className="lg:col-span-8 bg-zinc-950/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
+          className="lg:col-span-8 bg-slate-50 dark:bg-zinc-950/90 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
+            <span className="text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               Instant Fare &amp; Vehicle Finder
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -432,7 +432,7 @@ export default function CargoMoveHeroHub() {
                 type="button"
                 onClick={handleUseCurrentLocation}
                 disabled={detectingGps}
-                className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 hover:bg-emerald-200 dark:hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-500/35 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
               >
                 {detectingGps ? <Loader2 className="w-3 h-3 animate-spin" /> : <LocateFixed className="w-3 h-3" />}
                 <span>Detect GPS</span>
@@ -444,7 +444,7 @@ export default function CargoMoveHeroHub() {
                   setDropLat(26.8351);
                   setDropLng(81.0085);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white text-[11px] font-semibold cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white text-[11px] font-semibold cursor-pointer"
               >
                 Gomti Nagar
               </button>
@@ -455,7 +455,7 @@ export default function CargoMoveHeroHub() {
                   setDropLat(26.7606);
                   setDropLng(80.8893);
                 }}
-                className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-white text-[11px] font-semibold cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white text-[11px] font-semibold cursor-pointer"
               >
                 Amausi Hub
               </button>
@@ -464,7 +464,7 @@ export default function CargoMoveHeroHub() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 relative">
             <div className="relative">
-              <label className="block text-[10px] font-bold uppercase text-emerald-300 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300 mb-1">
                 Pickup Location (Auto-Suggests as you type)
               </label>
               <div className="relative">
@@ -480,7 +480,7 @@ export default function CargoMoveHeroHub() {
                     searchSuggestions(e.target.value, 'pickup');
                   }}
                   placeholder="Type pickup area, street, landmark..."
-                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-emerald-400 text-xs text-white outline-none"
+                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 focus:border-emerald-500 text-xs text-slate-900 dark:text-white outline-none"
                 />
                 {pickupText && (
                   <button
@@ -490,16 +490,16 @@ export default function CargoMoveHeroHub() {
                       setPickupText('');
                       setPickupSuggestions([]);
                     }}
-                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+                    className="absolute right-2.5 top-2.5 text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
               {(searchingTarget === 'pickup' || pickupSuggestions.length > 0) && (
-                <div className="absolute z-40 mt-1.5 w-full bg-[#11131a] border border-emerald-500/40 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                <div className="absolute z-40 mt-1.5 w-full bg-white dark:bg-[#11131a] border border-emerald-500/40 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
                   {searchingTarget === 'pickup' && (
-                    <div className="px-3 py-2.5 text-xs text-emerald-300 flex items-center gap-2">
+                    <div className="px-3 py-2.5 text-xs text-emerald-600 dark:text-emerald-300 flex items-center gap-2">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>Searching Ola Maps locations...</span>
                     </div>
@@ -509,12 +509,12 @@ export default function CargoMoveHeroHub() {
                       type="button"
                       key={s.placeId || idx}
                       onClick={() => selectSuggestion(s, 'pickup')}
-                      className="w-full text-left px-3 py-2.5 hover:bg-emerald-500/15 border-b border-zinc-800/80 last:border-0 flex items-start gap-2.5 cursor-pointer"
+                      className="w-full text-left px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 border-b border-slate-100 dark:border-zinc-800/80 last:border-0 flex items-start gap-2.5 cursor-pointer"
                     >
-                      <MapPin className="w-3.5 h-3.5 text-emerald-400 mt-0.5 flex-shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-white truncate">{s.name || s.address}</div>
-                        <div className="text-[11px] text-zinc-400 truncate">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{s.name || s.address}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
                           {s.address || s.secondaryText}
                           {typeof s.distanceMeters === 'number' && ` • ${(s.distanceMeters / 1000).toFixed(1)} km`}
                         </div>
@@ -526,7 +526,7 @@ export default function CargoMoveHeroHub() {
             </div>
 
             <div className="relative">
-              <label className="block text-[10px] font-bold uppercase text-amber-300 mb-1">
+              <label className="block text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300 mb-1">
                 Drop Destination (Auto-Suggests as you type)
               </label>
               <div className="relative">
@@ -542,7 +542,7 @@ export default function CargoMoveHeroHub() {
                     searchSuggestions(e.target.value, 'drop');
                   }}
                   placeholder="Type drop market, flat, hub..."
-                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-amber-400 text-xs text-white outline-none"
+                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 focus:border-amber-500 text-xs text-slate-900 dark:text-white outline-none"
                 />
                 {dropText && (
                   <button
@@ -552,16 +552,16 @@ export default function CargoMoveHeroHub() {
                       setDropText('');
                       setDropSuggestions([]);
                     }}
-                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+                    className="absolute right-2.5 top-2.5 text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
               {(searchingTarget === 'drop' || dropSuggestions.length > 0) && (
-                <div className="absolute z-40 mt-1.5 w-full bg-[#11131a] border border-amber-500/40 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                <div className="absolute z-40 mt-1.5 w-full bg-white dark:bg-[#11131a] border border-amber-500/40 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
                   {searchingTarget === 'drop' && (
-                    <div className="px-3 py-2.5 text-xs text-amber-300 flex items-center gap-2">
+                    <div className="px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>Searching Ola Maps locations...</span>
                     </div>
@@ -571,12 +571,12 @@ export default function CargoMoveHeroHub() {
                       type="button"
                       key={s.placeId || idx}
                       onClick={() => selectSuggestion(s, 'drop')}
-                      className="w-full text-left px-3 py-2.5 hover:bg-amber-500/15 border-b border-zinc-800/80 last:border-0 flex items-start gap-2.5 cursor-pointer"
+                      className="w-full text-left px-3 py-2.5 hover:bg-amber-50 dark:hover:bg-amber-500/15 border-b border-slate-100 dark:border-zinc-800/80 last:border-0 flex items-start gap-2.5 cursor-pointer"
                     >
-                      <MapPin className="w-3.5 h-3.5 text-amber-400 mt-0.5 flex-shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-white truncate">{s.name || s.address}</div>
-                        <div className="text-[11px] text-zinc-400 truncate">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{s.name || s.address}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
                           {s.address || s.secondaryText}
                           {typeof s.distanceMeters === 'number' && ` • ${(s.distanceMeters / 1000).toFixed(1)} km`}
                         </div>
@@ -595,7 +595,7 @@ export default function CargoMoveHeroHub() {
                   type="button"
                   key={c.id}
                   onClick={() => showToast(`Use coupon "${c.code}" on booking checkout: ${c.description}`)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-bold cursor-pointer hover:bg-amber-500/20"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] font-bold cursor-pointer hover:bg-amber-200 dark:hover:bg-amber-500/20"
                 >
                   <Tag className="w-3 h-3" />
                   <span>{c.code}</span>
@@ -606,14 +606,14 @@ export default function CargoMoveHeroHub() {
             <div className="flex items-center gap-2">
               <Link
                 href="/maps"
-                className="px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5"
               >
-                <Navigation className="w-3.5 h-3.5 text-emerald-400" />
+                <Navigation className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Ola Maps Explorer</span>
               </Link>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>Check Live Fare &amp; Book</span>
                 <ArrowRight className="w-4 h-4" />
@@ -623,26 +623,26 @@ export default function CargoMoveHeroHub() {
         </form>
 
         {/* Active Delivery / Recent Bookings Summary Card */}
-        <div className="lg:col-span-4 bg-zinc-950/85 border border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-4 bg-slate-50 dark:bg-zinc-950/85 border border-slate-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
           {activeTrip ? (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-400 uppercase">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-emerald-600 dark:text-emerald-400 uppercase">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   Active Shipment
                 </span>
-                <span className="text-[11px] font-mono text-zinc-400">#{activeTrip.trackingNumber}</span>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">#{activeTrip.trackingNumber}</span>
               </div>
-              <div className="text-sm font-black text-white">{activeTrip.vehicleName}</div>
-              <div className="text-xs text-zinc-400 space-y-1">
+              <div className="text-sm font-black text-slate-900 dark:text-white">{activeTrip.vehicleName}</div>
+              <div className="text-xs text-slate-600 dark:text-zinc-400 space-y-1">
                 <div className="truncate">From: {activeTrip.pickup?.address}</div>
                 <div className="truncate">To: {activeTrip.drop?.address}</div>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-zinc-800">
-                <span className="text-xs font-bold text-amber-300">{activeTrip.status.replace(/_/g, ' ')}</span>
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-zinc-800">
+                <span className="text-xs font-bold text-amber-600 dark:text-amber-300">{activeTrip.status.replace(/_/g, ' ')}</span>
                 <Link
                   href={`/tracking/${activeTrip.id}`}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black text-xs font-black hover:bg-emerald-400"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black hover:bg-emerald-500"
                 >
                   Track Live &rarr;
                 </Link>
@@ -651,8 +651,8 @@ export default function CargoMoveHeroHub() {
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase text-amber-400">Recent Fleet Activity</span>
-                <Link href="/dashboard" className="text-[11px] text-zinc-400 hover:text-white underline">
+                <span className="text-xs font-black uppercase text-amber-600 dark:text-amber-400">Recent Fleet Activity</span>
+                <Link href="/dashboard" className="text-[11px] text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white underline">
                   History
                 </Link>
               </div>
@@ -660,26 +660,26 @@ export default function CargoMoveHeroHub() {
                 <Link
                   key={d.id}
                   href={`/tracking/${d.id}`}
-                  className="block p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-emerald-500/40 transition"
+                  className="block p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-emerald-500/40 transition"
                 >
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-white truncate">{d.vehicleName}</span>
-                    <span className="text-emerald-400">₹{d.pricing?.totalAmount}</span>
+                    <span className="text-slate-900 dark:text-white truncate">{d.vehicleName}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">₹{d.pricing?.totalAmount}</span>
                   </div>
-                  <div className="text-[11px] text-zinc-400 truncate mt-0.5">{d.drop?.address}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">{d.drop?.address}</div>
                 </Link>
               ))}
               {recentDeliveries.length === 0 && (
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-600 dark:text-zinc-400">
                   Real-time GPS tracking, verified driver KYC, and digital Proof of Delivery included on every ride.
                 </p>
               )}
             </div>
           )}
 
-          <div className="pt-2 border-t border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400">
+          <div className="pt-2 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
             <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               OTP Handover Security
             </span>
             <span>{vehicles.length || 6} Fleet Classes</span>
@@ -691,14 +691,14 @@ export default function CargoMoveHeroHub() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm sm:text-base font-black text-white">
+            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
               Delivery &amp; Transport Services in {activeCityName}
             </h2>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400">
               Showing {visibleServices.length} enabled logistics categories for {activeCityName}
             </p>
           </div>
-          <Link href="/deliver" className="text-xs font-bold text-emerald-400 hover:underline flex items-center gap-1">
+          <Link href="/deliver" className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
             <span>Compare All Fares</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -712,25 +712,25 @@ export default function CargoMoveHeroHub() {
               <Link
                 key={service.key}
                 href={service.href}
-                className="group p-3.5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-emerald-500/50 transition-all flex items-center gap-3.5"
+                className="group p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/90 hover:bg-white dark:hover:bg-zinc-900 border border-slate-200 dark:border-zinc-800 hover:border-emerald-500/50 transition-all flex items-center gap-3.5"
               >
                 <div
-                  className="w-11 h-11 rounded-xl bg-zinc-800 border border-zinc-700 text-emerald-400 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-500 group-hover:text-zinc-950 group-hover:border-emerald-400 transition-colors"
+                  className="w-11 h-11 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-500 transition-colors"
                 >
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs sm:text-sm font-black text-white truncate">
+                    <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                       {service.title}
                     </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-zinc-200 flex-shrink-0">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-zinc-200 flex-shrink-0">
                       {service.badge}
                     </span>
                   </div>
-                  <p className="text-[11px] text-zinc-400 truncate mt-0.5">{service.subtitle}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">{service.subtitle}</p>
                   {liveRate && (
-                    <div className="text-[10px] font-bold text-emerald-400 mt-1">
+                    <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                       Starts ₹{liveRate.baseFare} + ₹{liveRate.perKmRate}/km &bull; Up to {liveRate.maxPayloadKg} kg
                     </div>
                   )}
@@ -742,23 +742,23 @@ export default function CargoMoveHeroHub() {
       </div>
 
       {/* Quick Promotional Enterprise Banner */}
-      <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-amber-400 text-zinc-950 flex items-center justify-center font-black flex-shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-bold text-white">
+            <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
               PORTEX Business Fleet &bull; Bulk CSV Dispatch, Recurring Trips &amp; Monthly GST Credit
             </div>
-            <div className="text-[11px] text-zinc-400">
+            <div className="text-[11px] text-slate-600 dark:text-zinc-400">
               Schedule recurring warehouse runs, manage docks &amp; integrate via REST API.
             </div>
           </div>
         </div>
         <Link
           href="/business"
-          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black whitespace-nowrap self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-400 hover:bg-slate-800 dark:hover:bg-amber-300 text-white dark:text-zinc-950 text-xs font-black whitespace-nowrap self-start sm:self-auto"
         >
           Open Business Portal &rarr;
         </Link>

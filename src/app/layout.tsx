@@ -34,15 +34,15 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'PORTEX — Unified Marketplace & Hyperlocal On-Demand Logistics',
+  title: 'PORTEX — PORTEX Cargo Logistics & TradeSquare Marketplace',
   description:
-    'Buy, sell, and instantly book Porter-style mini trucks and 2-wheelers. Real-time GPS tracking, escrow safety, and verified sellers powered by Mango Tech Enterprises.',
+    'Book verified 2-wheelers, mini trucks and heavy commercial carriers on PORTEX Cargo, or buy and sell inspected items with escrow protection on PORTEX TradeSquare.',
   keywords: [
     'marketplace',
     'hyperlocal delivery',
-    'porter logistics',
-    'olx classifieds',
-    'tata ace booking',
+    'portex cargo',
+    'portex tradesquare',
+    'mini truck booking',
     'secondhand buy sell',
     'live gps tracking',
   ],
@@ -72,7 +72,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100 selection:bg-amber-500 selection:text-black transition-colors duration-200 overflow-x-hidden w-full max-w-full">
+      <body className="min-h-screen flex flex-col bg-[#f6f7f9] text-slate-900 dark:bg-[#0c0d10] dark:text-zinc-100 selection:bg-amber-500 selection:text-black transition-colors duration-200 overflow-x-hidden w-full max-w-full">
         <PortexProvider>
           <Navbar />
           <main className="flex-1 pb-24 md:pb-0 overflow-x-hidden w-full max-w-full">{children}</main>
