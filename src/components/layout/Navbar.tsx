@@ -181,7 +181,7 @@ export default function Navbar() {
                 P
               </div>
               <span className="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
-                PORT<span className="text-amber-500 dark:text-amber-400">EX</span>
+                PORTEX
               </span>
             </Link>
 
@@ -278,7 +278,7 @@ export default function Navbar() {
             ) : (
               <Link
                 href="/sell"
-                className="hidden xl:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs whitespace-nowrap transition-colors"
+                className="hidden xl:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold text-xs whitespace-nowrap transition-colors"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>+ Post Ad</span>
@@ -536,13 +536,13 @@ export default function Navbar() {
             <div className="flex items-center gap-1.5">
               <Link
                 href="/deliver"
-                className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 font-semibold whitespace-nowrap hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
+                className="px-3 py-1 rounded-full bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 font-semibold whitespace-nowrap hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 Book Cargo
               </Link>
               <Link
                 href="/sell"
-                className="px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-400/15 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 font-semibold whitespace-nowrap"
+                className="px-3 py-1 rounded-full bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 font-semibold whitespace-nowrap hover:bg-zinc-100 dark:hover:bg-zinc-800"
               >
                 + Sell Item
               </Link>
@@ -562,7 +562,7 @@ export default function Navbar() {
                 href="/api/apk"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 font-semibold whitespace-nowrap"
+                className="hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold whitespace-nowrap"
                 title="Download Android App (APK v1.0.2)"
               >
                 <Smartphone className="w-3.5 h-3.5" />

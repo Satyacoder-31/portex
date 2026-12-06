@@ -105,7 +105,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
             {/* Price & Views */}
             <div className="flex items-baseline justify-between mb-1 sm:mb-1.5 gap-1">
               <div className="flex items-baseline gap-1 sm:gap-2 truncate">
-                <span className="text-sm sm:text-lg md:text-xl font-black text-slate-900 dark:text-amber-400 truncate">
+                <span className="text-sm sm:text-lg md:text-xl font-bold text-zinc-900 dark:text-white truncate">
                   ₹{listing.price.toLocaleString('en-IN')}
                 </span>
                 {listing.originalPrice && (
@@ -115,7 +115,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
                 )}
               </div>
               <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-zinc-400 flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
-                <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 dark:text-amber-400/70" /> {listing.views}
+                <Eye className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-400 dark:text-zinc-500" /> {listing.views}
               </span>
             </div>
 
