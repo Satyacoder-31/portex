@@ -364,17 +364,21 @@ export default function CargoMoveHeroHub() {
   return (
     <section
       id="pillar-cargomove"
-      className="rounded-3xl bg-white dark:bg-[#141417] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 shadow-xs p-5 sm:p-8 space-y-6 transition-colors"
+      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-sky-50/55 to-teal-50/65 dark:from-[#111520] dark:via-[#121c2a] dark:to-[#0e1d24] text-zinc-900 dark:text-zinc-100 border border-sky-200/80 dark:border-sky-900/45 shadow-xs p-5 sm:p-8 space-y-6 transition-colors"
     >
       {/* Top PORTEX Cargo Header + City Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-sky-100 dark:border-sky-900/40 pb-5">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold tracking-wide">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-sky-500/10 to-teal-500/10 border border-sky-200/80 dark:border-sky-500/25 text-sky-700 dark:text-sky-300 text-[11px] font-semibold tracking-wide">
             <Truck className="w-3.5 h-3.5" />
             <span>SECTION 1 &bull; PORTEX CARGO LOGISTICS</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            PORTEX Cargo &bull; Fleet &amp; Parcel Dispatch
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            PORTEX{' '}
+            <span className="bg-gradient-to-r from-sky-600 to-teal-600 dark:from-sky-400 dark:to-teal-300 bg-clip-text text-transparent">
+              Cargo
+            </span>{' '}
+            &bull; Fleet &amp; Parcel Dispatch
           </h2>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">
             From 20kg bike couriers to 3.5-ton intercity carriers with automatic Ola Maps address suggestions, live GPS tracking, OTP security, and GST invoicing.
@@ -382,8 +386,8 @@ export default function CargoMoveHeroHub() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-full px-3 py-2 flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-zinc-700 dark:text-zinc-300" />
+          <div className="bg-white/90 dark:bg-slate-900/90 border border-sky-200/80 dark:border-slate-700 rounded-full px-3 py-2 flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-sky-600 dark:text-sky-400" />
             <select
               aria-label="Select Operating City"
               value={activeCityName}
@@ -401,14 +405,14 @@ export default function CargoMoveHeroHub() {
           </div>
           <Link
             href="/business"
-            className="px-3.5 py-2 rounded-full bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 rounded-full bg-white/90 dark:bg-slate-900/90 hover:bg-sky-50 dark:hover:bg-slate-800 border border-sky-200/80 dark:border-slate-700 text-slate-800 dark:text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition"
           >
-            <Building2 className="w-3.5 h-3.5" />
+            <Building2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
             <span>Business Desk</span>
           </Link>
           <Link
             href="/help"
-            className="px-3 py-2 rounded-full bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5"
+            className="px-3 py-2 rounded-full bg-white/90 dark:bg-slate-900/90 hover:bg-sky-50 dark:hover:bg-slate-800 border border-sky-200/80 dark:border-slate-700 text-slate-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5"
           >
             <Headphones className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Support</span>
@@ -421,7 +425,7 @@ export default function CargoMoveHeroHub() {
         <form
           ref={formContainerRef}
           onSubmit={handleQuickEstimate}
-          className="lg:col-span-8 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
+          className="lg:col-span-8 bg-gradient-to-b from-white/95 to-sky-50/70 dark:from-slate-900/80 dark:to-slate-950/90 border border-sky-100 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
@@ -613,7 +617,7 @@ export default function CargoMoveHeroHub() {
               </Link>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-sky-500/20 cursor-pointer transition-all"
               >
                 <span>Check Live Fare &amp; Book</span>
                 <ArrowRight className="w-4 h-4" />
@@ -623,7 +627,7 @@ export default function CargoMoveHeroHub() {
         </form>
 
         {/* Active Delivery / Recent Bookings Summary Card */}
-        <div className="lg:col-span-4 bg-zinc-50 dark:bg-zinc-950/80 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-4 bg-gradient-to-b from-white/95 to-teal-50/60 dark:from-slate-900/80 dark:to-slate-950/90 border border-sky-100 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
           {activeTrip ? (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
@@ -712,10 +716,10 @@ export default function CargoMoveHeroHub() {
               <Link
                 key={service.key}
                 href={service.href}
-                className="group p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/80 hover:bg-white dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 transition-all flex items-center gap-3.5"
+                className="group p-3.5 rounded-2xl bg-gradient-to-b from-white to-sky-50/70 dark:from-slate-900/90 dark:to-[#111c26] hover:border-sky-400/70 border border-sky-100/90 dark:border-slate-800 hover:shadow-md hover:shadow-sky-500/10 transition-all flex items-center gap-3.5"
               >
                 <div
-                  className="w-11 h-11 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 flex items-center justify-center flex-shrink-0 group-hover:bg-zinc-900 group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-black transition-colors"
+                  className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500/15 to-teal-500/15 dark:from-sky-500/20 dark:to-teal-500/20 border border-sky-200/60 dark:border-sky-700/40 text-sky-700 dark:text-sky-300 flex items-center justify-center flex-shrink-0 group-hover:from-sky-600 group-hover:to-teal-600 group-hover:text-white group-hover:border-transparent transition-all"
                 >
                   <Icon className="w-5 h-5" />
                 </div>
@@ -742,23 +746,23 @@ export default function CargoMoveHeroHub() {
       </div>
 
       {/* Quick Promotional Enterprise Banner */}
-      <div className="rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-teal-950 border border-indigo-800/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-black flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-teal-400 text-slate-950 flex items-center justify-center font-black flex-shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white">
+            <div className="text-xs sm:text-sm font-bold text-white">
               PORTEX Business Fleet &bull; Bulk CSV Dispatch, Recurring Trips &amp; Monthly GST Credit
             </div>
-            <div className="text-[11px] text-zinc-600 dark:text-zinc-400">
+            <div className="text-[11px] text-slate-300">
               Schedule recurring warehouse runs, manage docks &amp; integrate via REST API.
             </div>
           </div>
         </div>
         <Link
           href="/business"
-          className="px-4 py-2 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-black text-xs font-semibold whitespace-nowrap self-start sm:self-auto"
+          className="px-4 py-2 rounded-full bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 text-xs font-bold whitespace-nowrap self-start sm:self-auto transition-all"
         >
           Open Business Portal &rarr;
         </Link>

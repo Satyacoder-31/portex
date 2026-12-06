@@ -163,8 +163,10 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-white/95 dark:bg-[#0f1014]/95 text-slate-900 dark:text-white backdrop-blur-2xl border-b border-slate-200 dark:border-zinc-800/90 transition-colors shadow-xs w-full max-w-full overflow-x-clip">
-        {/* Tier 1: Editorial Header with Centered Floating Pill Menu */}
+      <header className="sticky top-0 z-50 bg-white/90 dark:bg-[#0f1118]/90 text-slate-900 dark:text-white backdrop-blur-2xl border-b border-indigo-100/80 dark:border-indigo-950/60 transition-colors shadow-xs w-full max-w-full overflow-x-clip">
+        {/* Subtle top gradient hairline */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-indigo-600 via-sky-500 to-teal-500" />
+        {/* Clean Single-Row Header */}
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 w-full">
           {/* Left: Mobile Trigger, Brand Lockup & City Picker */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -173,15 +175,15 @@ export default function Navbar() {
               className="md:hidden p-2 rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
               aria-label="Open navigation menu"
             >
-              <Menu className="w-5 h-5 text-slate-900 dark:text-amber-400" />
+              <Menu className="w-5 h-5 text-slate-900 dark:text-indigo-300" />
             </button>
 
-            <Link href="/" className="flex items-center gap-2 group shrink-0">
-              <div className="w-8 h-8 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center font-black text-base transition-transform group-hover:scale-105">
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-slate-900 via-indigo-800 to-teal-600 dark:from-indigo-500 dark:to-teal-500 text-white flex items-center justify-center font-black text-base shadow-sm transition-transform group-hover:scale-105">
                 P
               </div>
               <span className="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
-                PORTEX
+                PORT<span className="bg-gradient-to-r from-indigo-600 to-teal-500 dark:from-indigo-400 dark:to-teal-400 bg-clip-text text-transparent">EX</span>
               </span>
             </Link>
 
@@ -189,10 +191,10 @@ export default function Navbar() {
             <div className="relative" ref={cityDropdownRef}>
               <button
                 onClick={() => setShowCityDropdown(!showCityDropdown)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-xs font-semibold transition-all border border-slate-200 dark:border-zinc-800 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-slate-50 to-indigo-50/70 dark:from-zinc-900 dark:to-indigo-950/40 hover:from-indigo-50 hover:to-sky-50 dark:hover:from-zinc-800 dark:hover:to-indigo-950/60 text-slate-700 dark:text-zinc-200 text-xs font-semibold transition-all border border-indigo-100 dark:border-zinc-800 cursor-pointer"
               >
-                <MapPin className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="truncate max-w-[68px] sm:max-w-[100px]">{selectedCity}</span>
+                <MapPin className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span className="truncate max-w-[68px] sm:max-w-[96px]">{selectedCity}</span>
                 <ChevronDown className="w-3 h-3 text-slate-400 dark:text-zinc-500 shrink-0" />
               </button>
 
@@ -226,17 +228,16 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Center: Signature Floating Pill Menu (Desktop) */}
+          {/* Center: Clean 4-Item Floating Pill Menu (Desktop) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-0.5 rounded-full bg-slate-100 dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 p-1"
+            className="hidden md:flex items-center gap-0.5 rounded-full bg-gradient-to-r from-slate-100/90 via-indigo-50/70 to-sky-50/80 dark:from-zinc-900/95 dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 p-1"
           >
             {[
               { href: '/', label: 'Home' },
               { href: '/deliver', label: 'Cargo' },
               { href: '/marketplace', label: 'TradeSquare' },
               { href: '/maps', label: 'Maps' },
-              { href: '/business', label: 'Business' },
             ].map(item => {
               const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               return (
@@ -245,7 +246,7 @@ export default function Navbar() {
                   href={item.href}
                   className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${
                     isActive
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-black font-bold shadow-xs'
+                      ? 'bg-gradient-to-r from-slate-900 via-indigo-900 to-teal-800 dark:from-indigo-500 dark:to-teal-500 text-white font-bold shadow-sm'
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -255,67 +256,69 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right: Clean Actions + Grouped Icon Capsule + Pill Auth */}
+          {/* Right: Search Toggle + Primary CTA + Utility Capsule + Profile Pill */}
           <div className="flex items-center gap-2 shrink-0">
-            {/* Mobile Search Icon Toggle */}
+            {/* Compact Search Toggle (Desktop & Mobile) */}
             <button
               onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
-              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
-              aria-label="Search"
+              className="flex items-center gap-1.5 h-9 px-2.5 lg:px-3.5 rounded-full bg-gradient-to-r from-slate-50 to-indigo-50/60 dark:from-zinc-900 dark:to-[#161a26] hover:from-indigo-50 hover:to-sky-50 dark:hover:from-zinc-800 border border-indigo-100 dark:border-zinc-800 text-slate-600 dark:text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
+              aria-label="Toggle search bar"
+              title="Search marketplace, vehicles & places"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="hidden lg:inline">Search</span>
             </button>
 
-            {/* Primary CTA on tablet/desktop */}
+            {/* Primary CTA on large desktop */}
             {userRole === 'DRIVER' ? (
               <Link
                 href="/driver"
-                className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold text-xs border border-amber-300 dark:border-amber-500/35 whitespace-nowrap"
+                className="hidden lg:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold text-xs shadow-xs whitespace-nowrap"
               >
-                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
                 <span>Pilot Cockpit</span>
               </Link>
             ) : (
               <Link
                 href="/sell"
-                className="hidden xl:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-black font-semibold text-xs whitespace-nowrap transition-colors"
+                className="hidden xl:flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-gradient-to-r from-indigo-600 via-violet-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-semibold text-xs shadow-sm whitespace-nowrap transition-all"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
-                <span>+ Post Ad</span>
+                <span>Post Ad</span>
               </Link>
             )}
 
             {/* Grouped Clean Utility Icons Capsule */}
-            <div className="hidden sm:flex items-center gap-0.5 bg-slate-100 dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 rounded-full p-0.5">
+            <div className="hidden sm:flex items-center gap-0.5 bg-gradient-to-r from-slate-100 to-indigo-50/60 dark:from-zinc-900 dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 rounded-full p-0.5">
               <Link
                 href="/chat"
-                className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors"
+                className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors"
                 title="Chat & Offers"
               >
                 <MessageSquare className="w-4 h-4" />
                 {unreadMessagesCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-rose-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white text-[9px] font-black rounded-full flex items-center justify-center">
                     {unreadMessagesCount}
                   </span>
                 )}
               </Link>
               <Link
                 href="/tracking"
-                className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors"
+                className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors"
                 title="Active Shipments"
               >
                 <Package className="w-4 h-4" />
                 {activeDeliveriesCount > 0 && (
-                  <span className="w-2 h-2 bg-emerald-500 rounded-full absolute top-1 right-1" />
+                  <span className="w-2 h-2 bg-teal-500 rounded-full absolute top-1 right-1" />
                 )}
               </Link>
               <button
                 onClick={toggleTheme}
-                className="p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-amber-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 aria-label="Toggle dark and light mode"
               >
-                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-700" />}
               </button>
             </div>
 
@@ -463,6 +466,16 @@ export default function Navbar() {
                         <Settings className="w-4 h-4 text-purple-500" />
                         <span>Edit Profile &amp; Settings</span>
                       </Link>
+                      <a
+                        href="/api/apk"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowProfileDropdown(false)}
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                      >
+                        <Smartphone className="w-4 h-4 text-teal-500" />
+                        <span>Download Android App (APK)</span>
+                      </a>
 
                       {/* Theme Switcher inside Profile Menu */}
                       <button
@@ -501,89 +514,18 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Tier 2: Crisp Full-Width Search & Partner Quick Links (Light & Dark Aware) */}
-        <div className="hidden md:block border-t border-slate-200/80 dark:border-zinc-800/80 bg-slate-50/90 dark:bg-[#0b0c10]/95 transition-colors">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-4 text-xs">
-            <form
-              onSubmit={handleSearchSubmit}
-              className="flex-1 max-w-xl h-8 flex items-center bg-white dark:bg-zinc-900 rounded-full border border-slate-200 dark:border-zinc-800 focus-within:border-slate-400 dark:focus-within:border-zinc-600 pl-3 pr-1 gap-2"
-            >
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0" />
-              <input
-                type="text"
-                placeholder={getSearchPlaceholder(userRole)}
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 focus:outline-none min-w-0"
-              />
-              <button
-                type="button"
-                onClick={() => openVoiceSearch()}
-                className="p-1 text-slate-400 dark:text-zinc-400 hover:text-amber-500 dark:hover:text-amber-400 rounded-full cursor-pointer shrink-0"
-                title="Voice Search"
-                aria-label="Voice search"
-              >
-                <Mic className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="submit"
-                className="h-6 px-3 bg-slate-900 dark:bg-white text-white dark:text-black text-[11px] font-bold rounded-full cursor-pointer shrink-0"
-              >
-                Search
-              </button>
-            </form>
-
-            <div className="flex items-center gap-1.5">
-              <Link
-                href="/deliver"
-                className="px-3 py-1 rounded-full bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 font-semibold whitespace-nowrap hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              >
-                Book Cargo
-              </Link>
-              <Link
-                href="/sell"
-                className="px-3 py-1 rounded-full bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 font-semibold whitespace-nowrap hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              >
-                + Sell Item
-              </Link>
-              <Link
-                href="/driver"
-                className="px-2.5 py-1 rounded-lg font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
-              >
-                Driver Hub
-              </Link>
-              <Link
-                href="/admin"
-                className="px-2.5 py-1 rounded-lg font-semibold text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white whitespace-nowrap"
-              >
-                Admin
-              </Link>
-              <a
-                href="/api/apk"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden xl:flex items-center gap-1 px-2.5 py-1 rounded-lg text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold whitespace-nowrap"
-                title="Download Android App (APK v1.0.2)"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>App</span>
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile Search Overlay Bar (Toggles when mobile search clicked) */}
+        {/* Expandable Quick Search Overlay Bar (Desktop & Mobile, only shown when toggled) */}
         {mobileSearchOpen && (
-          <div className="md:hidden px-4 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 animate-in fade-in slide-in-from-top-2">
-            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+          <div className="px-4 py-3 bg-gradient-to-r from-slate-50 via-indigo-50/50 to-sky-50/50 dark:from-[#0e1017] dark:via-[#121625] dark:to-[#0f1722] border-t border-indigo-100/80 dark:border-zinc-800 animate-in fade-in slide-in-from-top-2">
+            <form onSubmit={handleSearchSubmit} className="max-w-3xl mx-auto flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-indigo-500 dark:text-indigo-400" />
                 <input
                   type="text"
                   placeholder={getSearchPlaceholder(userRole)}
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-9 py-2 bg-white dark:bg-slate-800 rounded-xl text-xs border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                  className="w-full pl-10 pr-10 py-2 bg-white dark:bg-zinc-900 rounded-full text-xs border border-indigo-200/80 dark:border-zinc-700 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 shadow-xs"
                   autoFocus
                 />
                 <button
@@ -592,7 +534,7 @@ export default function Navbar() {
                     setMobileSearchOpen(false);
                     openVoiceSearch();
                   }}
-                  className="absolute right-2 top-2 p-1 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 rounded-lg"
+                  className="absolute right-2.5 top-1.5 p-1 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 rounded-full cursor-pointer"
                   title="Speak search"
                   aria-label="Voice search"
                 >
@@ -601,9 +543,17 @@ export default function Navbar() {
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm"
+                className="px-5 py-2 bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white rounded-full text-xs font-bold shadow-sm cursor-pointer"
               >
                 Search
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileSearchOpen(false)}
+                className="p-2 rounded-full text-slate-500 hover:text-slate-800 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                aria-label="Close search"
+              >
+                <X className="w-4 h-4" />
               </button>
             </form>
           </div>
