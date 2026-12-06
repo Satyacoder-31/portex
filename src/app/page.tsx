@@ -236,11 +236,11 @@ export default function HomePage() {
                       <Link
                         key={item.id}
                         href={item.href}
-                        className={`group relative overflow-hidden rounded-t-[160px] border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${isCenter
-                          ? 'h-56 sm:h-64 col-span-2 sm:col-span-1'
+                        className={`group relative overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${isCenter
+                          ? '-mx-4 sm:mx-0 rounded-t-2xl sm:rounded-t-[160px] border-x-0 sm:border-x h-72 sm:h-64 col-span-2 sm:col-span-1'
                           : idx >= 3
-                            ? 'hidden sm:block h-44 sm:h-52'
-                            : 'h-44 sm:h-52'
+                            ? 'hidden sm:block rounded-t-[160px] h-44 sm:h-52'
+                            : 'rounded-t-[160px] h-44 sm:h-52'
                           }`}
                       >
                         <img
