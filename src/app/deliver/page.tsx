@@ -452,20 +452,20 @@ export default function DeliverPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6">
       {/* Header Banner */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#0e0e14] via-[#15151f] to-[#09090d] border border-indigo-500/30 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-white via-indigo-50/60 to-sky-50/75 dark:from-[#121522] dark:via-[#16192a] dark:to-[#0f1c24] border border-indigo-500/30 text-slate-900 dark:text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-[10px] font-black uppercase tracking-wider">
               PORTEX Cargo Engine
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-teal-700 dark:text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
               {routeSource === 'OLA_MAPS' ? 'Live Ola Maps Distance' : 'Geodesic Distance'}
             </span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black tracking-tight">
             Book Mini Trucks, 3-Wheelers &amp; Express 2-Wheelers On-Demand
           </h1>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-slate-600 dark:text-zinc-400">
             Dynamic route distance, multi-stop stops, instant driver matching, SHA-256 OTP handovers &amp; live GPS tracking.
           </p>
         </div>
@@ -473,9 +473,9 @@ export default function DeliverPage() {
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             href="/tracking"
-            className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-xs font-bold flex items-center gap-1.5"
           >
-            <Navigation className="w-3.5 h-3.5 text-sky-400" />
+            <Navigation className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />
             <span>My Deliveries</span>
           </Link>
           <Link
@@ -513,10 +513,10 @@ export default function DeliverPage() {
         {/* LEFT COLUMN: Locations, Stops, Cargo, Vehicle Selection */}
         <div className="lg:col-span-7 space-y-5">
           {/* 1. PICKUP, WAYPOINTS & DROP */}
-          <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-4 shadow-xl">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-400" />
+              <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-teal-600 dark:text-emerald-400" />
                 <span>1. Pickup, Intermediate Stops &amp; Destination</span>
               </h2>
               <button
@@ -527,7 +527,7 @@ export default function DeliverPage() {
                     { id: `wp-${Date.now()}`, address: '', lat: pickup.lat, lng: pickup.lng },
                   ])
                 }
-                className="px-2.5 py-1 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-sky-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-indigo-700 dark:text-sky-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Stop
               </button>
@@ -535,8 +535,8 @@ export default function DeliverPage() {
 
             {savedAddresses.length > 0 && (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                <span className="text-[10px] font-bold text-zinc-400 flex items-center gap-1 shrink-0">
-                  <Bookmark className="w-3 h-3 text-sky-400" /> Saved:
+                <span className="text-[10px] font-bold text-slate-600 dark:text-zinc-400 flex items-center gap-1 shrink-0">
+                  <Bookmark className="w-3 h-3 text-indigo-600 dark:text-sky-400" /> Saved:
                 </span>
                 {savedAddresses.map(addr => (
                   <button
@@ -553,7 +553,7 @@ export default function DeliverPage() {
                         contactPhone: addr.contactPhone || p.contactPhone,
                       }))
                     }
-                    className="px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] text-zinc-200 whitespace-nowrap cursor-pointer"
+                    className="px-2.5 py-1 rounded-full bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-[10px] text-slate-800 dark:text-zinc-200 whitespace-nowrap cursor-pointer"
                   >
                     Set Pickup: {addr.tag}
                   </button>
@@ -564,13 +564,13 @@ export default function DeliverPage() {
             {/* Pickup Box */}
             <div className="p-3.5 rounded-2xl bg-emerald-500/5 border border-emerald-500/25 space-y-2.5 relative">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-black text-emerald-400 uppercase tracking-wider">
+                <label className="text-[11px] font-black text-teal-600 dark:text-emerald-400 uppercase tracking-wider">
                   Pickup Location *
                 </label>
                 <button
                   type="button"
                   onClick={() => detectCurrentGpsFor('pickup')}
-                  className="text-[11px] font-bold text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-teal-700 dark:text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <LocateFixed className="w-3.5 h-3.5" /> Use Current GPS
                 </button>
@@ -586,13 +586,13 @@ export default function DeliverPage() {
                   handlePlaceSearch('pickup', val);
                 }}
                 placeholder="Search pickup street, hub, landmark..."
-                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-indigo-200 dark:border-zinc-700 text-xs text-white focus:outline-none focus:border-emerald-400"
               />
 
               {activeSearchSlot === 'pickup' && (searchingPlace || suggestions.length > 0) && (
-                <div className="absolute left-3 right-3 top-24 z-30 rounded-2xl bg-[#12121a] border border-zinc-700 shadow-2xl max-h-52 overflow-y-auto divide-y divide-zinc-800">
+                <div className="absolute left-3 right-3 top-24 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-indigo-200 dark:border-zinc-700 shadow-2xl max-h-52 overflow-y-auto divide-y divide-indigo-100 dark:divide-zinc-800">
                   {searchingPlace && (
-                    <div className="p-2.5 text-[11px] text-zinc-400 flex items-center gap-1.5">
+                    <div className="p-2.5 text-[11px] text-slate-600 dark:text-zinc-400 flex items-center gap-1.5">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching Ola Maps...
                     </div>
                   )}
@@ -601,10 +601,10 @@ export default function DeliverPage() {
                       key={s.placeId}
                       type="button"
                       onClick={() => handleSelectSuggestion('pickup', s)}
-                      className="w-full px-3 py-2 text-left hover:bg-zinc-800 text-xs text-white cursor-pointer"
+                      className="w-full px-3 py-2 text-left hover:bg-indigo-50 dark:hover:bg-zinc-800 text-xs text-slate-900 dark:text-white cursor-pointer"
                     >
                       <div className="font-bold truncate">{s.name}</div>
-                      <div className="text-[10px] text-zinc-400 truncate">{s.address}</div>
+                      <div className="text-[10px] text-slate-600 dark:text-zinc-400 truncate">{s.address}</div>
                     </button>
                   ))}
                 </div>
@@ -612,25 +612,25 @@ export default function DeliverPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div className="relative">
-                  <User className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
+                  <User className="w-3.5 h-3.5 text-slate-600 dark:text-zinc-400 absolute left-2.5 top-2.5" />
                   <input
                     type="text"
                     required
                     value={pickup.contactName}
                     onChange={e => setPickup(p => ({ ...p, contactName: e.target.value }))}
                     placeholder="Sender Name"
-                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/50 border border-indigo-100 dark:border-zinc-800 text-xs text-white"
                   />
                 </div>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" />
+                  <Phone className="w-3.5 h-3.5 text-slate-600 dark:text-zinc-400 absolute left-2.5 top-2.5" />
                   <input
                     type="text"
                     required
                     value={pickup.contactPhone}
                     onChange={e => setPickup(p => ({ ...p, contactPhone: e.target.value }))}
                     placeholder="Sender Phone"
-                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/50 border border-indigo-100 dark:border-zinc-800 text-xs text-white"
                   />
                 </div>
               </div>
@@ -638,9 +638,9 @@ export default function DeliverPage() {
 
             {/* Intermediate Waypoints */}
             {waypoints.map((wp, idx) => (
-              <div key={wp.id} className="p-3 rounded-2xl bg-zinc-900/70 border border-zinc-700 space-y-2 relative">
+              <div key={wp.id} className="p-3 rounded-2xl bg-slate-50/70 dark:bg-zinc-900/70 border border-indigo-200 dark:border-zinc-700 space-y-2 relative">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-black uppercase text-sky-300">
+                  <span className="text-[10px] font-black uppercase text-indigo-700 dark:text-sky-300">
                     Intermediate Stop #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -648,7 +648,7 @@ export default function DeliverPage() {
                       type="button"
                       disabled={idx === 0}
                       onClick={() => moveWaypoint(idx, -1)}
-                      className="p-1 rounded bg-zinc-800 text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
+                      className="p-1 rounded bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
                       title="Move Stop Up"
                     >
                       <ArrowUp className="w-3 h-3" />
@@ -657,7 +657,7 @@ export default function DeliverPage() {
                       type="button"
                       disabled={idx === waypoints.length - 1}
                       onClick={() => moveWaypoint(idx, 1)}
-                      className="p-1 rounded bg-zinc-800 text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
+                      className="p-1 rounded bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
                       title="Move Stop Down"
                     >
                       <ArrowDown className="w-3 h-3" />
@@ -681,19 +681,19 @@ export default function DeliverPage() {
                     handlePlaceSearch(wp.id, val);
                   }}
                   placeholder="Search intermediate stop address..."
-                  className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-black/70 border border-indigo-200 dark:border-zinc-700 text-xs text-white"
                 />
                 {activeSearchSlot === wp.id && suggestions.length > 0 && (
-                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-[#12121a] border border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-zinc-800">
+                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-indigo-200 dark:border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-indigo-100 dark:divide-zinc-800">
                     {suggestions.map(s => (
                       <button
                         key={s.placeId}
                         type="button"
                         onClick={() => handleSelectSuggestion(wp.id, s)}
-                        className="w-full px-3 py-2 text-left hover:bg-zinc-800 text-xs text-white cursor-pointer"
+                        className="w-full px-3 py-2 text-left hover:bg-indigo-50 dark:hover:bg-zinc-800 text-xs text-slate-900 dark:text-white cursor-pointer"
                       >
                         <div className="font-bold truncate">{s.name}</div>
-                        <div className="text-[10px] text-zinc-400 truncate">{s.address}</div>
+                        <div className="text-[10px] text-slate-600 dark:text-zinc-400 truncate">{s.address}</div>
                       </button>
                     ))}
                   </div>
@@ -704,21 +704,21 @@ export default function DeliverPage() {
             {/* Destination Box */}
             <div className="p-3.5 rounded-2xl bg-indigo-600/5 border border-indigo-500/25 space-y-2.5 relative">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-black text-sky-400 uppercase tracking-wider">
+                <label className="text-[11px] font-black text-indigo-600 dark:text-sky-400 uppercase tracking-wider">
                   Drop Destination *
                 </label>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => detectNearbyShopsFor('drop')}
-                    className="text-[11px] font-bold text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-teal-700 dark:text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Store className="w-3.5 h-3.5" /> Nearby Shops
                   </button>
                   <button
                     type="button"
                     onClick={() => detectCurrentGpsFor('drop')}
-                    className="text-[11px] font-bold text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-indigo-700 dark:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <LocateFixed className="w-3.5 h-3.5" /> Use GPS
                   </button>
@@ -735,13 +735,13 @@ export default function DeliverPage() {
                   handlePlaceSearch('drop', val);
                 }}
                 placeholder="Search drop location, society, PIN code..."
-                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-zinc-700 text-xs text-white focus:outline-none focus:border-sky-400"
+                className="w-full px-3 py-2 rounded-xl bg-black/70 border border-indigo-200 dark:border-zinc-700 text-xs text-white focus:outline-none focus:border-sky-400"
               />
 
               {activeSearchSlot === 'drop' && (searchingPlace || suggestions.length > 0) && (
-                <div className="absolute left-3 right-3 top-24 z-30 rounded-2xl bg-[#12121a] border border-zinc-700 shadow-2xl max-h-52 overflow-y-auto divide-y divide-zinc-800">
+                <div className="absolute left-3 right-3 top-24 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-indigo-200 dark:border-zinc-700 shadow-2xl max-h-52 overflow-y-auto divide-y divide-indigo-100 dark:divide-zinc-800">
                   {searchingPlace && (
-                    <div className="p-2.5 text-[11px] text-zinc-400 flex items-center gap-1.5">
+                    <div className="p-2.5 text-[11px] text-slate-600 dark:text-zinc-400 flex items-center gap-1.5">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching Ola Maps...
                     </div>
                   )}
@@ -750,10 +750,10 @@ export default function DeliverPage() {
                       key={s.placeId}
                       type="button"
                       onClick={() => handleSelectSuggestion('drop', s)}
-                      className="w-full px-3 py-2 text-left hover:bg-zinc-800 text-xs text-white cursor-pointer"
+                      className="w-full px-3 py-2 text-left hover:bg-indigo-50 dark:hover:bg-zinc-800 text-xs text-slate-900 dark:text-white cursor-pointer"
                     >
                       <div className="font-bold truncate">{s.name}</div>
-                      <div className="text-[10px] text-zinc-400 truncate">{s.address}</div>
+                      <div className="text-[10px] text-slate-600 dark:text-zinc-400 truncate">{s.address}</div>
                     </button>
                   ))}
                 </div>
@@ -766,7 +766,7 @@ export default function DeliverPage() {
                   value={drop.contactName}
                   onChange={e => setDrop(d => ({ ...d, contactName: e.target.value }))}
                   placeholder="Receiver Name"
-                  className="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-indigo-100 dark:border-zinc-800 text-xs text-white"
                 />
                 <input
                   type="text"
@@ -774,26 +774,26 @@ export default function DeliverPage() {
                   value={drop.contactPhone}
                   onChange={e => setDrop(d => ({ ...d, contactPhone: e.target.value }))}
                   placeholder="Receiver Phone"
-                  className="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs text-white"
+                  className="w-full px-3 py-1.5 rounded-xl bg-black/50 border border-indigo-100 dark:border-zinc-800 text-xs text-white"
                 />
               </div>
             </div>
           </div>
 
           {/* 2. PACKAGE WEIGHT, DIMENSIONS, PHOTOS & SCHEDULE */}
-          <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-4 shadow-xl">
-            <h2 className="text-sm font-black text-white flex items-center gap-2">
-              <Package className="w-4 h-4 text-sky-400" />
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
+            <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+              <Package className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
               <span>2. Parcel Specs, Photos &amp; Pickup Schedule</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Goods Category</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Goods Category</label>
                 <select
                   value={packageCategory}
                   onChange={e => setPackageCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
                 >
                   <option>Documents &amp; Small Parcels</option>
                   <option>Electronics &amp; Fragile Goods</option>
@@ -804,7 +804,7 @@ export default function DeliverPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Weight (kg) *</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Weight (kg) *</label>
                 <input
                   type="number"
                   min={0.5}
@@ -812,31 +812,31 @@ export default function DeliverPage() {
                   step={0.5}
                   value={weightKg}
                   onChange={e => setWeightKg(Math.max(0.5, Number(e.target.value) || 1))}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white font-mono"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Dimensions (L x W x H)</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Dimensions (L x W x H)</label>
                 <input
                   type="text"
                   value={dimensions}
                   onChange={e => setDimensions(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Boxes / Quantity</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Boxes / Quantity</label>
                 <input
                   type="number"
                   min={1}
                   max={500}
                   value={packageQuantity}
                   onChange={e => setPackageQuantity(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white font-mono"
                 />
               </div>
               <div className="flex items-end pb-1">
-                <label className="flex items-center gap-2 text-xs font-bold text-sky-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-sky-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isFragile}
@@ -850,28 +850,28 @@ export default function DeliverPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Package Description</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Package Description</label>
                 <input
                   type="text"
                   value={packageType}
                   onChange={e => setPackageType(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Handling Instructions</label>
+                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Handling Instructions</label>
                 <input
                   type="text"
                   value={specialInstructions}
                   onChange={e => setSpecialInstructions(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
                 />
               </div>
             </div>
 
             {/* Loading helper, schedule & photo upload */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label className="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-800 dark:text-zinc-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={needLoadingHelper}
@@ -888,7 +888,7 @@ export default function DeliverPage() {
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
                     scheduleMode === 'NOW'
                       ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
-                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                      : 'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-indigo-200 dark:border-zinc-700'
                   }`}
                 >
                   Pickup Now
@@ -899,7 +899,7 @@ export default function DeliverPage() {
                   className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1 cursor-pointer ${
                     scheduleMode === 'LATER'
                       ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
-                      : 'bg-zinc-900 text-zinc-300 border-zinc-700'
+                      : 'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-indigo-200 dark:border-zinc-700'
                   }`}
                 >
                   <Calendar className="w-3 h-3" /> Schedule
@@ -913,13 +913,13 @@ export default function DeliverPage() {
                 required
                 value={scheduledFor}
                 onChange={e => setScheduledFor(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
               />
             )}
 
             <div className="flex items-center gap-3 flex-wrap pt-1">
-              <label className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-zinc-700 text-xs text-zinc-300 font-bold flex items-center gap-1.5 cursor-pointer">
-                <Camera className="w-4 h-4 text-sky-400" />
+              <label className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-dashed border-indigo-200 dark:border-zinc-700 text-xs text-slate-700 dark:text-zinc-300 font-bold flex items-center gap-1.5 cursor-pointer">
+                <Camera className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
                 <span>Upload Parcel Photos ({parcelPhotos.length}/4)</span>
                 <input type="file" accept="image/*" multiple onChange={handleParcelPhotoUpload} className="hidden" />
               </label>
@@ -928,20 +928,20 @@ export default function DeliverPage() {
                   key={idx}
                   src={src}
                   alt={`Parcel ${idx + 1}`}
-                  className="w-11 h-11 rounded-xl object-cover border border-zinc-700"
+                  className="w-11 h-11 rounded-xl object-cover border border-indigo-200 dark:border-zinc-700"
                 />
               ))}
             </div>
           </div>
 
           {/* 3. VEHICLE SELECTION (ADMIN-CONFIGURABLE FLEET & DYNAMIC FARES) */}
-          <div className="p-5 rounded-3xl bg-[#0c0c10] border border-zinc-800 space-y-3 shadow-xl">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-black text-white flex items-center gap-2">
-                <Truck className="w-4 h-4 text-sky-400" />
+              <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Truck className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
                 <span>3. Select Vehicle Category ({weightKg} kg)</span>
               </h2>
-              {quoting && <span className="text-[11px] text-sky-400 animate-pulse">Recalculating fares...</span>}
+              {quoting && <span className="text-[11px] text-indigo-600 dark:text-sky-400 animate-pulse">Recalculating fares...</span>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -956,28 +956,28 @@ export default function DeliverPage() {
                       isSelected
                         ? 'bg-indigo-500/15 border-sky-400 shadow-lg'
                         : !q.isCompatibleWeight
-                        ? 'bg-zinc-900/40 border-zinc-800 opacity-50'
-                        : 'bg-zinc-900/80 border-zinc-800 hover:border-zinc-600'
+                        ? 'bg-slate-50/40 dark:bg-zinc-900/40 border-indigo-100 dark:border-zinc-800 opacity-50'
+                        : 'bg-slate-50/80 dark:bg-zinc-900/80 border-indigo-100 dark:border-zinc-800 hover:border-zinc-600'
                     }`}
                   >
                     <img
                       src={q.vehicle.imageUrl}
                       alt={q.vehicle.name}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-zinc-700"
+                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-indigo-200 dark:border-zinc-700"
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-black text-white leading-tight">{q.vehicle.name}</span>
-                        <span className="text-sm font-black text-sky-400 shrink-0">
+                        <span className="text-xs font-black text-slate-900 dark:text-white leading-tight">{q.vehicle.name}</span>
+                        <span className="text-sm font-black text-indigo-600 dark:text-sky-400 shrink-0">
                           ₹{Math.round(q.pricing.totalAmount)}
                         </span>
                       </div>
-                      <p className="text-[10px] text-zinc-400 line-clamp-1">{q.vehicle.subtitle}</p>
+                      <p className="text-[10px] text-slate-600 dark:text-zinc-400 line-clamp-1">{q.vehicle.subtitle}</p>
                       <div className="flex items-center justify-between text-[10px] pt-0.5">
-                        <span className={q.isCompatibleWeight ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                        <span className={q.isCompatibleWeight ? 'text-teal-600 dark:text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
                           Max {q.vehicle.maxPayloadKg} kg
                         </span>
-                        <span className="text-zinc-300">
+                        <span className="text-slate-700 dark:text-zinc-300">
                           Arrives ~{q.pricing.driverArrivalMins}m &bull; ETA {q.pricing.estimatedEtaMins}m
                         </span>
                       </div>
@@ -991,7 +991,7 @@ export default function DeliverPage() {
 
         {/* RIGHT COLUMN: LIVE OLA MAP PREVIEW + TRANSPARENT FARE BREAKDOWN + CHECKOUT */}
         <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
-          <div className="rounded-3xl overflow-hidden border border-zinc-800 shadow-2xl">
+          <div className="rounded-3xl overflow-hidden border border-indigo-100 dark:border-zinc-800 shadow-2xl">
             <LiveMap
               pickupAddress={pickup.address}
               dropAddress={drop.address}
@@ -1004,28 +1004,28 @@ export default function DeliverPage() {
             />
           </div>
 
-          <div className="p-5 rounded-3xl bg-[#0c0c10] border-2 border-indigo-500/35 space-y-4 shadow-2xl text-white">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border-2 border-indigo-500/35 space-y-4 shadow-2xl text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-indigo-100 dark:border-zinc-800 pb-3">
               <div>
                 <h3 className="text-sm font-black">Transparent Fare Summary</h3>
-                <p className="text-[11px] text-zinc-400">
-                  Route: <strong className="text-white">{distanceKm} km</strong> &bull; Est. Time{' '}
-                  <strong className="text-emerald-400">{durationMins} mins</strong>
+                <p className="text-[11px] text-slate-600 dark:text-zinc-400">
+                  Route: <strong className="text-slate-900 dark:text-white">{distanceKm} km</strong> &bull; Est. Time{' '}
+                  <strong className="text-teal-600 dark:text-emerald-400">{durationMins} mins</strong>
                 </p>
               </div>
-              <ShieldCheck className="w-6 h-6 text-emerald-400" />
+              <ShieldCheck className="w-6 h-6 text-teal-600 dark:text-emerald-400" />
             </div>
 
             {/* Promo Code Input */}
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Tag className="w-3.5 h-3.5 text-sky-400 absolute left-3 top-2.5" />
+                <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={promoInput}
                   onChange={e => setPromoInput(e.target.value.toUpperCase())}
                   placeholder="Promo code (PORTEX50 / ELITE20)"
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-white"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
                 />
               </div>
               <button
@@ -1037,66 +1037,66 @@ export default function DeliverPage() {
               </button>
             </div>
             {promoMessage && (
-              <p className="text-[11px] text-sky-300 font-semibold">{promoMessage}</p>
+              <p className="text-[11px] text-indigo-700 dark:text-sky-300 font-semibold">{promoMessage}</p>
             )}
 
             {activeQuote && (
               <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-zinc-300">
+                <div className="flex justify-between text-slate-700 dark:text-zinc-300">
                   <span>Base Fare ({activeQuote.vehicle.name})</span>
                   <span>₹{activeQuote.pricing.baseFare.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-zinc-300">
+                <div className="flex justify-between text-slate-700 dark:text-zinc-300">
                   <span>Distance Charge ({distanceKm} km &times; ₹{activeQuote.vehicle.perKmRate}/km)</span>
                   <span>₹{activeQuote.pricing.distanceFare.toFixed(2)}</span>
                 </div>
                 {activeQuote.pricing.weightSurcharge > 0 && (
-                  <div className="flex justify-between text-zinc-300">
+                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
                     <span>Extra Weight Surcharge ({weightKg} kg)</span>
                     <span>₹{activeQuote.pricing.weightSurcharge.toFixed(2)}</span>
                   </div>
                 )}
                 {activeQuote.pricing.loadingCharge > 0 && (
-                  <div className="flex justify-between text-zinc-300">
+                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
                     <span>Loading / Unloading Assistance</span>
                     <span>₹{activeQuote.pricing.loadingCharge.toFixed(2)}</span>
                   </div>
                 )}
                 {activeQuote.pricing.multiStopCharge > 0 && (
-                  <div className="flex justify-between text-zinc-300">
+                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
                     <span>Multi-Stop Charge ({waypoints.length} stops)</span>
                     <span>₹{activeQuote.pricing.multiStopCharge.toFixed(2)}</span>
                   </div>
                 )}
                 {activeQuote.pricing.tollCharge > 0 && (
-                  <div className="flex justify-between text-zinc-300">
+                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
                     <span>Estimated Highway Tolls</span>
                     <span>₹{activeQuote.pricing.tollCharge.toFixed(2)}</span>
                   </div>
                 )}
                 {activeQuote.pricing.peakSurcharge > 0 && (
-                  <div className="flex justify-between text-sky-300">
+                  <div className="flex justify-between text-indigo-700 dark:text-sky-300">
                     <span>Zone Demand Surcharge</span>
                     <span>₹{activeQuote.pricing.peakSurcharge.toFixed(2)}</span>
                   </div>
                 )}
                 {activeQuote.pricing.membershipDiscount > 0 && (
-                  <div className="flex justify-between text-emerald-400 font-bold">
+                  <div className="flex justify-between text-teal-600 dark:text-emerald-400 font-bold">
                     <span>Membership Plan Discount</span>
                     <span>-₹{activeQuote.pricing.membershipDiscount.toFixed(2)}</span>
                   </div>
                 )}
                 {activeQuote.pricing.promoDiscount > 0 && (
-                  <div className="flex justify-between text-emerald-400 font-bold">
+                  <div className="flex justify-between text-teal-600 dark:text-emerald-400 font-bold">
                     <span>Promo ({appliedPromoCode})</span>
                     <span>-₹{activeQuote.pricing.promoDiscount.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-zinc-400 border-t border-zinc-800 pt-2">
+                <div className="flex justify-between text-slate-600 dark:text-zinc-400 border-t border-indigo-100 dark:border-zinc-800 pt-2">
                   <span>GST ({activeQuote.pricing.gstPercent}%)</span>
                   <span>₹{activeQuote.pricing.gstAmount.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-baseline text-base font-black text-sky-400 pt-1">
+                <div className="flex justify-between items-baseline text-base font-black text-indigo-600 dark:text-sky-400 pt-1">
                   <span>Total Payable</span>
                   <span className="text-xl font-mono">₹{activeQuote.pricing.totalAmount.toFixed(2)}</span>
                 </div>
@@ -1104,9 +1104,9 @@ export default function DeliverPage() {
             )}
 
             {/* Payment Method */}
-            <div className="space-y-2 pt-2 border-t border-zinc-800">
-              <label className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                <CreditCard className="w-3.5 h-3.5 text-sky-400" /> Payment Method
+            <div className="space-y-2 pt-2 border-t border-indigo-100 dark:border-zinc-800">
+              <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                <CreditCard className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" /> Payment Method
               </label>
               <div className="grid grid-cols-2 gap-2 text-[11px]">
                 {[
@@ -1121,8 +1121,8 @@ export default function DeliverPage() {
                     onClick={() => setPaymentMethod(m.id as any)}
                     className={`py-2 px-3 rounded-xl border font-bold cursor-pointer ${
                       paymentMethod === m.id
-                        ? 'bg-sky-500/20 text-sky-300 border-sky-400'
-                        : 'bg-zinc-900 text-zinc-300 border-zinc-800'
+                        ? 'bg-sky-500/20 text-indigo-700 dark:text-sky-300 border-sky-400'
+                        : 'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-indigo-100 dark:border-zinc-800'
                     }`}
                   >
                     {m.label}
@@ -1158,27 +1158,27 @@ export default function DeliverPage() {
       {/* Razorpay / Sandbox Payment Verification Modal */}
       {paymentModalData && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-3xl bg-[#0e0e14] border-2 border-indigo-500/40 p-6 space-y-4 text-white shadow-2xl">
+          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#121522] border-2 border-indigo-500/40 p-6 space-y-4 text-slate-900 dark:text-white shadow-2xl">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-teal-600 dark:text-emerald-400 flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
                 <h3 className="text-base font-black">Complete Delivery Payment</h3>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-slate-600 dark:text-zinc-400">
                   Booking #{paymentModalData.trackingNumber} &bull; Mode: {paymentModalData.providerMode}
                 </p>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-1.5 text-xs">
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-800 space-y-1.5 text-xs">
               <div className="flex justify-between">
-                <span className="text-zinc-400">Order Reference</span>
-                <span className="font-mono text-sky-300">{paymentModalData.providerOrderId}</span>
+                <span className="text-slate-600 dark:text-zinc-400">Order Reference</span>
+                <span className="font-mono text-indigo-700 dark:text-sky-300">{paymentModalData.providerOrderId}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-zinc-400">Payable Amount</span>
-                <span className="text-base font-black text-white">₹{paymentModalData.amount.toFixed(2)}</span>
+                <span className="text-slate-600 dark:text-zinc-400">Payable Amount</span>
+                <span className="text-base font-black text-slate-900 dark:text-white">₹{paymentModalData.amount.toFixed(2)}</span>
               </div>
             </div>
 

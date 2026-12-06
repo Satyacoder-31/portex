@@ -28,17 +28,27 @@ export async function GET(request: Request) {
       )
     : [];
 
-  // Also include compatible open broadcast bookings in SEARCHING_FOR_DRIVER / BOOKING_CREATED state
+  // Include all compatible open broadcast bookings from small 2-wheelers up to driver's max payload capacity
   const openRadarJobs = canReceiveNewOffers
     ? db.deliveries
         .filter(d => {
           const claimable = ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status);
           if (!claimable || d.driverId) return false;
           if (auth.user.role === 'ADMIN') return true;
-          return driver && driver.kycStatus === 'APPROVED' && d.vehicleType === driver.vehicleType && d.packageWeightKg <= driver.maxPayloadKg;
+          return driver && driver.kycStatus === 'APPROVED' && d.packageWeightKg <= driver.maxPayloadKg;
+        })
+        .sort((a, b) => {
+          const aExact = driver && a.vehicleType === driver.vehicleType ? 0 : 1;
+          const bExact = driver && b.vehicleType === driver.vehicleType ? 0 : 1;
+          return aExact - bExact;
         })
         .map(d => sanitizeDeliveryForViewer(d, auth.user))
     : [];
+
+  // Fleet-wide live active/linked deliveries across all vehicle classes (2-Wheelers -> 14ft Trucks)
+  const fleetDeliveries = db.deliveries
+    .filter(d => !['DRAFT', 'CANCELLED'].includes(d.status))
+    .map(d => sanitizeDeliveryForViewer(d, auth.user));
 
   const driverPayouts = db.payouts.filter(
     p => auth.user.role === 'ADMIN' || p.driverId === auth.user.id
@@ -50,6 +60,7 @@ export async function GET(request: Request) {
     kycDocuments,
     pendingOffers,
     openRadarJobs,
+    fleetDeliveries,
     driverPayouts,
   });
 }

@@ -88,7 +88,7 @@ export default function TrackingDetailPage() {
   if (!booking) {
     return (
       <div className="max-w-4xl mx-auto py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-white">Delivery booking not found</h2>
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white">Delivery booking not found</h2>
         <Link href="/deliver" className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-teal-500 text-white rounded-xl text-xs font-black">
           Book a Porter Vehicle
         </Link>
@@ -198,7 +198,7 @@ export default function TrackingDetailPage() {
                 {String(booking.status).replace(/_/g, ' ')}
               </span>
               {typeof booking.driverSpeedKmph === 'number' && booking.status === 'IN_TRANSIT' && (
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-sky-300 border border-indigo-500/30">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-500/30">
                   Live Speed: {booking.driverSpeedKmph} km/h
                 </span>
               )}
@@ -230,9 +230,9 @@ export default function TrackingDetailPage() {
           <button
             type="button"
             onClick={handleRaiseDispute}
-            className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 rounded-xl text-xs font-bold border border-zinc-700 flex items-center gap-1 cursor-pointer"
+            className="px-3 py-2 bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 rounded-xl text-xs font-bold border border-indigo-200 dark:border-zinc-700 flex items-center gap-1 cursor-pointer"
           >
-            <AlertTriangle className="w-3.5 h-3.5 text-sky-400" />
+            <AlertTriangle className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />
             <span>Help / Dispute</span>
           </button>
         </div>
@@ -241,8 +241,8 @@ export default function TrackingDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Real Live Map & Driver Card */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between p-2 bg-slate-900 rounded-2xl border border-slate-800 text-xs font-bold">
-            <span className="px-2 text-[10px] uppercase tracking-wider text-sky-400 font-mono">
+          <div className="flex items-center justify-between p-2 bg-white dark:bg-[#121522] rounded-2xl border border-indigo-100 dark:border-slate-800 text-xs font-bold">
+            <span className="px-2 text-[10px] uppercase tracking-wider text-indigo-600 dark:text-sky-400 font-mono">
               Real-Time GPS Feed ({booking.driverLat ? `${Number(booking.driverLat).toFixed(4)}, ${Number(booking.driverLng).toFixed(4)}` : 'Route Mapped'})
             </span>
             <div className="flex items-center gap-1">
@@ -250,7 +250,7 @@ export default function TrackingDetailPage() {
                 type="button"
                 onClick={() => setMapMode('ola')}
                 className={`px-3 py-1.5 rounded-xl cursor-pointer ${
-                  mapMode === 'ola' ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black' : 'text-zinc-400 hover:text-white'
+                  mapMode === 'ola' ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black' : 'text-slate-600 dark:text-zinc-400 hover:text-white'
                 }`}
               >
                 Ola Maps Route HUD
@@ -259,7 +259,7 @@ export default function TrackingDetailPage() {
                 type="button"
                 onClick={() => setMapMode('classic')}
                 className={`px-3 py-1.5 rounded-xl cursor-pointer ${
-                  mapMode === 'classic' ? 'bg-blue-600 text-white font-black' : 'text-zinc-400 hover:text-white'
+                  mapMode === 'classic' ? 'bg-blue-600 text-white font-black' : 'text-slate-600 dark:text-zinc-400 hover:text-white'
                 }`}
               >
                 Live Radar View
@@ -291,13 +291,13 @@ export default function TrackingDetailPage() {
                 <div className="flex items-center gap-3">
                   <div className="relative">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-600 opacity-75" />
-                    <div className="relative w-11 h-11 rounded-2xl bg-indigo-500/20 text-sky-400 flex items-center justify-center font-black">
+                    <div className="relative w-11 h-11 rounded-2xl bg-indigo-500/20 text-indigo-600 dark:text-sky-400 flex items-center justify-center font-black">
                       <Truck className="w-5 h-5" />
                     </div>
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-white">Matching Nearest {booking.vehicleName} Pilot...</h3>
-                    <p className="text-xs text-slate-400">
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">Matching Nearest {booking.vehicleName} Pilot...</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Current Dispatch Radius: {booking.dispatchRadiusKm || 10} km &bull; Attempts: {booking.dispatchAttempts || 1}
                     </p>
                   </div>
@@ -329,12 +329,12 @@ export default function TrackingDetailPage() {
                 <img
                   src={booking.driverAvatar || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80'}
                   alt={booking.driverName}
-                  className="w-14 h-14 rounded-2xl object-cover border border-slate-700"
+                  className="w-14 h-14 rounded-2xl object-cover border border-indigo-200 dark:border-slate-700"
                 />
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-base text-slate-900 dark:text-white">{booking.driverName}</h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold">
                       ★ {booking.driverRating || 4.9}
                     </span>
                   </div>
@@ -373,32 +373,32 @@ export default function TrackingDetailPage() {
         {/* Right Column: Customer Security OTPs, Timeline, Proof of Delivery & Rating */}
         <div className="lg:col-span-5 space-y-6">
           {(pickupOtpCode || deliveryOtpCode) && (
-            <div className="p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 text-white rounded-3xl border border-slate-800 shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+            <div className="p-6 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 text-white rounded-3xl border border-indigo-100 dark:border-slate-800 shadow-xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-indigo-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-sky-400" />
+                  <KeyRound className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
                   <h4 className="font-bold text-sm">Customer Handover Security OTPs</h4>
                 </div>
-                <span className="text-[10px] text-slate-400">Share in person only</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">Share in person only</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Pickup OTP</span>
-                  <span className="text-2xl font-black tracking-widest text-emerald-400 font-mono">
+                <div className="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 border border-indigo-200 dark:border-slate-700/80 space-y-1">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold block">Pickup OTP</span>
+                  <span className="text-2xl font-black tracking-widest text-teal-600 dark:text-emerald-400 font-mono">
                     {pickupOtpCode || '----'}
                   </span>
-                  <span className="text-[10px] text-slate-400 block">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
                     {booking.otps?.pickup?.verifiedAt ? '✓ Verified at pickup' : 'Share when driver arrives'}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 space-y-1">
-                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Delivery OTP</span>
+                <div className="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/80 border border-indigo-200 dark:border-slate-700/80 space-y-1">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold block">Delivery OTP</span>
                   <span className="text-2xl font-black tracking-widest text-blue-400 font-mono">
                     {deliveryOtpCode || '----'}
                   </span>
-                  <span className="text-[10px] text-slate-400 block">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block">
                     {booking.otps?.delivery?.verifiedAt ? '✓ Verified at delivery' : 'Share after inspecting goods'}
                   </span>
                 </div>
@@ -410,19 +410,19 @@ export default function TrackingDetailPage() {
           <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
             <h4 className="font-bold text-sm text-slate-900 dark:text-white">Trip Audit Timeline</h4>
 
-            <div className="space-y-4 relative before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-800">
+            <div className="space-y-4 relative before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-100 dark:bg-slate-800">
               {(booking.timeline || []).map((item: any, idx: number) => (
                 <div key={idx} className="relative flex items-start gap-4">
                   <div
                     className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 z-10 ${
-                      item.completed ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'
+                      item.completed ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {item.completed ? <CheckCircle2 className="w-4 h-4" /> : <span className="w-2 h-2 rounded-full bg-current" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-white">{item.label || item.title}</p>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">{item.label || item.title}</p>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                       {item.timestamp ? new Date(item.timestamp).toLocaleString() : item.time}
                     </span>
                   </div>
@@ -432,34 +432,34 @@ export default function TrackingDetailPage() {
 
             {booking.status === 'DELIVERED' && booking.proofOfDelivery && (
               <div className="p-4 bg-emerald-950/30 border border-emerald-800/50 rounded-2xl space-y-2.5 text-xs">
-                <div className="flex items-center gap-2 text-emerald-300 font-bold">
+                <div className="flex items-center gap-2 text-teal-700 dark:text-emerald-300 font-bold">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Proof of Delivery Recorded</span>
                 </div>
-                <p className="text-slate-300">
-                  Receiver: <strong className="text-white">{booking.proofOfDelivery.receiverName}</strong> &bull;{' '}
+                <p className="text-slate-700 dark:text-slate-300">
+                  Receiver: <strong className="text-slate-900 dark:text-white">{booking.proofOfDelivery.receiverName}</strong> &bull;{' '}
                   {booking.proofOfDelivery.packageCondition}
                 </p>
                 {booking.proofOfDelivery.signatureDataUrl && (
                   <img
                     src={booking.proofOfDelivery.signatureDataUrl}
                     alt="Receiver Signature"
-                    className="h-16 rounded-lg bg-black border border-zinc-700 p-1"
+                    className="h-16 rounded-lg bg-black border border-indigo-200 dark:border-zinc-700 p-1"
                   />
                 )}
                 {booking.proofOfDelivery.deliveryPhotoUrl && (
                   <img
                     src={booking.proofOfDelivery.deliveryPhotoUrl}
                     alt="Delivery Photo"
-                    className="h-28 w-full object-cover rounded-xl border border-zinc-700"
+                    className="h-28 w-full object-cover rounded-xl border border-indigo-200 dark:border-zinc-700"
                   />
                 )}
               </div>
             )}
 
             {booking.status === 'DELIVERED' && !booking.customerRating && (
-              <form onSubmit={handleRateDriver} className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2.5 text-xs">
-                <label className="font-bold text-white block">Rate Your Driver Partner</label>
+              <form onSubmit={handleRateDriver} className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-800 space-y-2.5 text-xs">
+                <label className="font-bold text-slate-900 dark:text-white block">Rate Your Driver Partner</label>
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3, 4, 5].map(star => (
                     <button
@@ -469,7 +469,7 @@ export default function TrackingDetailPage() {
                       className="cursor-pointer"
                     >
                       <Star
-                        className={`w-5 h-5 ${star <= ratingVal ? 'text-sky-400 fill-sky-400' : 'text-zinc-600'}`}
+                        className={`w-5 h-5 ${star <= ratingVal ? 'text-indigo-600 dark:text-sky-400 fill-sky-400' : 'text-zinc-600'}`}
                       />
                     </button>
                   ))}
@@ -479,7 +479,7 @@ export default function TrackingDetailPage() {
                   value={feedbackText}
                   onChange={e => setFeedbackText(e.target.value)}
                   placeholder="Optional delivery feedback..."
-                  className="w-full px-3 py-2 rounded-xl bg-black border border-zinc-700 text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-black border border-indigo-200 dark:border-zinc-700 text-white"
                 />
                 <button
                   type="submit"

@@ -118,7 +118,7 @@ export default function AdminPage() {
 
   if (loading && !data && !authError) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center text-xs font-bold text-sky-400 animate-pulse">
+      <div className="min-h-[70vh] flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-sky-400 animate-pulse">
         Verifying Admin 2FA Session &amp; Loading Operations Data...
       </div>
     );
@@ -126,11 +126,11 @@ export default function AdminPage() {
 
   if (authError) {
     return (
-      <div className="max-w-lg mx-auto my-20 p-8 rounded-3xl bg-[#0e0e14] border-2 border-purple-500/40 text-center space-y-4 text-white">
+      <div className="max-w-lg mx-auto my-20 p-8 rounded-3xl bg-white dark:bg-[#121522] border-2 border-purple-500/40 text-center space-y-4 text-slate-900 dark:text-white">
         <Lock className="w-12 h-12 text-purple-400 mx-auto" />
         <h2 className="text-xl font-black">Restricted Operations Admin Portal</h2>
-        <p className="text-xs text-zinc-400">{authError}</p>
-        <p className="text-[11px] font-mono text-sky-300 bg-black/50 p-3 rounded-xl border border-zinc-800">
+        <p className="text-xs text-slate-600 dark:text-zinc-400">{authError}</p>
+        <p className="text-[11px] font-mono text-indigo-700 dark:text-sky-300 bg-black/50 p-3 rounded-xl border border-indigo-100 dark:border-zinc-800">
           Demo Admin: admin@portexlogistics.in / admin123 &bull; 2FA: 918273
         </p>
         <Link
@@ -159,15 +159,15 @@ export default function AdminPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-6 text-white">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-6 text-slate-900 dark:text-white">
       {/* Header */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#0e0e14] via-[#151324] to-[#09090d] border border-purple-500/35 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-white via-indigo-50/60 to-sky-50/75 dark:from-[#121522] dark:via-[#17162b] dark:to-[#0f1c24] text-slate-900 dark:text-white border border-purple-500/35 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black uppercase">
               Enterprise Admin Console
             </span>
-            <span className="text-[11px] font-mono text-emerald-400">
+            <span className="text-[11px] font-mono text-teal-600 dark:text-emerald-400">
               {data.integrations?.postgresDatabase ? 'PostgreSQL Connected' : 'Relational Store Mode'}
             </span>
           </div>
@@ -187,9 +187,9 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={loadAdminData}
-            className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-sky-400" /> Refresh
+            <RefreshCw className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" /> Refresh
           </button>
         </div>
       </div>
@@ -216,7 +216,7 @@ export default function AdminPage() {
             className={`px-3.5 py-2 rounded-xl border cursor-pointer ${
               tab === t.id
                 ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
-                : 'bg-[#0e0e14] text-zinc-300 border-zinc-800 hover:border-zinc-600'
+                : 'bg-white dark:bg-[#121522] text-slate-700 dark:text-zinc-300 border-indigo-100 dark:border-zinc-800 hover:border-zinc-600'
             }`}
           >
             {t.label}
@@ -229,27 +229,27 @@ export default function AdminPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
             {[
-              { label: 'Total Users', value: kpis.totalUsers, sub: `${kpis.totalCustomers} Customers`, color: 'text-white' },
-              { label: 'Drivers & Sellers', value: `${kpis.totalDrivers} / ${kpis.totalSellers}`, sub: `${kpis.pendingDriverKyc} Driver KYC Pending`, color: 'text-sky-400' },
-              { label: 'Bookings (Active / Done)', value: `${kpis.activeDeliveries} / ${kpis.completedDeliveries}`, sub: `${kpis.cancelledDeliveries} Cancelled`, color: 'text-emerald-400' },
-              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`, color: 'text-sky-400' },
-              { label: 'Driver Payouts', value: `₹${Number(kpis.totalPayouts || 0).toLocaleString('en-IN')}`, sub: 'Ledger Settlements', color: 'text-emerald-400' },
+              { label: 'Total Users', value: kpis.totalUsers, sub: `${kpis.totalCustomers} Customers`, color: 'text-slate-900 dark:text-white' },
+              { label: 'Drivers & Sellers', value: `${kpis.totalDrivers} / ${kpis.totalSellers}`, sub: `${kpis.pendingDriverKyc} Driver KYC Pending`, color: 'text-indigo-600 dark:text-sky-400' },
+              { label: 'Bookings (Active / Done)', value: `${kpis.activeDeliveries} / ${kpis.completedDeliveries}`, sub: `${kpis.cancelledDeliveries} Cancelled`, color: 'text-teal-600 dark:text-emerald-400' },
+              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`, color: 'text-indigo-600 dark:text-sky-400' },
+              { label: 'Driver Payouts', value: `₹${Number(kpis.totalPayouts || 0).toLocaleString('en-IN')}`, sub: 'Ledger Settlements', color: 'text-teal-600 dark:text-emerald-400' },
               { label: 'Held Escrow Balance', value: `₹${Number(kpis.heldEscrow || 0).toLocaleString('en-IN')}`, sub: 'Buyer Protection Hold', color: 'text-blue-400' },
               { label: 'Marketplace Listings', value: kpis.totalListings, sub: `${kpis.pendingListings} Pending Approval`, color: 'text-purple-400' },
               { label: 'Refunds Processed', value: `₹${Number(kpis.totalRefunds || 0).toLocaleString('en-IN')}`, sub: `${kpis.openDisputes} Open Disputes`, color: 'text-rose-400' },
             ].map((k, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 space-y-1">
-                <span className="text-[10px] font-bold uppercase text-zinc-400 block">{k.label}</span>
+              <div key={idx} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-1">
+                <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-zinc-400 block">{k.label}</span>
                 <div className={`text-xl font-black ${k.color}`}>{k.value}</div>
-                <span className="text-[11px] text-zinc-400 block">{k.sub}</span>
+                <span className="text-[11px] text-slate-600 dark:text-zinc-400 block">{k.sub}</span>
               </div>
             ))}
           </div>
 
           {/* External Integration Health & Adapter Status */}
-          <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3">
             <h3 className="text-sm font-black flex items-center gap-2">
-              <Server className="w-4 h-4 text-sky-400" />
+              <Server className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
               <span>External Service Adapters &amp; Environment Configuration</span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -261,24 +261,24 @@ export default function AdminPage() {
                 { name: 'SMS / OTP Gateway', ok: data.integrations?.smsGateway, env: 'TWILIO_ACCOUNT_SID or MSG91_AUTH_KEY' },
                 { name: 'Transactional Email / SMTP', ok: data.integrations?.emailSmtp, env: 'RESEND_API_KEY or SMTP_HOST' },
               ].map((int, idx) => (
-                <div key={idx} className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-1">
+                <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-800 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-white">{int.name}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${int.ok ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-sky-300'}`}>
+                    <span className="font-bold text-slate-900 dark:text-white">{int.name}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${int.ok ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400' : 'bg-indigo-500/20 text-indigo-700 dark:text-sky-300'}`}>
                       {int.ok ? 'LIVE CONFIGURED' : 'SANDBOX MODE'}
                     </span>
                   </div>
-                  <p className="text-[10px] font-mono text-zinc-400 break-all">{int.env}</p>
+                  <p className="text-[10px] font-mono text-slate-600 dark:text-zinc-400 break-all">{int.env}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
-          <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-4">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
-              <span className="text-[11px] font-mono text-sky-400">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
+              <span className="text-[11px] font-mono text-indigo-600 dark:text-sky-400">
                 Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
               </span>
             </div>
@@ -289,10 +289,10 @@ export default function AdminPage() {
                 return (
                   <div key={row.vehicleType} className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-zinc-200">{row.name}</span>
-                      <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
+                      <span className="font-bold text-slate-800 dark:text-zinc-200">{row.name}</span>
+                      <span className="font-mono text-teal-600 dark:text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-slate-50 dark:bg-zinc-900 overflow-hidden">
                       <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -328,7 +328,7 @@ export default function AdminPage() {
             value={customerSearch}
             onChange={e => setCustomerSearch(e.target.value)}
             placeholder="Search customers by name, email or phone..."
-            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-[#0e0e14] border border-zinc-800 text-white"
+            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 text-slate-900 dark:text-white"
           />
           <div className="space-y-2.5">
             {(data.users || [])
@@ -346,17 +346,17 @@ export default function AdminPage() {
                 const userBookings = deliveriesList.filter(d => d.customerId === u.id).length;
                 const userTickets = (data.supportTickets || []).filter((t: any) => t.userId === u.id).length;
                 return (
-                  <div key={u.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div key={u.id} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-sm text-white">{u.fullName}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px]">{u.role}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                        <span className="font-black text-sm text-slate-900 dark:text-white">{u.fullName}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-[10px]">{u.role}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'}`}>
                           {u.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
                         </span>
                       </div>
-                      <div className="text-zinc-400 mt-1">
-                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-sky-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                      <div className="text-slate-600 dark:text-zinc-400 mt-1">
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-teal-600 dark:text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-indigo-700 dark:text-sky-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
                       </div>
                     </div>
                     <button
@@ -388,21 +388,21 @@ export default function AdminPage() {
           {(data.drivers || []).map((drv: any) => {
             const docs = (data.kycDocuments || []).filter((doc: any) => doc.userId === drv.userId);
             return (
-              <div key={drv.id} className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3">
+              <div key={drv.id} className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-sm font-black">{drv.fullName}</h3>
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                        drv.kycStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-indigo-500/20 text-sky-300'
+                        drv.kycStatus === 'APPROVED' ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400' : 'bg-indigo-500/20 text-indigo-700 dark:text-sky-300'
                       }`}>
                         {drv.kycStatus}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-mono text-[10px]">
+                      <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-mono text-[10px]">
                         {drv.vehicleType} • {drv.vehicleRegNumber}
                       </span>
                     </div>
-                    <p className="text-zinc-400 mt-1">
+                    <p className="text-slate-600 dark:text-zinc-400 mt-1">
                       Phone: {drv.phone} &bull; DL: {drv.drivingLicense} &bull; PAN: {drv.panNumber} &bull; Aadhaar: {drv.aadhaarMasked} &bull; Trips: {drv.totalTrips} &bull; Earnings: ₹{drv.totalEarnings}
                     </p>
                   </div>
@@ -431,7 +431,7 @@ export default function AdminPage() {
                       onClick={() =>
                         adminAction({ action: 'reviewDriverKyc', userId: drv.userId, decision: 'SUSPENDED' }, `Suspended ${drv.fullName}`)
                       }
-                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold cursor-pointer"
                     >
                       Suspend
                     </button>
@@ -439,14 +439,14 @@ export default function AdminPage() {
                 </div>
 
                 {docs.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-zinc-800">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-indigo-100 dark:border-zinc-800">
                     {docs.map((doc: any) => (
-                      <div key={doc.id} className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-between">
+                      <div key={doc.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-800 flex items-center justify-between">
                         <div>
-                          <span className="font-bold text-sky-300 block">{doc.docType}</span>
-                          <span className="font-mono text-[10px] text-zinc-400">{doc.docNumber}</span>
+                          <span className="font-bold text-indigo-700 dark:text-sky-300 block">{doc.docType}</span>
+                          <span className="font-mono text-[10px] text-slate-600 dark:text-zinc-400">{doc.docNumber}</span>
                         </div>
-                        <span className="text-[10px] font-bold text-zinc-300">{doc.status}</span>
+                        <span className="text-[10px] font-bold text-slate-700 dark:text-zinc-300">{doc.status}</span>
                       </div>
                     ))}
                   </div>
@@ -486,12 +486,12 @@ export default function AdminPage() {
                   loadAdminData();
                 }
               }}
-              className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
+              className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-black text-sm">{v.name}</h3>
-                  <span className="font-mono text-[10px] text-sky-400">{v.type}</span>
+                  <span className="font-mono text-[10px] text-indigo-600 dark:text-sky-400">{v.type}</span>
                 </div>
                 <label className="flex items-center gap-1.5 font-bold cursor-pointer">
                   <input type="checkbox" name="isAvailable" defaultChecked={v.isAvailable} />
@@ -509,13 +509,13 @@ export default function AdminPage() {
                   { name: 'extraWeightChargePerKg', label: 'Extra/Kg (₹)', val: v.extraWeightChargePerKg },
                 ].map(f => (
                   <div key={f.name}>
-                    <label className="block text-[10px] text-zinc-400 mb-1">{f.label}</label>
+                    <label className="block text-[10px] text-slate-600 dark:text-zinc-400 mb-1">{f.label}</label>
                     <input
                       type="number"
                       step="0.5"
                       name={f.name}
                       defaultValue={f.val}
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 font-mono text-white"
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 font-mono text-slate-900 dark:text-white"
                     />
                   </div>
                 ))}
@@ -541,7 +541,7 @@ export default function AdminPage() {
               value={bookingSearch}
               onChange={e => setBookingSearch(e.target.value)}
               placeholder="Search Tracking ID or Customer..."
-              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#0e0e14] border border-zinc-800 text-white"
+              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 text-slate-900 dark:text-white"
             />
             {['ALL', 'ACTIVE', 'SEARCHING_FOR_DRIVER', 'DELIVERED', 'CANCELLED'].map(st => (
               <button
@@ -549,7 +549,7 @@ export default function AdminPage() {
                 type="button"
                 onClick={() => setDeliveryStatusFilter(st)}
                 className={`px-3 py-2 rounded-xl border font-bold cursor-pointer ${
-                  deliveryStatusFilter === st ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300' : 'bg-[#0e0e14] border-zinc-800 text-zinc-300'
+                  deliveryStatusFilter === st ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300' : 'bg-white dark:bg-[#121522] border-indigo-100 dark:border-zinc-800 text-slate-700 dark:text-zinc-300'
                 }`}
               >
                 {st.replace(/_/g, ' ')}
@@ -559,20 +559,20 @@ export default function AdminPage() {
 
           <div className="space-y-3">
             {filteredDeliveries.map(del => (
-              <div key={del.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div key={del.id} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-black text-sky-400">#{del.trackingNumber}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold text-[10px]">
+                    <span className="font-mono font-black text-indigo-600 dark:text-sky-400">#{del.trackingNumber}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-teal-700 dark:text-emerald-300 font-bold text-[10px]">
                       {del.status}
                     </span>
-                    <span className="text-zinc-400">{del.vehicleName} &bull; {del.distanceKm} km &bull; ₹{del.pricing?.totalAmount}</span>
+                    <span className="text-slate-600 dark:text-zinc-400">{del.vehicleName} &bull; {del.distanceKm} km &bull; ₹{del.pricing?.totalAmount}</span>
                   </div>
-                  <p className="text-white font-bold">
+                  <p className="text-slate-900 dark:text-white font-bold">
                     {del.customerName} &bull; {del.pickup.address} &rarr; {del.drop.address}
                   </p>
-                  <p className="text-zinc-400">
-                    Driver: <strong className="text-white">{del.driverName || 'UNASSIGNED'}</strong>
+                  <p className="text-slate-600 dark:text-zinc-400">
+                    Driver: <strong className="text-slate-900 dark:text-white">{del.driverName || 'UNASSIGNED'}</strong>
                     {del.proofOfDelivery?.receiverName ? ` • POD: ${del.proofOfDelivery.receiverName}` : ''}
                   </p>
                 </div>
@@ -581,7 +581,7 @@ export default function AdminPage() {
                   <select
                     value={assignDriverMap[del.id] || ''}
                     onChange={e => setAssignDriverMap(p => ({ ...p, [del.id]: e.target.value }))}
-                    className="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white"
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-slate-900 dark:text-white"
                   >
                     <option value="">Assign Driver...</option>
                     {(data.drivers || []).map((drv: any) => (
@@ -609,7 +609,7 @@ export default function AdminPage() {
                   </button>
                   <Link
                     href={`/tracking/${del.id}`}
-                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold"
+                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-900 dark:text-white font-bold"
                   >
                     Track / POD
                   </Link>
@@ -641,19 +641,19 @@ export default function AdminPage() {
       {tab === 'marketplace' && (
         <div className="space-y-5 text-xs">
           <div className="space-y-3">
-            <h3 className="font-black text-sm text-sky-400">Product Listings Moderation ({listingsList.length})</h3>
+            <h3 className="font-black text-sm text-indigo-600 dark:text-sky-400">Product Listings Moderation ({listingsList.length})</h3>
             {listingsList.map(l => (
-              <div key={l.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={l.id} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img src={l.images?.[0]} alt={l.title} className="w-12 h-12 rounded-xl object-cover border border-zinc-700" />
+                  <img src={l.images?.[0]} alt={l.title} className="w-12 h-12 rounded-xl object-cover border border-indigo-200 dark:border-zinc-700" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-white">{l.title}</span>
+                      <span className="font-bold text-slate-900 dark:text-white">{l.title}</span>
                       <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] font-bold">
                         {l.verificationStatus} &bull; {l.status}
                       </span>
                     </div>
-                    <p className="text-zinc-400">₹{l.price} &bull; Seller: {l.sellerName} &bull; {l.category}</p>
+                    <p className="text-slate-600 dark:text-zinc-400">₹{l.price} &bull; Seller: {l.sellerName} &bull; {l.category}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -682,7 +682,7 @@ export default function AdminPage() {
                       });
                       loadAdminData();
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-indigo-500/20 text-sky-300 font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-700 dark:text-sky-300 font-bold cursor-pointer"
                   >
                     {l.isFeatured ? 'Unfeature' : 'Feature'}
                   </button>
@@ -712,25 +712,25 @@ export default function AdminPage() {
               <a
                 key={ds}
                 href={`/api/admin/overview?export=csv&dataset=${ds}`}
-                className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 font-bold flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <Download className="w-3.5 h-3.5 text-teal-600 dark:text-emerald-400" />
                 <span className="capitalize">Download {ds} CSV</span>
               </a>
             ))}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 space-y-2.5">
-              <h4 className="font-black text-sm text-emerald-400">Driver Payout Queue ({(data.payouts || []).length})</h4>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-2.5">
+              <h4 className="font-black text-sm text-teal-600 dark:text-emerald-400">Driver Payout Queue ({(data.payouts || []).length})</h4>
               {(data.payouts || []).map((p: any) => (
-                <div key={p.id} className="p-3 rounded-xl bg-zinc-900 flex items-center justify-between">
+                <div key={p.id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-white">{p.driverName}</span>
-                    <span className="block text-[10px] font-mono text-zinc-400">{p.referenceId} • {p.status}</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{p.driverName}</span>
+                    <span className="block text-[10px] font-mono text-slate-600 dark:text-zinc-400">{p.referenceId} • {p.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-black text-emerald-400">₹{p.amount}</span>
+                    <span className="font-black text-teal-600 dark:text-emerald-400">₹{p.amount}</span>
                     {p.status !== 'COMPLETED' && (
                       <button
                         type="button"
@@ -746,15 +746,15 @@ export default function AdminPage() {
                 </div>
               ))}
 
-              <h4 className="font-black text-sm text-sky-400 pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
+              <h4 className="font-black text-sm text-indigo-600 dark:text-sky-400 pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
               {(data.withdrawalRequests || []).map((w: any) => (
-                <div key={w.id} className="p-3 rounded-xl bg-zinc-900 flex items-center justify-between gap-2">
+                <div key={w.id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-white">{w.driverName}</span>
-                    <span className="block text-[10px] font-mono text-zinc-400">{w.referenceId} • {w.bankIfsc} • {w.status}</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{w.driverName}</span>
+                    <span className="block text-[10px] font-mono text-slate-600 dark:text-zinc-400">{w.referenceId} • {w.bankIfsc} • {w.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-black text-sky-300">₹{w.amount}</span>
+                    <span className="font-black text-indigo-700 dark:text-sky-300">₹{w.amount}</span>
                     {w.status === 'PENDING' && (
                       <>
                         <button
@@ -778,13 +778,13 @@ export default function AdminPage() {
               ))}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 space-y-2.5">
-              <h4 className="font-black text-sm text-sky-400">Payments &amp; Refunds ({(data.payments || []).length})</h4>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-2.5">
+              <h4 className="font-black text-sm text-indigo-600 dark:text-sky-400">Payments &amp; Refunds ({(data.payments || []).length})</h4>
               {(data.payments || []).map((pay: any) => (
-                <div key={pay.id} className="p-3 rounded-xl bg-zinc-900 flex items-center justify-between">
+                <div key={pay.id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 flex items-center justify-between">
                   <div>
-                    <span className="font-mono text-white font-bold">{pay.providerOrderId}</span>
-                    <span className="block text-[10px] text-zinc-400">{pay.entityType} • {pay.method} • {pay.status}</span>
+                    <span className="font-mono text-slate-900 dark:text-white font-bold">{pay.providerOrderId}</span>
+                    <span className="block text-[10px] text-slate-600 dark:text-zinc-400">{pay.entityType} • {pay.method} • {pay.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-black">₹{pay.amount}</span>
@@ -812,10 +812,10 @@ export default function AdminPage() {
           </div>
 
           {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
-          <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-4">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
-              <span className="text-[11px] font-mono text-sky-400">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
+              <span className="text-[11px] font-mono text-indigo-600 dark:text-sky-400">
                 Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
               </span>
             </div>
@@ -826,10 +826,10 @@ export default function AdminPage() {
                 return (
                   <div key={row.vehicleType} className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-zinc-200">{row.name}</span>
-                      <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
+                      <span className="font-bold text-slate-800 dark:text-zinc-200">{row.name}</span>
+                      <span className="font-mono text-teal-600 dark:text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-slate-50 dark:bg-zinc-900 overflow-hidden">
                       <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -865,7 +865,7 @@ export default function AdminPage() {
             value={customerSearch}
             onChange={e => setCustomerSearch(e.target.value)}
             placeholder="Search customers by name, email or phone..."
-            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-[#0e0e14] border border-zinc-800 text-white"
+            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 text-slate-900 dark:text-white"
           />
           <div className="space-y-2.5">
             {(data.users || [])
@@ -883,17 +883,17 @@ export default function AdminPage() {
                 const userBookings = deliveriesList.filter(d => d.customerId === u.id).length;
                 const userTickets = (data.supportTickets || []).filter((t: any) => t.userId === u.id).length;
                 return (
-                  <div key={u.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div key={u.id} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-sm text-white">{u.fullName}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px]">{u.role}</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                        <span className="font-black text-sm text-slate-900 dark:text-white">{u.fullName}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-[10px]">{u.role}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'}`}>
                           {u.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
                         </span>
                       </div>
-                      <div className="text-zinc-400 mt-1">
-                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-sky-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                      <div className="text-slate-600 dark:text-zinc-400 mt-1">
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-teal-600 dark:text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-indigo-700 dark:text-sky-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
                       </div>
                     </div>
                     <button
@@ -938,10 +938,10 @@ export default function AdminPage() {
               );
               setCouponCode('');
             }}
-            className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
+            className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-sky-400" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
+              <Tag className="w-4 h-4 text-indigo-600 dark:text-sky-400" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <input
@@ -950,12 +950,12 @@ export default function AdminPage() {
                 value={couponCode}
                 onChange={e => setCouponCode(e.target.value.toUpperCase())}
                 placeholder="Code"
-                className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 font-mono"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 font-mono"
               />
               <select
                 value={couponType}
                 onChange={e => setCouponType(e.target.value as any)}
-                className="px-2 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="px-2 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700"
               >
                 <option value="FLAT">FLAT ₹</option>
                 <option value="PERCENT">PERCENT %</option>
@@ -964,33 +964,33 @@ export default function AdminPage() {
                 type="number"
                 value={couponVal}
                 onChange={e => setCouponVal(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700"
                 title="Discount Value"
               />
               <input
                 type="number"
                 value={couponLimit}
                 onChange={e => setCouponLimit(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700"
                 title="Usage Limit"
               />
               <input
                 type="date"
                 value={couponExpiry}
                 onChange={e => setCouponExpiry(e.target.value)}
-                className="px-2 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="px-2 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700"
               />
             </div>
             <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">
               Save Promotional Coupon
             </button>
             {(data.coupons || []).map((c: any) => (
-              <div key={c.code} className="p-2.5 rounded-xl bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
+              <div key={c.code} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono font-bold text-sky-300">{c.code}</span>
-                  <span className="text-zinc-400 ml-2">{c.description}</span>
+                  <span className="font-mono font-bold text-indigo-700 dark:text-sky-300">{c.code}</span>
+                  <span className="text-slate-600 dark:text-zinc-400 ml-2">{c.description}</span>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-400">
+                <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-400">
                   Used {c.usedCount || 0}/{c.usageLimit || '∞'} &bull; Exp {c.expiresAt ? String(c.expiresAt).slice(0, 10) : 'None'}
                 </span>
               </div>
@@ -1014,27 +1014,27 @@ export default function AdminPage() {
                 'Pricing version bumped & cancellation policy updated!'
               );
             }}
-            className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
+            className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
               <Settings className="w-4 h-4 text-blue-400" /> Pricing Versioning &amp; Cancellation Policy (v{data.settings?.pricingVersion || 1})
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div>
-                <label className="text-[10px] text-zinc-400 block">Cancel Fee (₹)</label>
-                <input name="cancellationFeeAmount" type="number" defaultValue={data.settings?.cancellationFeeAmount || 50} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">Cancel Fee (₹)</label>
+                <input name="cancellationFeeAmount" type="number" defaultValue={data.settings?.cancellationFeeAmount || 50} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700" />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-400 block">Free Window (m)</label>
-                <input name="freeCancelWindowMinutes" type="number" defaultValue={data.settings?.freeCancelWindowMinutes || 5} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">Free Window (m)</label>
+                <input name="freeCancelWindowMinutes" type="number" defaultValue={data.settings?.freeCancelWindowMinutes || 5} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700" />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-400 block">Commission %</label>
-                <input name="deliveryCommissionPercent" type="number" step="0.5" defaultValue={data.settings?.deliveryCommissionPercent || 12.5} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">Commission %</label>
+                <input name="deliveryCommissionPercent" type="number" step="0.5" defaultValue={data.settings?.deliveryCommissionPercent || 12.5} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700" />
               </div>
               <div>
-                <label className="text-[10px] text-zinc-400 block">GST %</label>
-                <input name="gstRatePercent" type="number" defaultValue={data.settings?.gstRatePercent || 18} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">GST %</label>
+                <input name="gstRatePercent" type="number" defaultValue={data.settings?.gstRatePercent || 18} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700" />
               </div>
             </div>
             <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white font-black cursor-pointer">
@@ -1051,10 +1051,10 @@ export default function AdminPage() {
               );
               setCityInput('');
             }}
-            className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
+            className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
-              <Globe className="w-4 h-4 text-emerald-400" /> Operating Cities, Peak Multiplier &amp; Radius
+              <Globe className="w-4 h-4 text-teal-600 dark:text-emerald-400" /> Operating Cities, Peak Multiplier &amp; Radius
             </h4>
             <div className="grid grid-cols-4 gap-2">
               <input
@@ -1063,7 +1063,7 @@ export default function AdminPage() {
                 value={cityInput}
                 onChange={e => setCityInput(e.target.value)}
                 placeholder="City"
-                className="col-span-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700"
               />
               <input
                 type="number"
@@ -1071,16 +1071,16 @@ export default function AdminPage() {
                 value={peakInput}
                 onChange={e => setPeakInput(Number(e.target.value))}
                 title="Peak Multiplier"
-                className="px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700"
               />
               <button type="submit" className="px-3 py-2 rounded-xl bg-emerald-500 text-black font-black cursor-pointer">
                 Add/Edit
               </button>
             </div>
             {(data.serviceAreas || []).map((a: any) => (
-              <div key={a.id} className="p-2.5 rounded-xl bg-zinc-900 flex justify-between">
-                <span className="font-bold text-white">{a.city}, {a.state}</span>
-                <span className="font-mono text-zinc-400">Radius: {a.dispatchRadiusKm}km • Peak: {a.peakMultiplier}x</span>
+              <div key={a.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 flex justify-between">
+                <span className="font-bold text-slate-900 dark:text-white">{a.city}, {a.state}</span>
+                <span className="font-mono text-slate-600 dark:text-zinc-400">Radius: {a.dispatchRadiusKm}km • Peak: {a.peakMultiplier}x</span>
               </div>
             ))}
           </form>
@@ -1091,10 +1091,10 @@ export default function AdminPage() {
       {tab === 'disputes' && (
         <div className="space-y-3 text-xs">
           {(data.disputes || []).map((dsp: any) => (
-            <div key={dsp.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex items-center justify-between gap-3">
+            <div key={dsp.id} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex items-center justify-between gap-3">
               <div>
                 <span className="font-bold text-rose-300">{dsp.title} ({dsp.status})</span>
-                <p className="text-zinc-400">{dsp.description}</p>
+                <p className="text-slate-600 dark:text-zinc-400">{dsp.description}</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -1129,11 +1129,11 @@ export default function AdminPage() {
             </div>
           ))}
           {(data.supportTickets || []).map((t: any) => (
-            <div key={t.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex items-center justify-between">
+            <div key={t.id} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex items-center justify-between">
               <div>
-                <span className="font-mono text-sky-400 font-bold">{t.id} • {t.category}</span>
-                <p className="font-bold text-white">{t.subject}</p>
-                <p className="text-zinc-400">{t.message}</p>
+                <span className="font-mono text-indigo-600 dark:text-sky-400 font-bold">{t.id} • {t.category}</span>
+                <p className="font-bold text-slate-900 dark:text-white">{t.subject}</p>
+                <p className="text-slate-600 dark:text-zinc-400">{t.message}</p>
               </div>
               <button
                 type="button"
@@ -1145,7 +1145,7 @@ export default function AdminPage() {
                   });
                   loadAdminData();
                 }}
-                className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-teal-700 dark:text-emerald-300 font-bold cursor-pointer"
               >
                 Mark Resolved ({t.status})
               </button>
@@ -1158,11 +1158,11 @@ export default function AdminPage() {
       {tab === 'logs' && (
         <div className="space-y-2 text-xs">
           {(data.adminLogs || []).map((log: any) => (
-            <div key={log.id} className="p-3.5 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex items-center justify-between gap-3">
+            <div key={log.id} className="p-3.5 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex items-center justify-between gap-3">
               <div>
-                <span className="font-mono font-bold text-sky-400">{log.action}</span>
-                <span className="text-zinc-400 ml-2">[{log.module}] by {log.adminName}</span>
-                <p className="text-zinc-300 mt-0.5">{log.details}</p>
+                <span className="font-mono font-bold text-indigo-600 dark:text-sky-400">{log.action}</span>
+                <span className="text-slate-600 dark:text-zinc-400 ml-2">[{log.module}] by {log.adminName}</span>
+                <p className="text-slate-700 dark:text-zinc-300 mt-0.5">{log.details}</p>
               </div>
               <span className="text-[10px] font-mono text-zinc-500 shrink-0">
                 {new Date(log.createdAt).toLocaleString()}

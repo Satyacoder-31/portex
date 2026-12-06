@@ -53,6 +53,7 @@ export default function DriverDashboardPage() {
   const [kycDocs, setKycDocs] = useState<any[]>([]);
   const [dispatchOffers, setDispatchOffers] = useState<any[]>([]);
   const [radarJobs, setRadarJobs] = useState<any[]>([]);
+  const [fleetDeliveries, setFleetDeliveries] = useState<any[]>([]);
   const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
   const [withdrawalRequests, setWithdrawalRequests] = useState<any[]>([]);
   const [balanceSummary, setBalanceSummary] = useState<any>(null);
@@ -79,6 +80,7 @@ export default function DriverDashboardPage() {
           setKycDocs(dData.kycDocuments || []);
           setDispatchOffers(dData.pendingOffers || []);
           setRadarJobs(dData.openRadarJobs || []);
+          setFleetDeliveries(dData.fleetDeliveries || []);
           setPayoutRecords(dData.driverPayouts || []);
           if (dData.driver) {
             setIsDriverOnline(Boolean(dData.driver.isOnline && dData.driver.isOnDuty));
@@ -289,7 +291,7 @@ export default function DriverDashboardPage() {
               <h4 className="font-black text-sm text-rose-300">
                 Driver Onboarding Pending Admin Verification ({driverProfile.kycStatus})
               </h4>
-              <p className="text-zinc-300 mt-0.5">
+              <p className="text-slate-700 dark:text-zinc-300 mt-0.5">
                 Your Aadhaar, PAN, Driving Licence &amp; RC documents are awaiting Operations Admin review. Dispatch acceptance stays locked until approval.
               </p>
             </div>
@@ -307,14 +309,14 @@ export default function DriverDashboardPage() {
       {/* Role Verification Banner if user is not in DRIVER role */}
       {currentUser.role !== 'DRIVER' && userRole !== 'DRIVER' && (
         <div className="p-4 sm:p-5 rounded-3xl bg-indigo-500/10 border-2 border-indigo-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-3 text-sky-300">
-            <div className="p-2.5 rounded-2xl bg-indigo-500/20 text-sky-400 shrink-0">
+          <div className="flex items-center gap-3 text-indigo-700 dark:text-sky-300">
+            <div className="p-2.5 rounded-2xl bg-indigo-500/20 text-indigo-600 dark:text-sky-400 shrink-0">
               <AlertCircle className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-black text-sm text-sky-400">Driver Role Required for Ride Acceptance</h4>
-              <p className="text-zinc-300 mt-0.5">
-                You are currently viewing as <strong className="text-white uppercase font-mono">{userRole || currentUser.role}</strong>. Delivery orders can only be accepted by accounts logged in as Driver with specific matching vehicles.
+              <h4 className="font-black text-sm text-indigo-600 dark:text-sky-400">Driver Role Required for Ride Acceptance</h4>
+              <p className="text-slate-700 dark:text-zinc-300 mt-0.5">
+                You are currently viewing as <strong className="text-slate-900 dark:text-white uppercase font-mono">{userRole || currentUser.role}</strong>. Delivery orders can only be accepted by accounts logged in as Driver with specific matching vehicles.
               </p>
             </div>
           </div>
@@ -332,7 +334,7 @@ export default function DriverDashboardPage() {
       )}
 
       {/* Driver Top Status & Duty Toggle */}
-      <div className="p-6 bg-slate-900 text-white rounded-3xl border border-slate-800 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <div className="p-6 bg-white dark:bg-[#121522] text-slate-900 dark:text-white rounded-3xl border border-indigo-100 dark:border-slate-800 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <div className="relative shrink-0 flex-shrink-0">
             <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl bg-gradient-to-tr from-indigo-600 to-teal-500 flex items-center justify-center text-white font-black text-xl sm:text-2xl shadow-lg shadow-indigo-500/20">
@@ -348,20 +350,20 @@ export default function DriverDashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-black">{driverProfile.name}</h1>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold flex items-center gap-1">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" /> Verified Pilot Partner
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Active Vehicle: <strong className="text-sky-400">{driverProfile.vehicleModel}</strong> &bull; Plate: <span className="font-mono text-slate-200 font-bold">{driverProfile.vehicleNumber}</span> &bull; Portex Platinum Tier
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Active Vehicle: <strong className="text-indigo-600 dark:text-sky-400">{driverProfile.vehicleModel}</strong> &bull; Plate: <span className="font-mono text-slate-200 font-bold">{driverProfile.vehicleNumber}</span> &bull; Portex Platinum Tier
             </p>
           </div>
         </div>
 
         {/* Vehicle Switcher & Online / Offline Switch */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-2xl border border-slate-800">
-            <span className="text-[10px] font-bold text-slate-400 px-2 uppercase">My Vehicle:</span>
+          <div className="flex items-center gap-1 p-1 bg-slate-50 dark:bg-zinc-950 rounded-2xl border border-indigo-100 dark:border-slate-800">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-2 uppercase">My Vehicle:</span>
             {(['TWO_WHEELER', 'THREE_WHEELER_AUTO', 'TATA_ACE_MINI_TRUCK'] as const).map(vType => {
               const isSelected = driverVehicleType === vType;
               const label = vType === 'TWO_WHEELER' ? '🏍️ 2-Wheeler' : vType === 'THREE_WHEELER_AUTO' ? '🛺 3-Wheeler' : '🚚 Tata Ace';
@@ -373,7 +375,7 @@ export default function DriverDashboardPage() {
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-indigo-600 text-white shadow-sm font-black'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-slate-100 dark:bg-slate-800'
                   }`}
                 >
                   {label}
@@ -394,12 +396,12 @@ export default function DriverDashboardPage() {
           </button>
 
           <div className="text-right">
-            <span className="text-[11px] text-slate-400 block uppercase font-bold tracking-wider">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block uppercase font-bold tracking-wider">
               Duty Status
             </span>
             <span
               className={`text-sm font-extrabold ${
-                isDriverOnline ? 'text-emerald-400' : 'text-slate-500'
+                isDriverOnline ? 'text-teal-600 dark:text-emerald-400' : 'text-slate-500'
               }`}
             >
               {isDriverOnline ? 'ON DUTY' : 'OFFLINE'}
@@ -412,7 +414,7 @@ export default function DriverDashboardPage() {
             className={`p-3.5 rounded-2xl transition-all shadow-lg flex items-center gap-2 font-bold text-xs cursor-pointer ${
               isDriverOnline
                 ? 'bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-emerald-500/30'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-400'
+                : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400'
             }`}
           >
             <Power className="w-5 h-5" />
@@ -450,12 +452,12 @@ export default function DriverDashboardPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className={`text-xs uppercase tracking-wider font-mono font-black ${
-                        isIncomingMatched ? 'text-sky-400' : 'text-rose-400'
+                        isIncomingMatched ? 'text-indigo-600 dark:text-sky-400' : 'text-rose-400'
                       }`}>
                         🚨 INCOMING RIDE REQUEST: {reqVehicleName}
                       </span>
                       {isIncomingMatched ? (
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-extrabold border border-emerald-500/30">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-700 dark:text-emerald-300 font-extrabold border border-emerald-500/30">
                           ✓ VEHICLE MATCHED ({driverProfile.vehicleModel})
                         </span>
                       ) : (
@@ -467,12 +469,12 @@ export default function DriverDashboardPage() {
                         ₹{incomingJob.fareAmount} PAYOUT
                       </span>
                     </div>
-                    <h3 className="text-base font-black text-white mt-1">
+                    <h3 className="text-base font-black text-slate-900 dark:text-white mt-1">
                       {incomingJob.packageType}
                     </h3>
-                    <div className="text-xs text-slate-300 flex items-center gap-4 mt-1 flex-wrap">
-                      <span>📍 From: <strong className="text-white">{incomingJob.pickupAddress}</strong></span>
-                      <span>🎯 To: <strong className="text-white">{incomingJob.dropAddress}</strong></span>
+                    <div className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-4 mt-1 flex-wrap">
+                      <span>📍 From: <strong className="text-slate-900 dark:text-white">{incomingJob.pickupAddress}</strong></span>
+                      <span>🎯 To: <strong className="text-slate-900 dark:text-white">{incomingJob.dropAddress}</strong></span>
                       <span>📦 {incomingJob.weightKg} kg &bull; {incomingJob.distanceKm} km</span>
                     </div>
                   </div>
@@ -499,14 +501,14 @@ export default function DriverDashboardPage() {
                       }}
                       className="py-3 px-5 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105"
                     >
-                      <Truck className="w-4 h-4 text-white" />
+                      <Truck className="w-4 h-4 text-slate-900 dark:text-white" />
                       <span>Switch to {incomingJob.vehicleType} &amp; Accept</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={rejectIncomingJob}
-                    className="py-3 px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl border border-slate-700 cursor-pointer"
+                    className="py-3 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl border border-indigo-200 dark:border-slate-700 cursor-pointer"
                   >
                     Decline
                   </button>
@@ -538,7 +540,7 @@ export default function DriverDashboardPage() {
           <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
             ₹{driverEarnings.thisWeek.toLocaleString('en-IN')}
           </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">34 trips completed</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">34 trips completed</span>
         </div>
 
         <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -560,7 +562,7 @@ export default function DriverDashboardPage() {
           <div className="text-2xl sm:text-3xl font-black text-indigo-500 mt-1">
             {driverEarnings.rating} ★
           </div>
-          <span className="text-[11px] text-slate-400 mt-1 block">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
             {driverEarnings.completedTrips} total trips
           </span>
         </div>
@@ -568,7 +570,7 @@ export default function DriverDashboardPage() {
 
       {/* SECTION: LIVE BROADCAST DISPATCH RADAR */}
       {isDriverOnline && (
-        <div className="p-6 bg-gradient-to-br from-blue-950/60 to-slate-900 rounded-3xl border-2 border-blue-500/40 shadow-2xl space-y-4 animate-in fade-in">
+        <div className="p-6 bg-gradient-to-br from-white via-indigo-50/60 to-sky-50/80 dark:from-[#11192e] dark:to-[#0f1624] rounded-3xl border-2 border-blue-500/40 shadow-2xl space-y-4 animate-in fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-500/30">
             <div className="flex items-center gap-3">
               <span className="relative flex h-3.5 w-3.5">
@@ -576,27 +578,27 @@ export default function DriverDashboardPage() {
                 <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-500"></span>
               </span>
               <div>
-                <h2 className="text-base font-black text-white flex items-center gap-2">
+                <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                   <span>Broadcast Dispatch Radar</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-bold border border-blue-400/30">
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-indigo-600 dark:text-blue-300 font-bold border border-blue-400/30">
                     {broadcastJobs.length} Request{broadcastJobs.length !== 1 ? 's' : ''} for {driverProfile.vehicleModel}
                   </span>
                 </h2>
-                <p className="text-xs text-blue-200/80">
+                <p className="text-xs text-indigo-600 dark:text-blue-200/80">
                   Requests automatically dispatched to matching vehicles across Lucknow. First pilot to accept gets assigned.
                 </p>
               </div>
             </div>
 
             {/* Filter Toggle */}
-            <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 text-xs font-bold">
+            <div className="flex items-center gap-1.5 p-1 bg-slate-50 dark:bg-zinc-950 rounded-xl border border-indigo-100 dark:border-slate-800 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setFilterMyVehicleOnly(true)}
                 className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
                   filterMyVehicleOnly
                     ? 'bg-blue-600 text-white font-black'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-white'
                 }`}
               >
                 My Vehicle Only ({broadcastJobs.length})
@@ -607,7 +609,7 @@ export default function DriverDashboardPage() {
                 className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
                   !filterMyVehicleOnly
                     ? 'bg-blue-600 text-white font-black'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-white'
                 }`}
               >
                 All Fleet ({allBroadcastJobs.length})
@@ -626,7 +628,7 @@ export default function DriverDashboardPage() {
                     key={job.id}
                     className={`p-5 rounded-2xl border space-y-4 transition-colors shadow-lg ${
                       isJobMatched
-                        ? 'bg-slate-900/90 border-blue-500/30 hover:border-blue-400'
+                        ? 'bg-white dark:bg-[#121522]/90 border-blue-500/30 hover:border-blue-400'
                         : 'bg-slate-950/90 border-indigo-500/30 hover:border-sky-400'
                     }`}
                   >
@@ -635,53 +637,53 @@ export default function DriverDashboardPage() {
                         <span className="text-[10px] font-mono text-blue-400 font-bold block">
                           {job.trackingNumber}
                         </span>
-                        <h3 className="font-extrabold text-sm text-white mt-0.5">
+                        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white mt-0.5">
                           {job.packageType}
                         </h3>
                         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                           {isJobMatched ? (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 flex items-center gap-1">
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold border border-emerald-500/30 flex items-center gap-1">
                               <CheckCircle2 className="w-3 h-3" /> Vehicle Matched ({reqVehicleName})
                             </span>
                           ) : (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/20 text-sky-300 font-bold border border-indigo-500/30 flex items-center gap-1">
+                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-700 dark:text-sky-300 font-bold border border-indigo-500/30 flex items-center gap-1">
                               <AlertCircle className="w-3 h-3" /> Requires {reqVehicleName}
                             </span>
                           )}
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono">
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">
                             Weight: {job.packageWeightKg || 2.5} kg
                           </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-semibold">
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-teal-700 dark:text-emerald-300 font-semibold">
                             {job.distanceKm} km
                           </span>
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 block uppercase font-bold">Driver Earning</span>
-                        <span className="text-lg font-black text-emerald-400">
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase font-bold">Driver Earning</span>
+                        <span className="text-lg font-black text-teal-600 dark:text-emerald-400">
                           ₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')}
                         </span>
                       </div>
                     </div>
 
-                    <div className="space-y-2 text-xs text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800">
+                    <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-indigo-100 dark:border-slate-800">
                       <div className="flex items-start gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0 mt-1" />
                         <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 block">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-teal-600 dark:text-emerald-400 block">
                             1. Source (Pickup Location)
                           </span>
-                          <span className="font-semibold text-white break-words block">{job.pickup.address}</span>
+                          <span className="font-semibold text-slate-900 dark:text-white break-words block">{job.pickup.address}</span>
                         </div>
                       </div>
-                      <div className="flex items-start gap-2 pt-1.5 border-t border-slate-800/80">
+                      <div className="flex items-start gap-2 pt-1.5 border-t border-indigo-100 dark:border-slate-800/80">
                         <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 flex-shrink-0 mt-1" />
                         <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 block">
+                          <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-sky-400 block">
                             2. Destination (Drop Location)
                           </span>
-                          <span className="font-semibold text-white break-words block">{job.drop.address}</span>
+                          <span className="font-semibold text-slate-900 dark:text-white break-words block">{job.drop.address}</span>
                         </div>
                       </div>
                     </div>
@@ -691,7 +693,7 @@ export default function DriverDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleAcceptJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
-                          className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] cursor-pointer"
+                          className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] cursor-pointer"
                         >
                           <CheckCircle2 className="w-4 h-4" />
                           <span>ACCEPT RIDE (₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')})</span>
@@ -699,9 +701,20 @@ export default function DriverDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleRejectJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
-                          className="px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl border border-slate-700 cursor-pointer"
+                          className="px-4 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl border border-indigo-200 dark:border-slate-700 cursor-pointer"
                         >
                           Reject
+                        </button>
+                      </div>
+                    ) : (job.packageWeightKg || 0) <= driverProfile.maxPayloadKg ? (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleAcceptJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
+                          className="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
+                        >
+                          <Truck className="w-4 h-4 text-slate-900 dark:text-white" />
+                          <span>Accept Compatible Load ({job.packageWeightKg}kg &le; {driverProfile.maxPayloadKg}kg)</span>
                         </button>
                       </div>
                     ) : (
@@ -714,18 +727,18 @@ export default function DriverDashboardPage() {
                           }}
                           className="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
                         >
-                          <Truck className="w-4 h-4 text-white" />
+                          <Truck className="w-4 h-4 text-slate-900 dark:text-white" />
                           <span>Switch to {job.vehicleType.split('_')[0]} &amp; Accept</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => {
-                            showToast(`🚫 Vehicle Mismatch! This order requires ${reqVehicleName}. Your active vehicle is ${driverProfile.vehicleModel}.`);
+                            showToast(`Payload (${job.packageWeightKg}kg) exceeds ${driverProfile.maxPayloadKg}kg limit on ${driverProfile.vehicleModel}.`);
                           }}
-                          className="px-3.5 py-3 bg-slate-800 hover:bg-slate-700 text-slate-400 font-bold text-xs rounded-xl border border-slate-700 cursor-not-allowed"
-                          title="Vehicle mismatch"
+                          className="px-3.5 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 font-bold text-xs rounded-xl border border-indigo-200 dark:border-slate-700 cursor-not-allowed"
+                          title="Exceeds vehicle payload limit"
                         >
-                          Blocked
+                          Overweight
                         </button>
                       </div>
                     )}
@@ -734,7 +747,7 @@ export default function DriverDashboardPage() {
               })}
             </div>
           ) : (
-            <div className="p-8 text-center bg-slate-950/40 rounded-2xl border border-dashed border-slate-800 space-y-3">
+            <div className="p-8 text-center bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-indigo-100 dark:border-slate-800 space-y-3">
               <div className="relative w-12 h-12 mx-auto flex items-center justify-center">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-40" />
                 <div className="w-10 h-10 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center">
@@ -742,20 +755,69 @@ export default function DriverDashboardPage() {
                 </div>
               </div>
               <div>
-                <h3 className="font-bold text-sm text-white">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
                   Radar Active for {driverProfile.vehicleModel}
                 </h3>
-                <p className="text-xs text-slate-400 max-w-md mx-auto mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-0.5">
                   Listening for deliveries dispatched across Lucknow. When an order matches your vehicle, it will alert here in real time.
                 </p>
                 {allBroadcastJobs.length > 0 && (
-                  <p className="text-xs text-sky-400 font-medium mt-2">
+                  <p className="text-xs text-indigo-600 dark:text-sky-400 font-medium mt-2">
                     💡 There are {allBroadcastJobs.length} ride requests for other vehicles. Tap above vehicle buttons or click &quot;All Fleet&quot; to inspect.
                   </p>
                 )}
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Live Fleet Matrix Across Small to Heavy Commercial Vehicles */}
+      {fleetDeliveries.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-indigo-900/40 shadow-sm space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <Truck className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
+                <span>Linked Drivers Across All Vehicles (2-Wheeler Bikes &rarr; 14ft Heavy Trucks)</span>
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                Live assignment status across all active vehicle classes on PORTEX Cargo
+              </p>
+            </div>
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-200 dark:border-indigo-500/30">
+              {fleetDeliveries.filter(d => d.driverId).length} / {fleetDeliveries.length} Driver Linked
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            {fleetDeliveries.slice(0, 9).map(fd => (
+              <div
+                key={fd.id}
+                className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-indigo-100/80 dark:border-zinc-800 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[11px] text-indigo-600 dark:text-sky-400">
+                    {fd.trackingNumber}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 font-bold text-[10px]">
+                    {fd.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
+                <div className="font-bold text-slate-900 dark:text-white truncate">{fd.vehicleName}</div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                  {fd.pickup?.address?.split(',')[0]} &rarr; {fd.drop?.address?.split(',')[0]}
+                </div>
+                <div className="pt-1 border-t border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-slate-700 dark:text-zinc-200 truncate">
+                    {fd.driverName ? `${fd.driverName} (${fd.driverVehicleNo || 'Verified'})` : 'Assigning Pilot...'}
+                  </span>
+                  <Link href={`/tracking/${fd.id}`} className="text-indigo-600 dark:text-sky-400 font-bold hover:underline shrink-0">
+                    Track
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
@@ -787,22 +849,22 @@ export default function DriverDashboardPage() {
         <div className="space-y-6">
           {activeTrip && activeTrip.status !== 'DELIVERED' ? (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-900 rounded-2xl border border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white dark:bg-[#121522] rounded-2xl border border-indigo-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-black">
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-indigo-600 dark:text-sky-400 flex items-center justify-center font-black">
                     <Truck className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-extrabold text-sm text-white">
+                      <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
                         {activeTrip.packageType}
                       </h3>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold border border-emerald-500/30">
                         {activeTrip.status.replace(/_/g, ' ')}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 font-mono mt-0.5">
-                      #{activeTrip.trackingNumber} &bull; Required Vehicle: <strong className="text-sky-400">{getVehicleDisplayName(activeTrip.vehicleType)}</strong>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                      #{activeTrip.trackingNumber} &bull; Required Vehicle: <strong className="text-indigo-600 dark:text-sky-400">{getVehicleDisplayName(activeTrip.vehicleType)}</strong>
                     </p>
                   </div>
                 </div>
@@ -826,7 +888,7 @@ export default function DriverDashboardPage() {
 
                   <a
                     href={`tel:${activeTrip.drop.contactPhone}`}
-                    className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700"
+                    className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-indigo-200 dark:border-slate-700"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>Call Drop Contact</span>
@@ -855,7 +917,7 @@ export default function DriverDashboardPage() {
                           value={cancelReason}
                           onChange={e => setCancelReason(e.target.value)}
                           placeholder="Reason to release trip..."
-                          className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white"
+                          className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-indigo-200 dark:border-slate-700 text-slate-900 dark:text-white"
                         />
                         <button
                           type="button"
@@ -889,7 +951,7 @@ export default function DriverDashboardPage() {
                     <select
                       value={sosSeverity}
                       onChange={e => setSosSeverity(e.target.value as any)}
-                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                      className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-indigo-200 dark:border-slate-700 text-slate-900 dark:text-white"
                     >
                       <option value="BREAKDOWN">Vehicle Breakdown</option>
                       <option value="EMERGENCY">Safety Emergency (SOS)</option>
@@ -900,7 +962,7 @@ export default function DriverDashboardPage() {
                       value={sosNote}
                       onChange={e => setSosNote(e.target.value)}
                       placeholder="Describe issue for Ops Desk & customer alert..."
-                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-indigo-200 dark:border-slate-700 text-slate-900 dark:text-white"
                     />
                     <button
                       type="button"
@@ -932,32 +994,32 @@ export default function DriverDashboardPage() {
 
               {/* Dedicated Source (Pickup) & Destination (Drop) Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="p-4 sm:p-5 rounded-2xl bg-[#0c120e] border border-emerald-500/35 space-y-2 shadow-lg">
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-white to-teal-50/50 dark:from-[#0e1514] dark:to-[#111524] border border-emerald-500/35 space-y-2 shadow-lg">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-teal-600 dark:text-emerald-400 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5" />
                       1. Source (Pickup Point)
                     </span>
-                    <span className="font-mono text-[10px] text-emerald-300 font-bold bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 rounded-lg">
+                    <span className="font-mono text-[10px] text-teal-700 dark:text-emerald-300 font-bold bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-0.5 rounded-lg">
                       {activeTrip.otps?.pickup?.verifiedAt ? '✓ Pickup OTP Verified' : 'Collect OTP at Pickup'}
                     </span>
                   </div>
-                  <p className="font-extrabold text-sm text-white">{activeTrip.pickup.contactName}</p>
-                  <p className="text-slate-300 leading-relaxed">{activeTrip.pickup.address}</p>
-                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-emerald-500/15">
-                    <span>Sender Contact: <strong className="text-white">{activeTrip.pickup.contactPhone}</strong></span>
+                  <p className="font-extrabold text-sm text-slate-900 dark:text-white">{activeTrip.pickup.contactName}</p>
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{activeTrip.pickup.address}</p>
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 border-t border-emerald-500/15">
+                    <span>Sender Contact: <strong className="text-slate-900 dark:text-white">{activeTrip.pickup.contactPhone}</strong></span>
                     <a
                       href={`tel:${activeTrip.pickup.contactPhone}`}
-                      className="text-emerald-400 hover:underline font-bold flex items-center gap-1"
+                      className="text-teal-600 dark:text-emerald-400 hover:underline font-bold flex items-center gap-1"
                     >
                       <Phone className="w-3 h-3" /> Call Source
                     </a>
                   </div>
                 </div>
 
-                <div className="p-4 sm:p-5 rounded-2xl bg-[#111524] border border-indigo-500/35 space-y-2 shadow-lg">
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-white to-indigo-50/50 dark:from-[#121522] dark:to-[#111524] border border-indigo-500/35 space-y-2 shadow-lg">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-sky-400 flex items-center gap-1.5">
                       <MapPin className="w-3.5 h-3.5" />
                       2. Destination (Drop Location)
                     </span>
@@ -965,13 +1027,13 @@ export default function DriverDashboardPage() {
                       Drop OTP: {activeTrip.dropOtp || activeTrip.drop?.otp || '8302'}
                     </span>
                   </div>
-                  <p className="font-extrabold text-sm text-white">{activeTrip.drop.contactName}</p>
-                  <p className="text-slate-300 leading-relaxed">{activeTrip.drop.address}</p>
-                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-400 border-t border-indigo-500/15">
-                    <span>Receiver Contact: <strong className="text-white">{activeTrip.drop.contactPhone}</strong></span>
+                  <p className="font-extrabold text-sm text-slate-900 dark:text-white">{activeTrip.drop.contactName}</p>
+                  <p className="text-slate-700 dark:text-slate-300 leading-relaxed">{activeTrip.drop.address}</p>
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 border-t border-indigo-500/15">
+                    <span>Receiver Contact: <strong className="text-slate-900 dark:text-white">{activeTrip.drop.contactPhone}</strong></span>
                     <a
                       href={`tel:${activeTrip.drop.contactPhone}`}
-                      className="text-sky-400 hover:underline font-bold flex items-center gap-1"
+                      className="text-indigo-600 dark:text-sky-400 hover:underline font-bold flex items-center gap-1"
                     >
                       <Phone className="w-3 h-3" /> Call Destination
                     </a>
@@ -1039,7 +1101,7 @@ export default function DriverDashboardPage() {
                 Official delivery records saved permanently for your partner payout settlement
               </p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 font-black text-xs border border-emerald-500/20">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/10 text-teal-600 dark:text-emerald-400 font-black text-xs border border-emerald-500/20">
               {completedDeliveries.length} Delivered Trips Recorded
             </span>
           </div>
@@ -1056,7 +1118,7 @@ export default function DriverDashboardPage() {
                       <span className="font-mono font-black text-blue-600 dark:text-blue-400 text-sm">
                         {del.trackingNumber}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-black text-[10px] uppercase border border-emerald-500/30">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-teal-600 dark:text-emerald-400 font-black text-[10px] uppercase border border-emerald-500/30">
                         ✓ DELIVERED &amp; OTP VERIFIED
                       </span>
                     </div>
@@ -1067,21 +1129,21 @@ export default function DriverDashboardPage() {
 
                     <div className="space-y-1 text-slate-600 dark:text-slate-300 text-[11px]">
                       <div>
-                        <span className="text-slate-400">Sender / Pickup:</span> {del.pickup.contactName} ({del.pickup.address})
+                        <span className="text-slate-500 dark:text-slate-400">Sender / Pickup:</span> {del.pickup.contactName} ({del.pickup.address})
                       </div>
                       <div>
-                        <span className="text-slate-400">Recipient / Drop:</span> {del.drop.contactName} ({del.drop.address})
+                        <span className="text-slate-500 dark:text-slate-400">Recipient / Drop:</span> {del.drop.contactName} ({del.drop.address})
                       </div>
                     </div>
 
-                    <div className="text-[10px] text-slate-400 font-mono pt-1">
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono pt-1">
                       POD Receiver: {del.proofOfDelivery?.receiverName || del.drop.contactName} &bull; Completed: {del.updatedAt}
                     </div>
                   </div>
 
                   <div className="flex flex-col sm:items-end justify-between gap-2 flex-shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-200 dark:border-slate-700">
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase font-bold block sm:text-right">Driver Payout</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block sm:text-right">Driver Payout</span>
                       <span className="text-lg font-black text-emerald-500 block sm:text-right">
                         ₹{(del.fare?.total || del.pricing?.totalAmount || 380).toLocaleString('en-IN')}
                       </span>
@@ -1114,22 +1176,22 @@ export default function DriverDashboardPage() {
               <h3 className="font-bold text-base text-slate-900 dark:text-white">Registered Fleet Vehicle</h3>
               <p className="text-xs text-slate-500">RC &amp; Commercial Permit Details</p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 text-xs font-bold">
               {driverProfile.kycStatus}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <span className="text-slate-400 block text-[10px] uppercase">Make &amp; Model</span>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Make &amp; Model</span>
               <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.vehicleModel}</span>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <span className="text-slate-400 block text-[10px] uppercase">Registration Number</span>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Registration Number</span>
               <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400">{driverProfile.vehicleNumber}</span>
             </div>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <span className="text-slate-400 block text-[10px] uppercase">Cargo Payload Limit</span>
+              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Cargo Payload Limit</span>
               <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.maxPayloadKg} kg</span>
             </div>
           </div>
@@ -1137,7 +1199,7 @@ export default function DriverDashboardPage() {
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-sky-400" /> Vehicle Photographs &amp; Operating Base Address
+                <Camera className="w-4 h-4 text-indigo-600 dark:text-sky-400" /> Vehicle Photographs &amp; Operating Base Address
               </span>
               <label className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer">
                 + Upload Vehicle Photo
@@ -1190,7 +1252,7 @@ export default function DriverDashboardPage() {
             {Array.isArray(serverDriver?.vehiclePhotos) && serverDriver.vehiclePhotos.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {serverDriver.vehiclePhotos.map((src: string, idx: number) => (
-                  <img key={idx} src={src} alt="Vehicle" className="w-24 h-16 rounded-xl object-cover border border-slate-700" />
+                  <img key={idx} src={src} alt="Vehicle" className="w-24 h-16 rounded-xl object-cover border border-indigo-200 dark:border-slate-700" />
                 ))}
               </div>
             )}
@@ -1208,8 +1270,8 @@ export default function DriverDashboardPage() {
             </div>
             <span className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${
               driverProfile.kycStatus === 'APPROVED'
-                ? 'bg-emerald-500/20 text-emerald-400'
-                : 'bg-indigo-500/20 text-sky-400'
+                ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'
+                : 'bg-indigo-500/20 text-indigo-600 dark:text-sky-400'
             }`}>
               <CheckCircle2 className="w-3.5 h-3.5" /> {driverProfile.kycStatus}
             </span>
@@ -1256,7 +1318,7 @@ export default function DriverDashboardPage() {
                 A/C ****{driverProfile.bankAccountNo.slice(-4)} &bull; IFSC {driverProfile.bankIfsc} &bull; Total Earned ₹{driverProfile.totalEarnings.toLocaleString('en-IN')}
               </p>
             </div>
-            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-bold text-xs">
+            <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-teal-600 dark:text-emerald-400 font-bold text-xs">
               Commission Paid: ₹{driverProfile.commissionPaid.toLocaleString('en-IN')} &bull; Incentives: ₹{driverProfile.incentivesEarned.toLocaleString('en-IN')}
             </span>
           </div>
@@ -1281,8 +1343,8 @@ export default function DriverDashboardPage() {
             className="p-4 rounded-2xl bg-slate-950/70 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
           >
             <div>
-              <div className="text-slate-400">Available Withdrawable Balance</div>
-              <div className="text-2xl font-black text-emerald-400">
+              <div className="text-slate-500 dark:text-slate-400">Available Withdrawable Balance</div>
+              <div className="text-2xl font-black text-teal-600 dark:text-emerald-400">
                 ₹{(balanceSummary?.availableBalance ?? Math.max(0, driverProfile.totalEarnings + driverProfile.incentivesEarned - 4250)).toLocaleString('en-IN')}
               </div>
             </div>
@@ -1292,7 +1354,7 @@ export default function DriverDashboardPage() {
                 min={100}
                 value={withdrawAmount}
                 onChange={e => setWithdrawAmount(Number(e.target.value) || 0)}
-                className="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-white"
+                className="w-32 px-3 py-2 rounded-xl bg-white dark:bg-[#121522] border border-indigo-200 dark:border-slate-700 font-mono text-slate-900 dark:text-white"
               />
               <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black cursor-pointer">
                 Request IMPS Withdrawal
@@ -1302,16 +1364,16 @@ export default function DriverDashboardPage() {
 
           {withdrawalRequests.length > 0 && (
             <div className="space-y-2 text-xs">
-              <h4 className="font-bold text-slate-300">Withdrawal Requests</h4>
+              <h4 className="font-bold text-slate-700 dark:text-slate-300">Withdrawal Requests</h4>
               {withdrawalRequests.map((w: any) => (
-                <div key={w.id} className="p-3 rounded-2xl bg-slate-950/50 border border-slate-800 flex items-center justify-between">
+                <div key={w.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-950/50 border border-indigo-100 dark:border-slate-800 flex items-center justify-between">
                   <div>
-                    <span className="font-mono font-bold text-white">{w.referenceId}</span>
-                    <span className="block text-[11px] text-slate-400">{w.bankIfsc} &bull; A/C ****{String(w.bankAccountNo || '').slice(-4)}</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{w.referenceId}</span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">{w.bankIfsc} &bull; A/C ****{String(w.bankAccountNo || '').slice(-4)}</span>
                   </div>
                   <div className="text-right">
-                    <span className="font-black text-sky-400 block">₹{w.amount}</span>
-                    <span className="text-[10px] font-bold uppercase text-emerald-400">{w.status}</span>
+                    <span className="font-black text-indigo-600 dark:text-sky-400 block">₹{w.amount}</span>
+                    <span className="text-[10px] font-bold uppercase text-teal-600 dark:text-emerald-400">{w.status}</span>
                   </div>
                 </div>
               ))}
@@ -1320,17 +1382,17 @@ export default function DriverDashboardPage() {
 
           <div className="space-y-2.5 text-xs">
             {payoutRecords.length === 0 ? (
-              <p className="text-slate-400">Complete trips to generate bank settlement records.</p>
+              <p className="text-slate-500 dark:text-slate-400">Complete trips to generate bank settlement records.</p>
             ) : (
               payoutRecords.map(p => (
-                <div key={p.id} className="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center justify-between">
+                <div key={p.id} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-indigo-100 dark:border-slate-800 flex items-center justify-between">
                   <div>
-                    <span className="font-mono font-bold text-white">{p.referenceId}</span>
-                    <span className="block text-[11px] text-slate-400">{p.bankAccount} &bull; {new Date(p.createdAt).toLocaleString()}</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{p.referenceId}</span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">{p.bankAccount} &bull; {new Date(p.createdAt).toLocaleString()}</span>
                   </div>
                   <div className="text-right">
-                    <span className="font-black text-emerald-400 block">₹{p.amount.toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] uppercase font-bold text-sky-300">{p.status}</span>
+                    <span className="font-black text-teal-600 dark:text-emerald-400 block">₹{p.amount.toLocaleString('en-IN')}</span>
+                    <span className="text-[10px] uppercase font-bold text-indigo-700 dark:text-sky-300">{p.status}</span>
                   </div>
                 </div>
               ))

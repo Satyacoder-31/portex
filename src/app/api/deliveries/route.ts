@@ -28,7 +28,7 @@ export async function GET(request: Request) {
         d.customerId === viewer.id ||
         (drv &&
           drv.kycStatus === 'APPROVED' &&
-          d.vehicleType === drv.vehicleType &&
+          d.packageWeightKg <= drv.maxPayloadKg &&
           ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status))
     );
   } else if (viewer && viewer.role !== 'ADMIN') {

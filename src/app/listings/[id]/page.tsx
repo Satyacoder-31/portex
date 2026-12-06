@@ -78,7 +78,7 @@ export default function ListingDetailPage() {
 
         <button
           onClick={() => router.back()}
-          className="flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+          className="flex items-center gap-1 text-slate-500 hover:text-slate-900 dark:hover:text-slate-900 dark:text-white"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back
         </button>
@@ -100,7 +100,7 @@ export default function ListingDetailPage() {
                   Status: PENDING REVIEW
                 </span>
               </div>
-              <h3 className="text-sm font-black text-white mt-0.5">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
                 This item is awaiting your Admin approval to go live to buyers
               </h3>
               <p className="text-xs text-purple-200/80">
@@ -145,16 +145,16 @@ export default function ListingDetailPage() {
                 <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
                   Pending Admin Verification
                 </span>
-                <span className="text-xs text-sky-400 font-bold">
+                <span className="text-xs text-indigo-600 dark:text-sky-400 font-bold">
                   Not Live to Buyers
                 </span>
               </div>
-              <h3 className="text-sm font-black text-white mt-0.5">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
                 {currentUser.id === listing.sellerId
                   ? 'Your listing has been submitted and is currently in the Admin verification queue'
                   : 'This listing is pending Admin review and is not yet open for buyer purchase'}
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-slate-600 dark:text-zinc-400">
                 Portex Admin will review and approve this advertisement shortly. Once accepted, courier booking and price offers will be activated.
               </p>
             </div>
@@ -187,21 +187,21 @@ export default function ListingDetailPage() {
                 <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">
                   Item Sold &bull; Closed
                 </span>
-                <span className="text-xs text-sky-400 font-bold">
+                <span className="text-xs text-indigo-600 dark:text-sky-400 font-bold">
                   Purchase Completed
                 </span>
               </div>
-              <h3 className="text-sm font-black text-white mt-0.5">
+              <h3 className="text-sm font-black text-slate-900 dark:text-white mt-0.5">
                 Negotiation Completed &bull; Product Has Been Purchased
               </h3>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-slate-600 dark:text-zinc-400">
                 This item has been successfully bought and dispatched via Porter logistics. It is no longer open for buyer checkout.
               </p>
             </div>
           </div>
           <Link
             href="/marketplace"
-            className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs border border-zinc-700 flex items-center gap-1.5 transition-colors"
+            className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-900 dark:text-white font-bold text-xs border border-indigo-200 dark:border-zinc-700 flex items-center gap-1.5 transition-colors"
           >
             <span>Browse Available Items</span>
           </Link>
@@ -247,7 +247,7 @@ export default function ListingDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Photos Gallery (7 Cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg">
+          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden bg-white dark:bg-[#121522] border border-slate-200 dark:border-slate-800 shadow-lg">
             <img
               src={listing.images[selectedImage] || listing.images[0]}
               alt={listing.title}
@@ -258,7 +258,7 @@ export default function ListingDetailPage() {
             />
 
             {/* Condition pill */}
-            <div className="absolute top-4 left-4 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-blue-400 border border-slate-700">
+            <div className="absolute top-4 left-4 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-blue-400 border border-indigo-200 dark:border-slate-700">
               {listing.condition.replace(/_/g, ' ')}
             </div>
 
@@ -323,15 +323,15 @@ export default function ListingDetailPage() {
             {/* Technical Specs & Logistics Matrix */}
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span className="text-slate-400 block text-[10px] uppercase">Package Weight</span>
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Package Weight</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">{listing.weightKg} kg</span>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span className="text-slate-400 block text-[10px] uppercase">Dimensions</span>
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Dimensions</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">{listing.dimensions}</span>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span className="text-slate-400 block text-[10px] uppercase">Posted On</span>
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Posted On</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">{listing.createdAt}</span>
               </div>
             </div>
@@ -349,7 +349,7 @@ export default function ListingDetailPage() {
                   ₹{listing.price.toLocaleString('en-IN')}
                 </span>
                 {listing.originalPrice && (
-                  <span className="text-sm text-slate-400 line-through">
+                  <span className="text-sm text-slate-500 dark:text-slate-400 line-through">
                     ₹{listing.originalPrice.toLocaleString('en-IN')}
                   </span>
                 )}
@@ -376,12 +376,12 @@ export default function ListingDetailPage() {
             {/* Dual CTAs: Request Porter Delivery & Make Offer */}
             <div className="space-y-2.5 pt-2">
               {listing.status === 'SOLD' ? (
-                <div className="p-4 rounded-2xl bg-zinc-900 border border-indigo-500/30 text-center space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-sky-400 font-bold text-xs border border-indigo-500/20">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-indigo-500/30 text-center space-y-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400 font-bold text-xs border border-indigo-500/20">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     Deal Closed &bull; Product Sold Out
                   </span>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-600 dark:text-zinc-400">
                     Negotiation finalized and courier dispatched. This listing is no longer available.
                   </p>
                 </div>
@@ -398,7 +398,7 @@ export default function ListingDetailPage() {
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
                       onClick={() => setShowOfferModal(true)}
-                      className="py-3 px-3 rounded-2xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                      className="py-3 px-3 rounded-2xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Tag className="w-3.5 h-3.5 text-blue-600" />
                       <span>Make an Offer</span>
@@ -414,12 +414,12 @@ export default function ListingDetailPage() {
                   </div>
                 </>
               ) : (
-                <div className="p-4 rounded-2xl bg-zinc-900 border border-indigo-500/30 text-center space-y-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-sky-400 font-bold text-xs border border-indigo-500/20">
+                <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-indigo-500/30 text-center space-y-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400 font-bold text-xs border border-indigo-500/20">
                     <Clock className="w-3.5 h-3.5" />
                     Purchases Locked &bull; Awaiting Admin Approval
                   </span>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-slate-600 dark:text-zinc-400">
                     This item is not yet live. Buyers will be able to make offers and book Porter courier once verified by Admin.
                   </p>
                 </div>
@@ -428,30 +428,30 @@ export default function ListingDetailPage() {
           </div>
 
           {/* Integrated Porter Shipping Rate Preview */}
-          <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl border border-slate-800 shadow-md space-y-3">
+          <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl border border-indigo-100 dark:border-slate-800 shadow-md space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-teal-600 dark:text-emerald-400 flex items-center justify-center">
                   <Truck className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold">Hyperlocal Delivery Estimation</h4>
-                  <p className="text-[11px] text-slate-400">Pickup: {listing.location.address}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Pickup: {listing.location.address}</p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-emerald-400">~24 mins ETA</span>
+              <span className="text-xs font-bold text-teal-600 dark:text-emerald-400">~24 mins ETA</span>
             </div>
 
-            <div className="p-3 bg-slate-800/60 rounded-xl border border-slate-700/60 text-xs flex items-center justify-between">
+            <div className="p-3 bg-slate-100/60 dark:bg-slate-800/60 rounded-xl border border-indigo-200 dark:border-slate-700/60 text-xs flex items-center justify-between">
               <div>
-                <span className="text-slate-400 block text-[10px]">Recommended Vehicle</span>
-                <span className="font-bold text-white">
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Recommended Vehicle</span>
+                <span className="font-bold text-slate-900 dark:text-white">
                   {listing.weightKg <= 20 ? '2-Wheeler Express' : 'Tata Ace Mini Truck'}
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-slate-400 block text-[10px]">Estimated Shipping</span>
-                <span className="font-black text-emerald-400 text-sm">₹280 – ₹390</span>
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Estimated Shipping</span>
+                <span className="font-black text-teal-600 dark:text-emerald-400 text-sm">₹280 – ₹390</span>
               </div>
             </div>
           </div>
@@ -483,11 +483,11 @@ export default function ListingDetailPage() {
 
             <div className="grid grid-cols-2 gap-3 pt-2 text-center text-xs">
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span className="text-slate-400 block text-[10px]">Member Since</span>
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Member Since</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-200">2023</span>
               </div>
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span className="text-slate-400 block text-[10px]">Avg Response</span>
+                <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Avg Response</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-200">&lt; 15 mins</span>
               </div>
             </div>

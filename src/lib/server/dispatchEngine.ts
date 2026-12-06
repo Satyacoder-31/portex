@@ -36,7 +36,6 @@ export function findEligibleDriversForDelivery(
   for (const drv of db.drivers) {
     if (drv.kycStatus !== 'APPROVED') continue;
     if (!drv.isOnline || !drv.isOnDuty) continue;
-    if (drv.vehicleType !== delivery.vehicleType) continue;
     if (drv.maxPayloadKg < delivery.packageWeightKg) continue;
     if (activeTripDriverIds.has(drv.userId)) continue;
     if (excludeDriverUserIds.includes(drv.userId)) continue;
@@ -49,7 +48,8 @@ export function findEligibleDriversForDelivery(
     );
 
     if (dist <= radiusKm) {
-      const score = dist - drv.rating * 0.4;
+      const exactVehicleBonus = drv.vehicleType === delivery.vehicleType ? 0 : 3.5;
+      const score = dist + exactVehicleBonus - drv.rating * 0.4;
       candidates.push({ driver: drv, distanceFromPickupKm: Math.round(dist * 10) / 10, score });
     }
   }
@@ -218,13 +218,6 @@ export function respondToDeliveryOffer(params: {
     // ACCEPT path — atomic race-condition guard!
     if (!driver.isOnline || !driver.isOnDuty) {
       return { success: false, status: 400, error: 'Switch Online & On-Duty before accepting deliveries.' };
-    }
-    if (driver.vehicleType !== del.vehicleType) {
-      return {
-        success: false,
-        status: 400,
-        error: `Vehicle mismatch: booking requires ${del.vehicleType}, your vehicle is ${driver.vehicleType}.`,
-      };
     }
     if (driver.maxPayloadKg < del.packageWeightKg) {
       return {
