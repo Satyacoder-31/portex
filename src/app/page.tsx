@@ -138,7 +138,7 @@ export default function HomePage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* BIG CARD 1: PORTEX CARGO */}
                 <div
-                  className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-slate-200 dark:border-zinc-800 border-t-4 border-t-emerald-500 min-h-[260px] flex flex-col justify-between shadow-sm hover:shadow-md bg-white dark:bg-[#111318]"
+                  className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-slate-200 dark:border-zinc-800 border-t-4 border-t-emerald-500 dark:border-t-emerald-500 min-h-[260px] flex flex-col justify-between shadow-sm hover:shadow-md bg-white dark:bg-[#111318]"
                 >
                   <div className="relative space-y-4">
                     <div className="flex items-center justify-between gap-2">
@@ -200,7 +200,7 @@ export default function HomePage() {
 
                 {/* BIG CARD 2: PORTEX TRADESQUARE */}
                 <div
-                  className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-slate-200 dark:border-zinc-800 border-t-4 border-t-amber-500 min-h-[260px] flex flex-col justify-between shadow-sm hover:shadow-md bg-white dark:bg-[#111318]"
+                  className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-slate-200 dark:border-zinc-800 border-t-4 border-t-amber-500 dark:border-t-amber-500 min-h-[260px] flex flex-col justify-between shadow-sm hover:shadow-md bg-white dark:bg-[#111318]"
                 >
                   <div className="relative space-y-4">
                     <div className="flex items-center justify-between gap-2">
@@ -280,7 +280,7 @@ export default function HomePage() {
             {/* PILLAR 2: PORTEX TradeSquare (Verified Pre-Owned Exchange & Classifieds) */}
             {(activePillar === 'BOTH' || activePillar === 'TRADESQUARE') && (
               <div id="pillar-tradesquare" className="space-y-6 pt-2">
-                <section className="relative rounded-3xl overflow-hidden bg-white dark:bg-[#111318] text-slate-900 dark:text-white p-5 sm:p-8 shadow-sm border border-slate-200 dark:border-zinc-800 border-t-4 border-t-amber-500">
+                <section className="relative rounded-3xl overflow-hidden bg-white dark:bg-[#111318] text-slate-900 dark:text-white p-5 sm:p-8 shadow-sm border border-slate-200 dark:border-zinc-800 border-t-4 border-t-amber-500 dark:border-t-amber-500">
                   <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-center">
                     <div className="lg:col-span-7 space-y-2.5 sm:space-y-3">
                       <div className="flex items-center gap-2">
