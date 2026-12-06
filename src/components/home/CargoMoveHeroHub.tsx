@@ -21,6 +21,7 @@ import {
   Headphones,
   Loader2,
   ShieldCheck,
+  X,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 
@@ -165,7 +166,31 @@ export default function CargoMoveHeroHub() {
 
   const [pickupSuggestions, setPickupSuggestions] = useState<any[]>([]);
   const [dropSuggestions, setDropSuggestions] = useState<any[]>([]);
+  const [searchingTarget, setSearchingTarget] = useState<'pickup' | 'drop' | null>(null);
   const [detectingGps, setDetectingGps] = useState(false);
+  const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const formContainerRef = React.useRef<HTMLFormElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (formContainerRef.current && !formContainerRef.current.contains(e.target as Node)) {
+        setPickupSuggestions([]);
+        setDropSuggestions([]);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPickupSuggestions([]);
+        setDropSuggestions([]);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     fetch('/api/vehicles')
@@ -221,7 +246,10 @@ export default function CargoMoveHeroHub() {
         try {
           const res = await fetch(`/api/olamaps/geocode?lat=${lat}&lng=${lng}`);
           const data = await res.json();
-          const label = data?.results?.[0]?.formattedAddress || `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+          const label =
+            data?.result?.formattedAddress ||
+            data?.results?.[0]?.formattedAddress ||
+            `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
           setPickupText(label);
           showToast('Live GPS pickup detected via Ola Maps');
         } catch {
@@ -238,20 +266,71 @@ export default function CargoMoveHeroHub() {
     );
   };
 
-  const searchSuggestions = async (query: string, target: 'pickup' | 'drop') => {
-    if (query.trim().length < 2) {
+  const searchSuggestions = (query: string, target: 'pickup' | 'drop') => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
       target === 'pickup' ? setPickupSuggestions([]) : setDropSuggestions([]);
+      setSearchingTarget(null);
       return;
     }
-    try {
-      const res = await fetch(
-        `/api/olamaps/places/autocomplete?input=${encodeURIComponent(query)}&location=${pickupLat},${pickupLng}`
-      );
-      const data = await res.json();
-      const list = (data.predictions || []).slice(0, 4);
-      target === 'pickup' ? setPickupSuggestions(list) : setDropSuggestions(list);
-    } catch {
-      target === 'pickup' ? setPickupSuggestions([]) : setDropSuggestions([]);
+
+    setSearchingTarget(target);
+    debounceTimerRef.current = setTimeout(async () => {
+      try {
+        const refLat = target === 'pickup' ? pickupLat : dropLat;
+        const refLng = target === 'pickup' ? pickupLng : dropLng;
+        const res = await fetch(
+          `/api/olamaps/places/autocomplete?input=${encodeURIComponent(trimmed)}&lat=${refLat}&lng=${refLng}`
+        );
+        const data = await res.json();
+        const list = Array.isArray(data.predictions) ? data.predictions.slice(0, 6) : [];
+        if (target === 'pickup') {
+          setPickupSuggestions(list);
+          setDropSuggestions([]);
+        } else {
+          setDropSuggestions(list);
+          setPickupSuggestions([]);
+        }
+      } catch {
+        target === 'pickup' ? setPickupSuggestions([]) : setDropSuggestions([]);
+      } finally {
+        setSearchingTarget(null);
+      }
+    }, 180);
+  };
+
+  const selectSuggestion = async (s: any, target: 'pickup' | 'drop') => {
+    const label = s.address && s.name && !s.address.toLowerCase().includes(s.name.toLowerCase())
+      ? `${s.name}, ${s.address}`
+      : s.address || s.name || s.description || '';
+    let lat = typeof s.lat === 'number' ? s.lat : undefined;
+    let lng = typeof s.lng === 'number' ? s.lng : undefined;
+
+    if (lat === undefined || lng === undefined) {
+      try {
+        const geo = await fetch(`/api/olamaps/geocode?address=${encodeURIComponent(label)}`).then(r => r.json());
+        if (geo?.success && Array.isArray(geo.results) && geo.results[0]) {
+          lat = geo.results[0].lat;
+          lng = geo.results[0].lng;
+        }
+      } catch {}
+    }
+
+    if (target === 'pickup') {
+      setPickupText(label);
+      if (lat !== undefined && lng !== undefined) {
+        setPickupLat(lat);
+        setPickupLng(lng);
+      }
+      setPickupSuggestions([]);
+    } else {
+      setDropText(label);
+      if (lat !== undefined && lng !== undefined) {
+        setDropLat(lat);
+        setDropLng(lng);
+      }
+      setDropSuggestions([]);
     }
   };
 
@@ -285,21 +364,20 @@ export default function CargoMoveHeroHub() {
   return (
     <section
       id="pillar-cargomove"
-      className="rounded-3xl bg-gradient-to-br from-[#0c0d12] via-[#131620] to-[#08090d] text-white border-2 border-emerald-500/35 shadow-2xl p-4 sm:p-7 space-y-6"
+      className="rounded-[2rem] bg-gradient-to-br from-[#071310] via-[#0d161b] to-[#06070a] text-white border-2 border-emerald-500/40 shadow-2xl shadow-emerald-950/30 p-5 sm:p-8 space-y-6"
     >
-      {/* Top CargoMove Header + City Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-black tracking-wide">
+      {/* Top PORTEX Cargo Header + City Selector */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-black tracking-wide">
             <Truck className="w-3.5 h-3.5" />
-            <span>PILLAR 1 &bull; PORTEX CARGOMOVE LOGISTICS</span>
+            <span>SECTION 1 &bull; PORTEX CARGO LOGISTICS</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-            On-Demand Goods Transport &amp;{' '}
-            <span className="text-emerald-400">Live Fleet Dispatch</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl">
-            From 20kg bike couriers to 3.5-ton intercity carriers with real-time Ola Krutrim routing, OTP handover security, and instant GST invoices.
+          <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
+            PORTEX <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Cargo</span> &bull; Fleet &amp; Parcel Dispatch
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl">
+            From 20kg bike couriers to 3.5-ton intercity carriers with automatic Ola Maps address suggestions, live GPS tracking, OTP security, and GST invoicing.
           </p>
         </div>
 
@@ -341,8 +419,9 @@ export default function CargoMoveHeroHub() {
       {/* Inline Pickup + Destination Selector + Active Tracking */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <form
+          ref={formContainerRef}
           onSubmit={handleQuickEstimate}
-          className="lg:col-span-8 bg-zinc-950/85 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
+          className="lg:col-span-8 bg-zinc-950/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
@@ -385,36 +464,61 @@ export default function CargoMoveHeroHub() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 relative">
             <div className="relative">
-              <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
-                Pickup Location
+              <label className="block text-[10px] font-bold uppercase text-emerald-300 mb-1">
+                Pickup Location (Auto-Suggests as you type)
               </label>
-              <input
-                type="text"
-                value={pickupText}
-                onChange={e => {
-                  setPickupText(e.target.value);
-                  searchSuggestions(e.target.value, 'pickup');
-                }}
-                placeholder="Search pickup street or shop..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-emerald-400 text-xs text-white outline-none"
-              />
-              {pickupSuggestions.length > 0 && (
-                <div className="absolute z-30 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl overflow-hidden">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={pickupText}
+                  autoComplete="off"
+                  onFocus={() => {
+                    if (pickupText.trim().length >= 2) searchSuggestions(pickupText, 'pickup');
+                  }}
+                  onChange={e => {
+                    setPickupText(e.target.value);
+                    searchSuggestions(e.target.value, 'pickup');
+                  }}
+                  placeholder="Type pickup area, street, landmark..."
+                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-emerald-400 text-xs text-white outline-none"
+                />
+                {pickupText && (
+                  <button
+                    type="button"
+                    aria-label="Clear pickup"
+                    onClick={() => {
+                      setPickupText('');
+                      setPickupSuggestions([]);
+                    }}
+                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              {(searchingTarget === 'pickup' || pickupSuggestions.length > 0) && (
+                <div className="absolute z-40 mt-1.5 w-full bg-[#11131a] border border-emerald-500/40 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                  {searchingTarget === 'pickup' && (
+                    <div className="px-3 py-2.5 text-xs text-emerald-300 flex items-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Searching Ola Maps locations...</span>
+                    </div>
+                  )}
                   {pickupSuggestions.map((s, idx) => (
                     <button
                       type="button"
                       key={s.placeId || idx}
-                      onClick={() => {
-                        setPickupText(s.description || s.mainText);
-                        if (s.lat && s.lng) {
-                          setPickupLat(s.lat);
-                          setPickupLng(s.lng);
-                        }
-                        setPickupSuggestions([]);
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800 border-b border-zinc-800 last:border-0"
+                      onClick={() => selectSuggestion(s, 'pickup')}
+                      className="w-full text-left px-3 py-2.5 hover:bg-emerald-500/15 border-b border-zinc-800/80 last:border-0 flex items-start gap-2.5 cursor-pointer"
                     >
-                      {s.description || s.mainText}
+                      <MapPin className="w-3.5 h-3.5 text-emerald-400 mt-0.5 flex-shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-white truncate">{s.name || s.address}</div>
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          {s.address || s.secondaryText}
+                          {typeof s.distanceMeters === 'number' && ` • ${(s.distanceMeters / 1000).toFixed(1)} km`}
+                        </div>
+                      </div>
                     </button>
                   ))}
                 </div>
@@ -422,36 +526,61 @@ export default function CargoMoveHeroHub() {
             </div>
 
             <div className="relative">
-              <label className="block text-[10px] font-bold uppercase text-zinc-400 mb-1">
-                Drop Destination
+              <label className="block text-[10px] font-bold uppercase text-amber-300 mb-1">
+                Drop Destination (Auto-Suggests as you type)
               </label>
-              <input
-                type="text"
-                value={dropText}
-                onChange={e => {
-                  setDropText(e.target.value);
-                  searchSuggestions(e.target.value, 'drop');
-                }}
-                placeholder="Search receiver address or warehouse..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-amber-400 text-xs text-white outline-none"
-              />
-              {dropSuggestions.length > 0 && (
-                <div className="absolute z-30 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl overflow-hidden">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={dropText}
+                  autoComplete="off"
+                  onFocus={() => {
+                    if (dropText.trim().length >= 2) searchSuggestions(dropText, 'drop');
+                  }}
+                  onChange={e => {
+                    setDropText(e.target.value);
+                    searchSuggestions(e.target.value, 'drop');
+                  }}
+                  placeholder="Type drop market, flat, hub..."
+                  className="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-amber-400 text-xs text-white outline-none"
+                />
+                {dropText && (
+                  <button
+                    type="button"
+                    aria-label="Clear drop destination"
+                    onClick={() => {
+                      setDropText('');
+                      setDropSuggestions([]);
+                    }}
+                    className="absolute right-2.5 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+              {(searchingTarget === 'drop' || dropSuggestions.length > 0) && (
+                <div className="absolute z-40 mt-1.5 w-full bg-[#11131a] border border-amber-500/40 rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+                  {searchingTarget === 'drop' && (
+                    <div className="px-3 py-2.5 text-xs text-amber-300 flex items-center gap-2">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Searching Ola Maps locations...</span>
+                    </div>
+                  )}
                   {dropSuggestions.map((s, idx) => (
                     <button
                       type="button"
                       key={s.placeId || idx}
-                      onClick={() => {
-                        setDropText(s.description || s.mainText);
-                        if (s.lat && s.lng) {
-                          setDropLat(s.lat);
-                          setDropLng(s.lng);
-                        }
-                        setDropSuggestions([]);
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800 border-b border-zinc-800 last:border-0"
+                      onClick={() => selectSuggestion(s, 'drop')}
+                      className="w-full text-left px-3 py-2.5 hover:bg-amber-500/15 border-b border-zinc-800/80 last:border-0 flex items-start gap-2.5 cursor-pointer"
                     >
-                      {s.description || s.mainText}
+                      <MapPin className="w-3.5 h-3.5 text-amber-400 mt-0.5 flex-shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-white truncate">{s.name || s.address}</div>
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          {s.address || s.secondaryText}
+                          {typeof s.distanceMeters === 'number' && ` • ${(s.distanceMeters / 1000).toFixed(1)} km`}
+                        </div>
+                      </div>
                     </button>
                   ))}
                 </div>

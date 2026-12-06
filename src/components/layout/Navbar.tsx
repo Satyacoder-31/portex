@@ -122,7 +122,7 @@ export default function Navbar() {
         return 'Search Your Listings, Buyer Inquiries, SKU...';
       case 'BUYER':
       default:
-        return 'Search MacBook, Royal Enfield, Sofa, CargoMove Truck...';
+        return 'Search MacBook, Royal Enfield, Sofa, PORTEX Cargo Truck...';
     }
   };
 
@@ -172,7 +172,7 @@ export default function Navbar() {
               PORTEX Hyperlocal Logistics Network Live
             </span>
             <span className="text-zinc-600">&bull;</span>
-            <span className="text-zinc-400">Escrow Payment Protection &bull; Instant CargoMove Fleet Dispatch</span>
+            <span className="text-zinc-400">Escrow Payment Protection &bull; Instant PORTEX Cargo Dispatch</span>
           </div>
 
           <div className="flex items-center gap-4">
@@ -234,7 +234,7 @@ export default function Navbar() {
                   </span>
                 </div>
                 <p className="text-[9px] text-amber-200/60 font-medium -mt-1 hidden lg:block tracking-wide">
-                  TradeSquare + CargoMove Fleet
+                  TradeSquare + PORTEX Cargo
                 </p>
               </div>
             </Link>
@@ -558,7 +558,7 @@ export default function Navbar() {
                         className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
                         <Truck className="w-4 h-4 text-teal-500" />
-                        <span>Book CargoMove Delivery</span>
+                        <span>Book PORTEX Cargo Delivery</span>
                       </Link>
                       <Link
                         href="/business"
@@ -967,7 +967,7 @@ export default function Navbar() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Truck className="w-4 h-4 text-emerald-500" /> Book CargoMove for Sold Goods
+                      <Truck className="w-4 h-4 text-emerald-500" /> Book PORTEX Cargo for Sold Goods
                     </Link>
                     <Link
                       href="/dashboard?tab=payouts"
@@ -987,7 +987,7 @@ export default function Navbar() {
                       className="w-full p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        <Truck className="w-4 h-4" /> Book CargoMove Delivery
+                        <Truck className="w-4 h-4" /> Book PORTEX Cargo
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>

@@ -128,82 +128,190 @@ export default function HomePage() {
         {userRole === 'SELLER' && <SellerHomeView />}
 
         {/* ========================================================
-            4. TWO-PILLAR WORKSPACE: CARGOMOVE (LOGISTICS) + TRADESQUARE (CLASSIFIEDS)
-            Divides the main section cleanly without trademarked names
+            4. TWO BIG FLAGSHIP PILLARS: PORTEX CARGO + PORTEX TRADESQUARE
+            Large architectural side-by-side split + dedicated workspaces
            ======================================================== */}
         {(!userRole || userRole === 'BUYER') && (
           <>
-            {/* Dual-Pillar Workspace Selector */}
-            <div className="rounded-2xl bg-slate-100 dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
-                <a
-                  href="#pillar-cargomove"
-                  onClick={() => setActivePillar('CARGOMOVE')}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${activePillar === 'CARGOMOVE'
-                      ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-600/20'
-                      : 'bg-white dark:bg-zinc-950 text-slate-900 dark:text-white border-slate-200 dark:border-zinc-800 hover:border-emerald-500/60'
-                    }`}
+            {/* Grand Side-by-Side Pillar Showcase */}
+            <section className="space-y-3">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+                {/* BIG CARD 1: PORTEX CARGO */}
+                <div
+                  onClick={() => setActivePillar(prev => (prev === 'CARGOMOVE' ? 'BOTH' : 'CARGOMOVE'))}
+                  className={`group relative rounded-[2rem] overflow-hidden p-6 sm:p-8 cursor-pointer transition-all duration-300 border-2 min-h-[270px] flex flex-col justify-between shadow-2xl ${
+                    activePillar === 'CARGOMOVE'
+                      ? 'bg-gradient-to-br from-[#06221b] via-[#091c1e] to-[#05080a] border-emerald-400 shadow-emerald-500/25 ring-2 ring-emerald-400/30'
+                      : 'bg-gradient-to-br from-[#071813] via-[#0b151a] to-[#060709] border-emerald-500/40 hover:border-emerald-400 hover:-translate-y-0.5'
+                  }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center flex-shrink-0">
-                      <Truck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-xs sm:text-sm font-black">PORTEX CargoMove</div>
-                      <div className="text-[11px] opacity-80">On-Demand Trucks, Bikes &amp; Freight</div>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-4 h-4 flex-shrink-0" />
-                </a>
+                  <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none group-hover:bg-emerald-400/30 transition-all" />
+                  <div className="absolute bottom-0 left-1/3 w-52 h-52 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
 
-                <a
-                  href="#pillar-tradesquare"
-                  onClick={() => setActivePillar('TRADESQUARE')}
-                  className={`flex items-center justify-between p-3 rounded-xl border transition-all ${activePillar === 'TRADESQUARE'
-                      ? 'bg-amber-500 text-black border-amber-400 shadow-lg shadow-amber-500/20'
-                      : 'bg-white dark:bg-zinc-950 text-slate-900 dark:text-white border-slate-200 dark:border-zinc-800 hover:border-amber-500/60'
-                    }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500/15 text-amber-500 flex items-center justify-center flex-shrink-0">
-                      <Package className="w-5 h-5" />
+                  <div className="relative space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-black uppercase tracking-wider">
+                        <Truck className="w-3.5 h-3.5" />
+                        <span>Goods &amp; Fleet Transportation</span>
+                      </span>
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/10 text-emerald-300">
+                        18-Min Arrival
+                      </span>
                     </div>
+
                     <div>
-                      <div className="text-xs sm:text-sm font-black">PORTEX TradeSquare</div>
-                      <div className="text-[11px] opacity-80">Verified Buy/Sell Classifieds &amp; Escrow</div>
+                      <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-none">
+                        PORTEX{' '}
+                        <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
+                          Cargo
+                        </span>
+                      </h1>
+                      <p className="text-xs sm:text-sm text-zinc-300 mt-2.5 max-w-md leading-relaxed">
+                        On-demand 2-wheelers, mini trucks, 8ft pickups, 14ft commercial containers &amp; home packers with live GPS and GST billing.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                      <div className="p-2 rounded-xl bg-black/40 border border-emerald-500/25">
+                        <div className="text-xs sm:text-sm font-black text-emerald-300">9 Services</div>
+                        <div className="text-[10px] text-zinc-400">Bikes to 3.5T</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-black/40 border border-emerald-500/25">
+                        <div className="text-xs sm:text-sm font-black text-white">Ola Maps</div>
+                        <div className="text-[10px] text-zinc-400">Live Routing</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-black/40 border border-emerald-500/25">
+                        <div className="text-xs sm:text-sm font-black text-amber-300">OTP Lock</div>
+                        <div className="text-[10px] text-zinc-400">Verified Drop</div>
+                      </div>
                     </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 flex-shrink-0" />
-                </a>
+
+                  <div className="relative pt-5 flex flex-wrap items-center gap-2.5">
+                    <a
+                      href="#pillar-cargomove"
+                      onClick={e => {
+                        e.stopPropagation();
+                        setActivePillar('BOTH');
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-black font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/25"
+                    >
+                      <span>Plan Route &amp; Check Fare</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                    <Link
+                      href="/deliver"
+                      onClick={e => e.stopPropagation()}
+                      className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm"
+                    >
+                      Open Booking Desk
+                    </Link>
+                  </div>
+                </div>
+
+                {/* BIG CARD 2: PORTEX TRADESQUARE */}
+                <div
+                  onClick={() => setActivePillar(prev => (prev === 'TRADESQUARE' ? 'BOTH' : 'TRADESQUARE'))}
+                  className={`group relative rounded-[2rem] overflow-hidden p-6 sm:p-8 cursor-pointer transition-all duration-300 border-2 min-h-[270px] flex flex-col justify-between shadow-2xl ${
+                    activePillar === 'TRADESQUARE'
+                      ? 'bg-gradient-to-br from-[#241905] via-[#1c1509] to-[#080705] border-amber-400 shadow-amber-500/25 ring-2 ring-amber-400/30'
+                      : 'bg-gradient-to-br from-[#171106] via-[#14111a] to-[#070709] border-amber-500/40 hover:border-amber-400 hover:-translate-y-0.5'
+                  }`}
+                >
+                  <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-amber-500/20 blur-3xl pointer-events-none group-hover:bg-amber-400/30 transition-all" />
+                  <div className="absolute bottom-0 left-1/3 w-52 h-52 rounded-full bg-yellow-500/10 blur-3xl pointer-events-none" />
+
+                  <div className="relative space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-black uppercase tracking-wider">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Verified Classifieds &amp; Escrow</span>
+                      </span>
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white/10 text-amber-300">
+                        100% Buyer Shield
+                      </span>
+                    </div>
+
+                    <div>
+                      <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-none">
+                        PORTEX{' '}
+                        <span className="bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 bg-clip-text text-transparent">
+                          TradeSquare
+                        </span>
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-300 mt-2.5 max-w-md leading-relaxed">
+                        Buy &amp; sell inspected electronics, cars, bikes, furniture &amp; commercial gear locally with escrow safety and instant doorstep pickup.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                      <div className="p-2 rounded-xl bg-black/40 border border-amber-500/25">
+                        <div className="text-xs sm:text-sm font-black text-amber-300">Escrow Hold</div>
+                        <div className="text-[10px] text-zinc-400">72-Hr Safe Pay</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-black/40 border border-amber-500/25">
+                        <div className="text-xs sm:text-sm font-black text-white">KYC Sellers</div>
+                        <div className="text-[10px] text-zinc-400">Zero Scams</div>
+                      </div>
+                      <div className="p-2 rounded-xl bg-black/40 border border-amber-500/25">
+                        <div className="text-xs sm:text-sm font-black text-emerald-300">Free Ads</div>
+                        <div className="text-[10px] text-zinc-400">Sell in 30 Sec</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="relative pt-5 flex flex-wrap items-center gap-2.5">
+                    <a
+                      href="#pillar-tradesquare"
+                      onClick={e => {
+                        e.stopPropagation();
+                        setActivePillar('BOTH');
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-amber-500/25"
+                    >
+                      <span>Browse Verified Deals</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                    <Link
+                      href="/sell"
+                      onClick={e => e.stopPropagation()}
+                      className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-amber-300 font-bold text-xs sm:text-sm"
+                    >
+                      + Post Free Listing
+                    </Link>
+                  </div>
+                </div>
               </div>
 
               {activePillar !== 'BOTH' && (
-                <button
-                  type="button"
-                  onClick={() => setActivePillar('BOTH')}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-zinc-800 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
-                >
-                  Show Both Sections
-                </button>
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setActivePillar('BOTH')}
+                    className="px-5 py-2 rounded-full bg-slate-900 dark:bg-zinc-800 border border-zinc-700 text-white text-xs font-bold cursor-pointer hover:border-amber-400"
+                  >
+                    Showing {activePillar === 'CARGOMOVE' ? 'PORTEX Cargo' : 'PORTEX TradeSquare'} Only &bull; Click to Show Both Sections
+                  </button>
+                </div>
               )}
-            </div>
+            </section>
 
-            {/* PILLAR 1: PORTEX CargoMove (Logistics Engine) */}
+            {/* PILLAR 1: PORTEX Cargo (Logistics Engine) */}
             {(activePillar === 'BOTH' || activePillar === 'CARGOMOVE') && <CargoMoveHeroHub />}
 
             {/* PILLAR 2: PORTEX TradeSquare (Verified Pre-Owned Exchange & Classifieds) */}
             {(activePillar === 'BOTH' || activePillar === 'TRADESQUARE') && (
               <div id="pillar-tradesquare" className="space-y-6 pt-2">
-                <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] text-white p-4 sm:p-6 shadow-2xl shadow-black/80 border-2 border-amber-500/30">
+                <section className="relative rounded-[2rem] overflow-hidden bg-gradient-to-br from-[#130f07] via-[#14141c] to-[#07070a] text-white p-5 sm:p-8 shadow-2xl shadow-black/80 border-2 border-amber-500/40">
                   <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
                   <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-yellow-500/10 rounded-full blur-2xl pointer-events-none" />
 
-                  <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-center">
-                    <div className="lg:col-span-7 space-y-2 sm:space-y-3">
+                  <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-center">
+                    <div className="lg:col-span-7 space-y-2.5 sm:space-y-3">
                       <div className="flex items-center gap-2">
-                        <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 backdrop-blur-md text-[11px] font-bold text-amber-300 tracking-wide">
+                        <span className="flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 backdrop-blur-md text-[11px] font-black text-amber-300 tracking-wide">
                           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                          <span>PILLAR 2 &bull; PORTEX TRADESQUARE EXCHANGE</span>
+                          <span>SECTION 2 &bull; PORTEX TRADESQUARE EXCHANGE</span>
                         </span>
                         <div className="flex items-center text-amber-400">
                           {[...Array(5)].map((_, i) => (
@@ -213,11 +321,11 @@ export default function HomePage() {
                       </div>
 
                       <div className="space-y-1">
-                        <h2 className="text-xl sm:text-3xl font-black tracking-tight leading-[1.15]">
-                          Verified Pre-Owned <span className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent">Marketplace</span> &amp; Escrow Deals
+                        <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-[1.12]">
+                          PORTEX <span className="bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400 bg-clip-text text-transparent">TradeSquare</span> &bull; Verified Deals
                         </h2>
-                        <p className="text-xs text-zinc-300 max-w-lg font-normal leading-relaxed">
-                          Discover inspected cars, laptops, furniture, and commercial equipment near you with doorstep CargoMove pickup.
+                        <p className="text-xs sm:text-sm text-zinc-300 max-w-lg font-normal leading-relaxed">
+                          Discover hand-inspected cars, laptops, furniture, and commercial equipment near you with doorstep PORTEX Cargo pickup.
                         </p>
                       </div>
 

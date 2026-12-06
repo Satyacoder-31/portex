@@ -222,27 +222,30 @@ export default function DeliverPage() {
   const handlePlaceSearch = (slot: string, query: string) => {
     setActiveSearchSlot(slot);
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
-    if (query.trim().length < 3) {
+    if (query.trim().length < 2) {
       setSuggestions([]);
+      setSearchingPlace(false);
       return;
     }
 
+    setSearchingPlace(true);
     searchDebounceRef.current = setTimeout(async () => {
-      setSearchingPlace(true);
       try {
         const res = await fetch(
-          `/api/olamaps/places/autocomplete?q=${encodeURIComponent(query)}&lat=${pickup.lat}&lng=${pickup.lng}`
+          `/api/olamaps/places/autocomplete?input=${encodeURIComponent(query.trim())}&lat=${pickup.lat}&lng=${pickup.lng}`
         );
         const data = await res.json();
         if (data.success && Array.isArray(data.predictions)) {
           setSuggestions(data.predictions);
+        } else {
+          setSuggestions([]);
         }
       } catch {
         setSuggestions([]);
       } finally {
         setSearchingPlace(false);
       }
-    }, 320);
+    }, 220);
   };
 
   const handleSelectSuggestion = async (slot: string, item: PlaceSuggestion) => {
@@ -453,7 +456,7 @@ export default function DeliverPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider">
-              CargoMove Fleet Engine
+              PORTEX Cargo Engine
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
               {routeSource === 'OLA_MAPS' ? 'Live Ola Maps Distance' : 'Geodesic Distance'}

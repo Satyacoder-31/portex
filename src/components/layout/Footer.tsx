@@ -33,7 +33,7 @@ export default function Footer() {
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-zinc-100 text-xs font-bold">Hyperlocal CargoMove Dispatch</h4>
+              <h4 className="text-zinc-100 text-xs font-bold">Hyperlocal PORTEX Cargo Dispatch</h4>
               <p className="text-[11px] text-zinc-400 mt-0.5">2-Wheeler to 14ft heavy trucks</p>
             </div>
           </div>
@@ -72,7 +72,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
-              PORTEX is India’s unified commerce &amp; fleet platform combining TradeSquare escrow exchange and CargoMove hyperlocal logistics. Buy locally or book verified bikes and commercial trucks to your doorstep within hours.
+              PORTEX is India’s unified commerce &amp; fleet platform combining PORTEX TradeSquare escrow exchange and PORTEX Cargo hyperlocal logistics. Buy locally or book verified bikes and commercial trucks to your doorstep within hours.
             </p>
 
             {/* Business Registration Reference Badge */}
@@ -124,7 +124,7 @@ export default function Footer() {
 
           {/* Col 3: Logistics (Porter) */}
           <div className="space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">CargoMove Fleet</h5>
+            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">PORTEX Cargo</h5>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/deliver" className="hover:text-amber-300 transition-colors">
