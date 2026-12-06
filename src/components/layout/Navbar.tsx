@@ -122,7 +122,7 @@ export default function Navbar() {
         return 'Search Your Listings, Buyer Inquiries, SKU...';
       case 'BUYER':
       default:
-        return 'Search MacBook, Royal Enfield, Sofa, PORTEX Cargo Truck...';
+        return 'Search cars, laptops, mini trucks, or places...';
     }
   };
 
@@ -163,91 +163,37 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-[#09090b]/95 backdrop-blur-2xl border-b border-amber-500/20 transition-all shadow-xl shadow-black/60 w-full max-w-full overflow-x-clip">
-        {/* Top Micro Utility Bar (Desktop only) */}
-        <div className="hidden lg:flex items-center justify-between text-[11px] py-1 px-4 sm:px-8 bg-[#060608] text-amber-200/80 border-b border-amber-500/15">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1.5 text-amber-400 font-semibold">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              PORTEX Hyperlocal Logistics Network Live
-            </span>
-            <span className="text-zinc-600">&bull;</span>
-            <span className="text-zinc-400">Escrow Payment Protection &bull; Instant PORTEX Cargo Dispatch</span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleInstallApp}
-              className="flex items-center gap-1 text-zinc-300 hover:text-amber-300 font-medium transition-colors"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-amber-400" />
-              <span>Install Mobile App</span>
-            </button>
-            <span className="text-zinc-700">|</span>
-            <Link href="/maps" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
-              <Compass className="w-3.5 h-3.5" />
-              <span>Ola Maps Explorer</span>
-            </Link>
-            <span className="text-zinc-700">|</span>
-            <Link href="/driver" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
-              <Truck className="w-3.5 h-3.5" />
-              <span>Driver Partner Mode</span>
-            </Link>
-            <span className="text-zinc-700">|</span>
-            <Link href="/business" className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Business Fleet</span>
-            </Link>
-            <span className="text-zinc-700">|</span>
-            <Link href="/admin" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Admin &amp; GST Settings</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Main Navbar Bar */}
-        <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-1 sm:gap-4 w-full max-w-full">
-          {/* Left: Brand Logo & City Picker */}
-          <div className="flex items-center gap-1.5 sm:gap-4">
-            {/* Mobile Menu Button */}
+      <header className="sticky top-0 z-50 bg-[#09090b]/95 backdrop-blur-2xl border-b border-zinc-800/90 transition-all shadow-lg shadow-black/50 w-full max-w-full overflow-x-clip">
+        {/* Tier 1: Primary Executive Header Bar */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 w-full">
+          {/* Left: Mobile Trigger, Clean Brand Lockup & City Picker */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-1.5 sm:p-2 rounded-xl text-zinc-300 hover:bg-zinc-800 transition-colors"
+              className="md:hidden p-2 rounded-xl text-zinc-300 hover:bg-zinc-800 transition-colors"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5 text-amber-400" />
             </button>
 
-            {/* Brand Logo */}
-            <Link href="/" className="flex items-center gap-1.5 sm:gap-2 group">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-300 text-black flex items-center justify-center font-black text-lg sm:text-xl shadow-md shadow-amber-500/30 group-hover:scale-105 transition-transform flex-shrink-0">
+            <Link href="/" className="flex items-center gap-2 group shrink-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 text-black flex items-center justify-center font-black text-base sm:text-lg shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
                 P
               </div>
-              <div>
-                <div className="flex items-center gap-1">
-                  <span className="font-black text-lg sm:text-2xl tracking-tight text-white">
-                    PORT<span className="text-amber-400">EX</span>
-                  </span>
-                  <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30 hidden sm:inline">
-                    PRO
-                  </span>
-                </div>
-                <p className="text-[9px] text-amber-200/60 font-medium -mt-1 hidden lg:block tracking-wide">
-                  TradeSquare + PORTEX Cargo
-                </p>
-              </div>
+              <span className="font-black text-lg sm:text-xl tracking-tight text-white">
+                PORT<span className="text-amber-400">EX</span>
+              </span>
             </Link>
 
-            {/* City Selector Pill */}
+            {/* Compact City Selector Pill */}
             <div className="relative" ref={cityDropdownRef}>
               <button
                 onClick={() => setShowCityDropdown(!showCityDropdown)}
-                className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-xs font-bold transition-all border border-amber-500/30 hover:border-amber-400"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-200 text-xs font-semibold transition-all border border-zinc-800 hover:border-zinc-700 cursor-pointer"
               >
-                <MapPin className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-                <span className="truncate max-w-[65px] sm:max-w-[110px]">{selectedCity}</span>
-                <ChevronDown className="w-3 h-3 text-amber-400/70 flex-shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="truncate max-w-[68px] sm:max-w-[100px]">{selectedCity}</span>
+                <ChevronDown className="w-3 h-3 text-zinc-500 shrink-0" />
               </button>
 
               {showCityDropdown && (
@@ -280,68 +226,40 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Center: Search Bar (Desktop & Tablet) */}
-          <div className="hidden md:flex flex-1 max-w-lg lg:max-w-xl mx-2">
+          {/* Center: Spacious Unified Search Bar */}
+          <div className="hidden md:flex flex-1 max-w-xl mx-2 lg:mx-4">
             <form
               onSubmit={handleSearchSubmit}
-              className="w-full flex items-center bg-zinc-950/90 rounded-2xl border border-amber-500/30 focus-within:border-amber-400 focus-within:ring-4 focus-within:ring-amber-500/10 transition-all overflow-hidden"
+              className="w-full h-10 flex items-center bg-zinc-900/90 rounded-xl border border-zinc-800 focus-within:border-amber-400/80 focus-within:ring-2 focus-within:ring-amber-400/15 transition-all pl-3 pr-1.5 gap-2"
             >
-              <Search className="w-4 h-4 ml-3.5 text-amber-400/80 flex-shrink-0" />
+              <Search className="w-4 h-4 text-zinc-400 shrink-0" />
               <input
                 type="text"
                 placeholder={getSearchPlaceholder(userRole)}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full py-2.5 px-3 bg-transparent text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none"
+                className="w-full bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none min-w-0"
               />
               <button
                 type="button"
                 onClick={() => openVoiceSearch()}
-                className="p-1.5 mr-1 text-amber-400 hover:text-amber-300 rounded-lg hover:bg-amber-500/10 transition-colors cursor-pointer flex items-center gap-1 group/mic"
+                className="p-1.5 text-zinc-400 hover:text-amber-400 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
                 title="Voice Search (Speak in English or Hindi)"
                 aria-label="Voice search"
               >
-                <Mic className="w-4 h-4 text-amber-400 group-hover/mic:scale-110 transition-transform" />
+                <Mic className="w-3.5 h-3.5" />
               </button>
               <button
                 type="submit"
-                className="mr-1.5 px-3.5 py-1.5 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black text-xs font-black rounded-xl transition-all shadow-md shadow-amber-500/20 cursor-pointer"
+                className="h-7 px-3.5 bg-amber-400 hover:bg-amber-300 text-black text-xs font-extrabold rounded-lg transition-all cursor-pointer shrink-0"
               >
                 Search
               </button>
             </form>
           </div>
 
-          {/* Right: Quick Action CTAs & User Menu */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            {/* Ola Maps Fullscreen Explorer CTA */}
-            <Link
-              href="/maps"
-              className={`hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl font-extrabold text-xs border transition-all hover:scale-[1.02] ${
-                pathname === '/maps'
-                  ? 'bg-amber-400 text-black border-amber-300 shadow-md shadow-amber-500/25'
-                  : 'bg-zinc-900 hover:bg-zinc-800 text-amber-300 border-amber-500/30 hover:border-amber-400'
-              }`}
-              title="Open Ola Krutrim Maps Explorer & Discovery"
-            >
-              <Compass className="w-4 h-4" />
-              <span>Maps</span>
-            </Link>
-
-            {/* Theme Toggle (Light / Dark Mode Button) */}
-            <button
-              onClick={toggleTheme}
-              className="p-2 rounded-xl text-zinc-300 hover:bg-zinc-800 transition-colors flex items-center justify-center cursor-pointer"
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              aria-label="Toggle dark and light mode"
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-5 h-5 text-amber-400 hover:rotate-45 transition-transform" />
-              ) : (
-                <Moon className="w-5 h-5 text-zinc-300 hover:-rotate-12 transition-transform" />
-              )}
-            </button>
-
+          {/* Right: Clean Actions + Grouped Icon Capsule + Auth */}
+          <div className="flex items-center gap-2 shrink-0">
             {/* Mobile Search Icon Toggle */}
             <button
               onClick={() => setMobileSearchOpen(!mobileSearchOpen)}
@@ -351,124 +269,97 @@ export default function Navbar() {
               <Search className="w-5 h-5 text-amber-400" />
             </button>
 
-            {/* Dynamic Role-Specific Header Action Buttons */}
+            {/* Primary Role Action */}
             {userRole === 'DRIVER' ? (
               <Link
                 href="/driver"
-                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-extrabold text-xs border border-amber-500/40 transition-all hover:scale-[1.02] shadow-sm"
+                className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs border border-amber-500/35 whitespace-nowrap transition"
               >
-                <span className="relative flex h-2.5 w-2.5 mr-0.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500" />
-                </span>
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                 <span>Pilot Cockpit</span>
               </Link>
             ) : userRole === 'ENTERPRISE' ? (
-              <>
-                <Link
-                  href="/deliver"
-                  className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-400 font-extrabold text-xs border border-amber-500/30 transition-all hover:scale-[1.02]"
-                >
-                  <Truck className="w-4 h-4 text-amber-400" />
-                  <span>+ Dispatch Fleet</span>
-                </Link>
-                <Link
-                  href="/dashboard?tab=invoices"
-                  className="hidden xl:flex items-center gap-1 px-2.5 py-2 rounded-xl bg-zinc-900 text-zinc-300 font-bold text-xs hover:border-amber-400 border border-amber-500/20"
-                >
-                  <span>18% ITC</span>
-                </Link>
-              </>
+              <Link
+                href="/deliver"
+                className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs border border-emerald-500/35 whitespace-nowrap transition"
+              >
+                <Truck className="w-3.5 h-3.5" />
+                <span>+ Dispatch Fleet</span>
+              </Link>
             ) : userRole === 'SELLER' ? (
-              <>
-                <Link
-                  href="/sell"
-                  className="hidden md:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 text-black font-black text-xs shadow-md shadow-amber-500/25 transition-all hover:scale-[1.02]"
-                >
-                  <PlusCircle className="w-4 h-4 text-black" />
-                  <span>+ Post Product</span>
-                </Link>
-                <Link
-                  href="/dashboard?tab=offers"
-                  className="hidden xl:flex items-center gap-1 px-2.5 py-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30 font-bold text-xs"
-                >
-                  <span>Offers (2)</span>
-                </Link>
-              </>
+              <Link
+                href="/sell"
+                className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs whitespace-nowrap transition"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>+ Post Product</span>
+              </Link>
             ) : (
               <>
-                {/* Deliver Something CTA (Porter mini truck) */}
                 <Link
                   href="/deliver"
-                  className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-400 font-extrabold text-xs border border-amber-500/30 hover:border-amber-400 transition-all hover:scale-[1.02] shadow-sm"
+                  className="hidden md:flex items-center gap-1.5 h-9 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-xs border border-emerald-500/30 whitespace-nowrap transition"
                 >
-                  <Truck className="w-4 h-4 text-amber-400" />
-                  <span className="hidden sm:inline">Deliver</span>
-                  <span className="hidden xl:inline">Something</span>
+                  <Truck className="w-3.5 h-3.5" />
+                  <span>Book Cargo</span>
                 </Link>
-
-                {/* Post Ad / Sell CTA */}
                 <Link
                   href="/sell"
-                  className="hidden md:flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 text-black font-black text-xs shadow-md shadow-amber-500/30 transition-all hover:scale-[1.02]"
+                  className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs shadow-sm shadow-amber-500/20 whitespace-nowrap transition"
                 >
-                  <PlusCircle className="w-4 h-4 text-black" />
+                  <PlusCircle className="w-3.5 h-3.5" />
                   <span>+ Sell</span>
                 </Link>
               </>
             )}
 
-            {/* Direct APK Download Badge */}
-            <a
-              href="/api/apk"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-amber-400 border border-amber-500/30 hover:border-amber-400 transition-colors text-[11px] font-bold"
-              title="Download Official Portex Android APK (v1.0.2)"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-amber-400" />
-              <span>APK v1.0.2</span>
-            </a>
-
-            {/* Chat Icon with live unread badge - Hidden on mobile (already in bottom nav) */}
-            <Link
-              href="/chat"
-              className="hidden sm:flex relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              title="Chat & Offers"
-            >
-              <MessageSquare className="w-5 h-5" />
-              {unreadMessagesCount > 0 && (
-                <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[10px] font-black rounded-full flex items-center justify-center shadow-sm">
-                  {unreadMessagesCount}
-                </span>
-              )}
-            </Link>
-
-            {/* Active Deliveries tracker icon */}
-            <Link
-              href="/tracking"
-              className="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors hidden sm:block"
-              title="Active Shipments"
-            >
-              <Package className="w-5 h-5" />
-              {activeDeliveriesCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping" />
-              )}
-            </Link>
+            {/* Grouped Clean Utility Icons Capsule */}
+            <div className="hidden sm:flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-800 rounded-xl p-0.5">
+              <Link
+                href="/chat"
+                className="relative p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
+                title="Chat & Offers"
+              >
+                <MessageSquare className="w-4 h-4" />
+                {unreadMessagesCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-rose-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                    {unreadMessagesCount}
+                  </span>
+                )}
+              </Link>
+              <Link
+                href="/tracking"
+                className="relative p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
+                title="Active Shipments"
+              >
+                <Package className="w-4 h-4" />
+                {activeDeliveriesCount > 0 && (
+                  <span className="w-2 h-2 bg-emerald-400 rounded-full absolute top-1 right-1" />
+                )}
+              </Link>
+              <button
+                onClick={toggleTheme}
+                className="p-1.5 rounded-lg text-zinc-300 hover:text-amber-300 hover:bg-zinc-800 transition-colors cursor-pointer"
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                aria-label="Toggle dark and light mode"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              </button>
+            </div>
 
             {/* Profile & Auth Menu */}
             {!isLoggedIn ? (
-              <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-1.5">
                 <Link
                   href="/login"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="h-9 px-3 rounded-xl text-xs font-semibold text-zinc-200 hover:text-white hover:bg-zinc-800 flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
-                  <UserIcon className="w-4 h-4" />
+                  <UserIcon className="w-3.5 h-3.5" />
                   <span>Sign In</span>
                 </Link>
                 <Link
                   href="/login?tab=register"
-                  className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all hover:scale-105"
+                  className="hidden sm:flex h-9 px-3.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-extrabold items-center whitespace-nowrap transition-colors"
                 >
                   <span>Register</span>
                 </Link>
@@ -638,6 +529,72 @@ export default function Navbar() {
             )}
           </div>
         </div>
+
+        {/* Tier 2: Clean Portal & Section Navigation Strip (Desktop) */}
+        <nav
+          aria-label="Primary sections"
+          className="hidden lg:block border-t border-zinc-800/80 bg-[#060608]/95"
+        >
+          <div className="max-w-7xl mx-auto px-6 lg:px-8 h-10 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1">
+              {[
+                { href: '/', label: 'Home' },
+                { href: '/deliver', label: 'PORTEX Cargo' },
+                { href: '/marketplace', label: 'TradeSquare' },
+                { href: '/maps', label: 'Ola Maps' },
+                { href: '/business', label: 'Business Fleet' },
+              ].map(item => {
+                const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'text-amber-300 bg-amber-500/10'
+                        : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/driver"
+                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                  pathname.startsWith('/driver')
+                    ? 'text-amber-300 bg-amber-500/10'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                }`}
+              >
+                Driver Hub
+              </Link>
+              <Link
+                href="/admin"
+                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors whitespace-nowrap ${
+                  pathname.startsWith('/admin')
+                    ? 'text-amber-300 bg-amber-500/10'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900'
+                }`}
+              >
+                Admin Console
+              </Link>
+              <a
+                href="/api/apk"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 font-semibold transition-colors whitespace-nowrap"
+                title="Download Android App (APK v1.0.2)"
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Android App</span>
+              </a>
+            </div>
+          </div>
+        </nav>
 
         {/* Mobile Search Overlay Bar (Toggles when mobile search clicked) */}
         {mobileSearchOpen && (

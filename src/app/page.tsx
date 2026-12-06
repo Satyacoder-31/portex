@@ -138,12 +138,7 @@ export default function HomePage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* BIG CARD 1: PORTEX CARGO */}
                 <div
-                  onClick={() => setActivePillar(prev => (prev === 'CARGOMOVE' ? 'BOTH' : 'CARGOMOVE'))}
-                  className={`group relative rounded-[2rem] overflow-hidden p-6 sm:p-8 cursor-pointer transition-all duration-300 border-2 min-h-[270px] flex flex-col justify-between shadow-2xl ${
-                    activePillar === 'CARGOMOVE'
-                      ? 'bg-gradient-to-br from-[#06221b] via-[#091c1e] to-[#05080a] border-emerald-400 shadow-emerald-500/25 ring-2 ring-emerald-400/30'
-                      : 'bg-gradient-to-br from-[#071813] via-[#0b151a] to-[#060709] border-emerald-500/40 hover:border-emerald-400 hover:-translate-y-0.5'
-                  }`}
+                  className="group relative rounded-[2rem] overflow-hidden p-6 sm:p-8 transition-all duration-300 border-2 min-h-[270px] flex flex-col justify-between shadow-2xl bg-gradient-to-br from-[#071813] via-[#0b151a] to-[#060709] border-emerald-500/40 hover:border-emerald-400 hover:-translate-y-0.5"
                 >
                   <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none group-hover:bg-emerald-400/30 transition-all" />
                   <div className="absolute bottom-0 left-1/3 w-52 h-52 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
@@ -211,12 +206,7 @@ export default function HomePage() {
 
                 {/* BIG CARD 2: PORTEX TRADESQUARE */}
                 <div
-                  onClick={() => setActivePillar(prev => (prev === 'TRADESQUARE' ? 'BOTH' : 'TRADESQUARE'))}
-                  className={`group relative rounded-[2rem] overflow-hidden p-6 sm:p-8 cursor-pointer transition-all duration-300 border-2 min-h-[270px] flex flex-col justify-between shadow-2xl ${
-                    activePillar === 'TRADESQUARE'
-                      ? 'bg-gradient-to-br from-[#241905] via-[#1c1509] to-[#080705] border-amber-400 shadow-amber-500/25 ring-2 ring-amber-400/30'
-                      : 'bg-gradient-to-br from-[#171106] via-[#14111a] to-[#070709] border-amber-500/40 hover:border-amber-400 hover:-translate-y-0.5'
-                  }`}
+                  className="group relative rounded-[2rem] overflow-hidden p-6 sm:p-8 transition-all duration-300 border-2 min-h-[270px] flex flex-col justify-between shadow-2xl bg-gradient-to-br from-[#171106] via-[#14111a] to-[#070709] border-amber-500/40 hover:border-amber-400 hover:-translate-y-0.5"
                 >
                   <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-amber-500/20 blur-3xl pointer-events-none group-hover:bg-amber-400/30 transition-all" />
                   <div className="absolute bottom-0 left-1/3 w-52 h-52 rounded-full bg-yellow-500/10 blur-3xl pointer-events-none" />
