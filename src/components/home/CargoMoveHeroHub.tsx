@@ -364,19 +364,19 @@ export default function CargoMoveHeroHub() {
   return (
     <section
       id="pillar-cargomove"
-      className="rounded-[2rem] bg-gradient-to-br from-[#071310] via-[#0d161b] to-[#06070a] text-white border-2 border-emerald-500/40 shadow-2xl shadow-emerald-950/30 p-5 sm:p-8 space-y-6"
+      className="rounded-3xl bg-[#111318] text-zinc-100 border border-zinc-800 border-t-4 border-t-emerald-500 shadow-lg p-5 sm:p-8 space-y-6"
     >
       {/* Top PORTEX Cargo Header + City Selector */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-black tracking-wide">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-700 text-emerald-400 text-[11px] font-bold tracking-wide">
             <Truck className="w-3.5 h-3.5" />
             <span>SECTION 1 &bull; PORTEX CARGO LOGISTICS</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
-            PORTEX <span className="bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Cargo</span> &bull; Fleet &amp; Parcel Dispatch
+          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
+            PORTEX <span className="text-emerald-400">Cargo</span> &bull; Fleet &amp; Parcel Dispatch
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl">
+          <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl">
             From 20kg bike couriers to 3.5-ton intercity carriers with automatic Ola Maps address suggestions, live GPS tracking, OTP security, and GST invoicing.
           </p>
         </div>
@@ -613,7 +613,7 @@ export default function CargoMoveHeroHub() {
               </Link>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>Check Live Fare &amp; Book</span>
                 <ArrowRight className="w-4 h-4" />
@@ -715,7 +715,7 @@ export default function CargoMoveHeroHub() {
                 className="group p-3.5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-emerald-500/50 transition-all flex items-center gap-3.5"
               >
                 <div
-                  className={`w-11 h-11 rounded-xl bg-gradient-to-br ${service.accent} text-white flex items-center justify-center flex-shrink-0 shadow-md group-hover:scale-105 transition-transform`}
+                  className="w-11 h-11 rounded-xl bg-zinc-800 border border-zinc-700 text-emerald-400 flex items-center justify-center flex-shrink-0 group-hover:bg-emerald-500 group-hover:text-zinc-950 group-hover:border-emerald-400 transition-colors"
                 >
                   <Icon className="w-5 h-5" />
                 </div>
@@ -742,23 +742,23 @@ export default function CargoMoveHeroHub() {
       </div>
 
       {/* Quick Promotional Enterprise Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-zinc-900 border border-amber-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-black flex items-center justify-center font-black flex-shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-amber-400 text-zinc-950 flex items-center justify-center font-black flex-shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-black text-white">
+            <div className="text-xs sm:text-sm font-bold text-white">
               PORTEX Business Fleet &bull; Bulk CSV Dispatch, Recurring Trips &amp; Monthly GST Credit
             </div>
-            <div className="text-[11px] text-zinc-300">
+            <div className="text-[11px] text-zinc-400">
               Schedule recurring warehouse runs, manage docks &amp; integrate via REST API.
             </div>
           </div>
         </div>
         <Link
           href="/business"
-          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-black whitespace-nowrap self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-black whitespace-nowrap self-start sm:self-auto"
         >
           Open Business Portal &rarr;
         </Link>

@@ -177,7 +177,7 @@ export default function Navbar() {
             </button>
 
             <Link href="/" className="flex items-center gap-2 group shrink-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 text-black flex items-center justify-center font-black text-base sm:text-lg shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-black flex items-center justify-center font-black text-base sm:text-lg shadow-sm group-hover:scale-105 transition-transform">
                 P
               </div>
               <span className="font-black text-lg sm:text-xl tracking-tight text-white">
@@ -289,7 +289,7 @@ export default function Navbar() {
             ) : userRole === 'SELLER' ? (
               <Link
                 href="/sell"
-                className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs whitespace-nowrap transition"
+                className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs whitespace-nowrap transition"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>+ Post Product</span>
@@ -305,7 +305,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/sell"
-                  className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 text-black font-black text-xs shadow-sm shadow-amber-500/20 whitespace-nowrap transition"
+                  className="hidden md:flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs whitespace-nowrap transition"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
                   <span>+ Sell</span>
