@@ -1278,7 +1278,7 @@ export function SellerHomeView() {
               href="/sell"
               className="py-2.5 sm:py-3 px-4 sm:px-5 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center gap-2 transition-all hover:scale-105 cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 text-black" />
+              <PlusCircle className="w-4 h-4 text-white" />
               <span>+ Post New Product</span>
             </Link>
 
@@ -1373,7 +1373,7 @@ export function SellerHomeView() {
               href="/sell"
               className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <PlusCircle className="w-3.5 h-3.5 text-black" />
+              <PlusCircle className="w-3.5 h-3.5 text-white" />
               <span>+ Add Product</span>
             </Link>
           </div>
@@ -1494,7 +1494,7 @@ export function SellerHomeView() {
               href="/sell"
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-xs font-black rounded-xl shadow-md transition-all cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 text-black" />
+              <PlusCircle className="w-4 h-4 text-white" />
               <span>Post Your First Product</span>
             </Link>
           </div>
@@ -1649,7 +1649,7 @@ export function SellerHomeView() {
                   }}
                   className="w-full py-2.5 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-indigo-500/25 cursor-pointer transition-all hover:scale-[1.01]"
                 >
-                  <Truck className="w-4 h-4 text-black" />
+                  <Truck className="w-4 h-4 text-white" />
                   <span>Call CargoMove Dispatch for Buyer &rarr;</span>
                 </button>
               )}

@@ -452,7 +452,7 @@ export default function VoiceSearchModal({ isOpen, onClose, onSelectQuery }: Voi
                     className="px-2.5 py-1 bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-black rounded-lg shadow flex items-center gap-1"
                   >
                     <span>Search</span>
-                    <ArrowRight className="w-3 h-3 text-black" />
+                    <ArrowRight className="w-3 h-3 text-white" />
                   </button>
                 </div>
               ) : (

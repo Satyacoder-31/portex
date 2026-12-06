@@ -173,12 +173,12 @@ function MarketplaceContent() {
         </div>
       )}
       {/* Top Banner / Heading */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-indigo-100 dark:border-zinc-800">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            PORT<span className="text-sky-400">EX</span> TradeSquare
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            PORT<span className="bg-gradient-to-r from-indigo-600 to-teal-500 dark:from-indigo-400 dark:to-sky-400 bg-clip-text text-transparent">EX</span> TradeSquare
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5">
             Verified secondhand items with instant PORTEX Cargo on-demand pickup &amp; delivery
           </p>
         </div>
@@ -186,9 +186,9 @@ function MarketplaceContent() {
         <div className="flex items-center gap-2.5">
           <button
             onClick={() => setShowMobileFilters(!showMobileFilters)}
-            className="md:hidden flex items-center gap-1.5 px-3.5 py-2 bg-zinc-900 border border-indigo-500/30 rounded-xl text-xs font-semibold text-zinc-300"
+            className="md:hidden flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-indigo-500/30 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300"
           >
-            <SlidersHorizontal className="w-4 h-4 text-sky-400" />
+            <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
             <span>Filters</span>
           </button>
 
@@ -196,27 +196,27 @@ function MarketplaceContent() {
             href="/sell"
             className="px-4 py-2 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-400 text-white text-xs font-black rounded-xl shadow-md shadow-indigo-500/25 flex items-center gap-1.5"
           >
-            <PlusCircle className="w-4 h-4 text-black" />
+            <PlusCircle className="w-4 h-4 text-white" />
             <span>+ Post Ad</span>
           </Link>
         </div>
       </div>
 
       {/* Clean Portex Search Bar with Voice Input (Permission Protected) */}
-      <div className="p-2 sm:p-3 bg-[#0e0e13] rounded-2xl border border-indigo-500/30 shadow-lg flex items-center gap-2">
+      <div className="p-2 sm:p-3 bg-gradient-to-r from-white via-indigo-50/40 to-sky-50/40 dark:from-[#121522] dark:via-[#141728] dark:to-[#101824] rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 shadow-sm flex items-center gap-2">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-3 text-sky-400/80" />
+          <Search className="w-4 h-4 absolute left-3.5 top-3 text-indigo-500 dark:text-sky-400/80" />
           <input
             type="text"
             placeholder="Search verified products, laptops, furniture, vehicles..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-10 py-2 bg-zinc-950 rounded-xl text-xs sm:text-sm text-white placeholder-zinc-500 border border-zinc-800 focus:outline-none focus:border-sky-400"
+            className="w-full pl-10 pr-10 py-2 bg-slate-50 dark:bg-zinc-950 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-zinc-500 border border-indigo-100 dark:border-zinc-800 focus:outline-none focus:border-indigo-500 dark:focus:border-sky-400"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-2.5 text-zinc-400 hover:text-white"
+              className="absolute right-3 top-2.5 text-slate-400 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -226,10 +226,10 @@ function MarketplaceContent() {
         <button
           type="button"
           onClick={() => openVoiceSearch()}
-          className="px-3.5 py-2 bg-indigo-500/15 hover:bg-indigo-600/25 text-sky-300 border border-indigo-500/30 rounded-xl transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+          className="px-3.5 py-2 bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-600/25 text-indigo-700 dark:text-sky-300 border border-indigo-200 dark:border-indigo-500/30 rounded-xl transition-all flex items-center gap-1.5 text-xs font-bold cursor-pointer"
           title="Search using microphone voice input"
         >
-          <Mic className="w-4 h-4 text-sky-400" />
+          <Mic className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
           <span className="hidden sm:inline">Voice Search</span>
         </button>
       </div>
@@ -240,11 +240,11 @@ function MarketplaceContent() {
         <aside
           className={`space-y-6 ${
             showMobileFilters ? 'block' : 'hidden md:block'
-          } bg-[#0e0e13] p-5 rounded-2xl border border-zinc-800 h-fit sticky top-24`}
+          } bg-gradient-to-b from-white via-white to-indigo-50/40 dark:from-[#121522] dark:via-[#141728] dark:to-[#101824] p-5 rounded-2xl border border-indigo-100 dark:border-zinc-800 h-fit sticky top-24 shadow-xs`}
         >
-          <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-            <span className="font-bold text-xs uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" /> Filters
+          <div className="flex items-center justify-between pb-3 border-b border-indigo-100 dark:border-zinc-800">
+            <span className="font-bold text-xs uppercase tracking-wider text-indigo-700 dark:text-sky-400 flex items-center gap-1.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" /> Filters
             </span>
             <button
               onClick={() => {
@@ -254,7 +254,7 @@ function MarketplaceContent() {
                 setMaxPrice(250000);
                 setVerifiedOnly(false);
               }}
-              className="text-[11px] text-sky-400 hover:text-sky-300 hover:underline font-semibold"
+              className="text-[11px] text-indigo-600 dark:text-sky-400 hover:underline font-semibold"
             >
               Reset All
             </button>
@@ -262,32 +262,32 @@ function MarketplaceContent() {
 
           {/* Search Keywords */}
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300 block mb-1.5">
               Keywords
             </label>
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-sky-400/80" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-indigo-500 dark:text-sky-400/80" />
               <input
                 type="text"
                 placeholder="Search titles..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-8 py-2 bg-zinc-950 rounded-xl text-xs text-white border border-zinc-800 focus:outline-none focus:border-sky-400"
+                className="w-full pl-8 pr-8 py-2 bg-slate-50 dark:bg-zinc-950 rounded-xl text-xs text-slate-900 dark:text-white border border-indigo-100 dark:border-zinc-800 focus:outline-none focus:border-indigo-500 dark:focus:border-sky-400"
               />
               <button
                 type="button"
                 onClick={() => openVoiceSearch()}
-                className="absolute right-2 top-2 p-1 text-sky-400 hover:bg-indigo-500/10 rounded-lg"
+                className="absolute right-2 top-2 p-1 text-indigo-600 dark:text-sky-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-lg"
                 title="Speak keyword"
               >
-                <Mic className="w-3.5 h-3.5 text-sky-400" />
+                <Mic className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />
               </button>
             </div>
           </div>
 
           {/* Categories */}
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-2">
+            <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300 block mb-2">
               Category
             </label>
             <div className="space-y-1">
@@ -297,12 +297,12 @@ function MarketplaceContent() {
                   onClick={() => setSelectedCategory(c.slug)}
                   className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between transition-colors ${
                     selectedCategory === c.slug
-                      ? 'bg-indigo-500/20 text-sky-300 border border-indigo-500/30 font-bold'
-                      : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                      ? 'bg-gradient-to-r from-indigo-500/15 to-sky-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-300 dark:border-indigo-500/30 font-bold'
+                      : 'text-slate-600 dark:text-zinc-400 hover:bg-indigo-50/70 dark:hover:bg-zinc-900 hover:text-slate-900 dark:hover:text-zinc-200'
                   }`}
                 >
                   <span>{c.name}</span>
-                  <span className="text-[10px] text-zinc-500">{c.count}</span>
+                  <span className="text-[10px] text-slate-400 dark:text-zinc-500">{c.count}</span>
                 </button>
               ))}
             </div>
@@ -310,9 +310,9 @@ function MarketplaceContent() {
 
           {/* Price Range Slider */}
           <div>
-            <div className="flex justify-between items-center text-xs font-semibold text-zinc-300 mb-1.5">
+            <div className="flex justify-between items-center text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
               <span>Max Price</span>
-              <span className="font-bold text-sky-400 font-mono">
+              <span className="font-bold text-indigo-600 dark:text-sky-400 font-mono">
                 ₹{maxPrice.toLocaleString('en-IN')}
               </span>
             </div>
@@ -325,7 +325,7 @@ function MarketplaceContent() {
               onChange={e => setMaxPrice(Number(e.target.value))}
               className="w-full accent-indigo-600 cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-zinc-500 mt-1">
+            <div className="flex justify-between text-[10px] text-slate-400 dark:text-zinc-500 mt-1">
               <span>₹5k</span>
               <span>₹1 Lakh</span>
               <span>₹2.5 Lakh</span>
@@ -334,13 +334,13 @@ function MarketplaceContent() {
 
           {/* Condition */}
           <div>
-            <label className="text-xs font-semibold text-zinc-300 block mb-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-zinc-300 block mb-1.5">
               Condition
             </label>
             <select
               value={selectedCondition}
               onChange={e => setSelectedCondition(e.target.value)}
-              className="w-full p-2 bg-zinc-950 border border-zinc-800 rounded-xl text-xs text-white focus:outline-none focus:border-sky-400"
+              className="w-full p-2 bg-slate-50 dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 dark:focus:border-sky-400"
             >
               <option value="all">All Conditions</option>
               <option value="BRAND_NEW">Brand New</option>
@@ -351,8 +351,8 @@ function MarketplaceContent() {
           </div>
 
           {/* Verified Toggle */}
-          <div className="pt-2 border-t border-zinc-800">
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-300">
+          <div className="pt-2 border-t border-indigo-100 dark:border-zinc-800">
+            <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={verifiedOnly}
@@ -360,7 +360,7 @@ function MarketplaceContent() {
                 className="w-4 h-4 accent-indigo-600 rounded"
               />
               <span className="flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />
                 Verified Sellers Only
               </span>
             </label>

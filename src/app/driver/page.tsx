@@ -499,7 +499,7 @@ export default function DriverDashboardPage() {
                       }}
                       className="py-3 px-5 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center gap-1.5 cursor-pointer transition-transform hover:scale-105"
                     >
-                      <Truck className="w-4 h-4 text-black" />
+                      <Truck className="w-4 h-4 text-white" />
                       <span>Switch to {incomingJob.vehicleType} &amp; Accept</span>
                     </button>
                   )}
@@ -714,7 +714,7 @@ export default function DriverDashboardPage() {
                           }}
                           className="flex-1 py-3 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
                         >
-                          <Truck className="w-4 h-4 text-black" />
+                          <Truck className="w-4 h-4 text-white" />
                           <span>Switch to {job.vehicleType.split('_')[0]} &amp; Accept</span>
                         </button>
                         <button

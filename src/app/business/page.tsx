@@ -144,9 +144,9 @@ export default function BusinessPortalPage() {
   if (!isLoggedIn && !loading && !account) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <Building2 className="w-12 h-12 mx-auto text-sky-400" />
-        <h1 className="text-2xl font-black text-white">PORTEX Business &amp; Enterprise Portal</h1>
-        <p className="text-sm text-zinc-400">
+        <Building2 className="w-12 h-12 mx-auto text-indigo-600 dark:text-sky-400" />
+        <h1 className="text-2xl font-black text-slate-900 dark:text-white">PORTEX Business &amp; Enterprise Portal</h1>
+        <p className="text-sm text-slate-600 dark:text-zinc-400">
           Sign in with your Business / Enterprise or Customer account to access bulk CSV dispatch, recurring bookings, docks, and REST APIs.
         </p>
         <Link
