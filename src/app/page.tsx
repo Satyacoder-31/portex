@@ -194,7 +194,7 @@ export default function HomePage() {
                 <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
                   <a
                     href="#pillar-cargomove"
-                    className="inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-slate-900 via-indigo-900 to-teal-800 hover:from-indigo-700 hover:to-teal-600 dark:from-indigo-500 dark:to-teal-500 text-white pl-5 pr-1.5 py-1.5 text-xs font-bold shadow-md shadow-indigo-500/15 transition-all"
+                    className="inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-slate-900 via-indigo-900 to-teal-800 hover:from-indigo-700 hover:to-teal-600 dark:from-indigo-500 dark:via-sky-500 dark:to-teal-500 text-white pl-5 pr-1.5 py-1.5 text-xs font-bold shadow-md shadow-indigo-500/15 transition-all"
                   >
                     <span>Book PORTEX Cargo</span>
                     <span className="w-7 h-7 rounded-full bg-white text-slate-900 flex items-center justify-center">
@@ -509,7 +509,7 @@ export default function HomePage() {
                         <Link
                           key={item.id}
                           href={item.slug === 'all' ? '/marketplace' : `/marketplace?cat=${item.slug}`}
-                          className="group flex flex-col items-center p-2 sm:p-3.5 rounded-2xl bg-gradient-to-b from-white via-white to-indigo-50/80 dark:from-zinc-900/90 dark:to-[#17182b] border border-indigo-100/90 dark:border-indigo-900/40 hover:border-indigo-400/70 hover:shadow-md hover:shadow-indigo-500/10 transition-all text-center w-full min-w-0 overflow-hidden"
+                          className="group flex flex-col items-center p-2 sm:p-3.5 rounded-2xl bg-gradient-to-b from-white via-white to-indigo-50/80 dark:from-zinc-900/90 dark:via-[#151727] dark:to-[#17182b] border border-indigo-100/90 dark:border-indigo-900/40 hover:border-indigo-400/70 hover:shadow-md hover:shadow-indigo-500/10 transition-all text-center w-full min-w-0 overflow-hidden"
                         >
                           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center mb-1.5 bg-gradient-to-br from-indigo-500/15 via-violet-500/15 to-sky-500/15 dark:from-indigo-500/25 dark:via-violet-500/20 dark:to-sky-500/20 border border-indigo-200/60 dark:border-indigo-700/40 text-indigo-700 dark:text-indigo-300 group-hover:from-indigo-600 group-hover:to-violet-600 group-hover:text-white group-hover:border-transparent transition-all flex-shrink-0">
                             <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.9]" />

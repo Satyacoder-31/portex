@@ -179,7 +179,7 @@ export default function Navbar() {
             </button>
 
             <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-slate-900 via-indigo-800 to-teal-600 dark:from-indigo-500 dark:to-teal-500 text-white flex items-center justify-center font-black text-base shadow-sm transition-transform group-hover:scale-105">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-slate-900 via-indigo-800 to-teal-600 dark:from-indigo-500 dark:via-sky-500 dark:to-teal-500 text-white flex items-center justify-center font-black text-base shadow-sm transition-transform group-hover:scale-105">
                 P
               </div>
               <span className="font-black text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">
@@ -231,7 +231,7 @@ export default function Navbar() {
           {/* Center: Clean 4-Item Floating Pill Menu (Desktop) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-0.5 rounded-full bg-gradient-to-r from-slate-100/90 via-indigo-50/70 to-sky-50/80 dark:from-zinc-900/95 dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 p-1"
+            className="hidden md:flex items-center gap-0.5 rounded-full bg-gradient-to-r from-slate-100/90 via-indigo-50/70 to-sky-50/80 dark:from-zinc-900/95 dark:via-[#141620] dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 p-1"
           >
             {[
               { href: '/', label: 'Home' },
@@ -246,7 +246,7 @@ export default function Navbar() {
                   href={item.href}
                   className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${
                     isActive
-                      ? 'bg-gradient-to-r from-slate-900 via-indigo-900 to-teal-800 dark:from-indigo-500 dark:to-teal-500 text-white font-bold shadow-sm'
+                      ? 'bg-gradient-to-r from-slate-900 via-indigo-900 to-teal-800 dark:from-indigo-500 dark:via-sky-500 dark:to-teal-500 text-white font-bold shadow-sm'
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
