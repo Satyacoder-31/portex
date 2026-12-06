@@ -4,7 +4,14 @@ import type {
   UserRole,
 } from '@/types';
 
-export type KycApprovalStatus = 'NOT_SUBMITTED' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+export type KycApprovalStatus =
+  | 'NOT_SUBMITTED'
+  | 'PENDING_REVIEW'
+  | 'UNDER_REVIEW'
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUSPENDED'
+  | 'EXPIRED';
 
 export type ExtendedDeliveryStage =
   | 'DRAFT'
@@ -67,7 +74,11 @@ export interface PlatformUserRecord {
   twoFactorEnabled: boolean;
   twoFactorCodeDemo?: string;
   walletBalance: number;
+  loyaltyPoints: number;
+  referralCode: string;
+  referredBy?: string;
   isSuspended: boolean;
+  deletedAt?: string | null;
   businessName?: string;
   gstin?: string;
   notifPrefs: {
@@ -147,9 +158,13 @@ export interface DriverPartnerRecord {
   bankIfsc: string;
   emergencyContact: string;
   preferredArea: string;
+  residentialAddress?: string;
+  vehiclePhotos?: string[];
+  trackingPermissionGranted?: boolean;
   totalEarnings: number;
   incentivesEarned: number;
   commissionPaid: number;
+  withdrawnAmount?: number;
   approvedAt?: string;
   updatedAt: string;
 }
@@ -201,6 +216,7 @@ export interface ServiceAreaConfig {
   dispatchRadiusKm: number;
   peakMultiplier: number;
   isActive: boolean;
+  enabledServices?: string[];
 }
 
 export interface DeliveryStopPoint {
@@ -308,6 +324,8 @@ export interface PlatformDeliveryRecord {
   packageType: string;
   packageCategory: string;
   packageWeightKg: number;
+  packageQuantity?: number;
+  isFragile?: boolean;
   dimensions: string;
   parcelPhotos: string[];
   specialInstructions?: string;
@@ -316,8 +334,23 @@ export interface PlatformDeliveryRecord {
   distanceKm: number;
   durationMins: number;
   routeSource: 'OLA_MAPS' | 'OSRM_LIVE' | 'HAVERSINE_FALLBACK';
+  pricingVersion?: number;
   pricing: FareBreakdown;
   promoCode?: string;
+  cancellationFee?: number;
+  cancellationReason?: string;
+  cancelledByRole?: UserRole;
+  sosIncidents?: Array<{
+    id: string;
+    severity: 'EMERGENCY' | 'BREAKDOWN' | 'ACCIDENT' | 'CUSTOMER_UNREACHABLE';
+    note: string;
+    reportedAt: string;
+    lat?: number;
+    lng?: number;
+    resolved: boolean;
+  }>;
+  businessAccountId?: string;
+  recurringScheduleId?: string;
   paymentMethod: string;
   paymentStatus: 'PENDING' | 'AUTHORIZED' | 'PAID' | 'FAILED' | 'REFUNDED';
   paymentId?: string;
@@ -557,6 +590,10 @@ export interface PlatformCoupon {
   discountValue: number;
   maxDiscount?: number;
   minOrderAmount: number;
+  usageLimit?: number;
+  usedCount: number;
+  expiresAt?: string;
+  eligibleVehicleTypes?: DeliveryVehicleType[];
   isActive: boolean;
 }
 
@@ -614,4 +651,121 @@ export interface PlatformBusinessSettings {
   maxDispatchRadiusKm: number;
   multiStopFeePerStop: number;
   waitingFreeMinutes: number;
+  pricingVersion: number;
+  cancellationFeeAmount: number;
+  freeCancelWindowMinutes: number;
+  referralBonusPoints: number;
+  referralRewardInr: number;
+  nightSurchargePercent: number;
+  nightHoursEnabled: boolean;
+}
+
+export interface BusinessDockLocation {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  lat: number;
+  lng: number;
+  contactName: string;
+  contactPhone: string;
+}
+
+export interface BusinessTeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: 'OWNER' | 'DISPATCHER' | 'ACCOUNTANT' | 'VIEWER';
+  addedAt: string;
+}
+
+export interface BusinessAccountRecord {
+  id: string;
+  ownerUserId: string;
+  companyName: string;
+  gstin: string;
+  billingEmail: string;
+  billingAddress: string;
+  creditLimit: number;
+  usedCredit: number;
+  billingCycle: 'WEEKLY' | 'MONTHLY';
+  docks: BusinessDockLocation[];
+  teamMembers: BusinessTeamMember[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RecurringBookingRecord {
+  id: string;
+  userId: string;
+  businessAccountId?: string;
+  title: string;
+  frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY';
+  vehicleType: DeliveryVehicleType;
+  pickup: {
+    address: string;
+    city: string;
+    contactName: string;
+    contactPhone: string;
+    lat: number;
+    lng: number;
+  };
+  drop: {
+    address: string;
+    city: string;
+    contactName: string;
+    contactPhone: string;
+    lat: number;
+    lng: number;
+  };
+  packageType: string;
+  packageCategory: string;
+  packageWeightKg: number;
+  isActive: boolean;
+  nextRunAt: string;
+  lastRunAt?: string;
+  totalRuns: number;
+  createdAt: string;
+}
+
+export interface EnterpriseApiKeyRecord {
+  id: string;
+  userId: string;
+  businessAccountId: string;
+  name: string;
+  keyHash: string;
+  keyPrefix: string;
+  rawKeyPreview?: string;
+  webhookUrl?: string;
+  isActive: boolean;
+  usageCount: number;
+  rateLimitPerMin: number;
+  lastUsedAt?: string;
+  createdAt: string;
+}
+
+export interface ReferralTransactionRecord {
+  id: string;
+  referrerUserId: string;
+  referredUserId: string;
+  referredUserName: string;
+  referralCode: string;
+  rewardInr: number;
+  pointsAwarded: number;
+  status: 'PENDING' | 'CREDITED';
+  createdAt: string;
+}
+
+export interface WithdrawalRequestRecord {
+  id: string;
+  driverId: string;
+  driverName: string;
+  amount: number;
+  bankAccountNo: string;
+  bankIfsc: string;
+  status: 'PENDING' | 'APPROVED' | 'COMPLETED' | 'REJECTED';
+  referenceId: string;
+  adminNote?: string;
+  createdAt: string;
+  processedAt?: string;
 }

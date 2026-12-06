@@ -33,7 +33,7 @@ export default function Footer() {
               <Truck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-zinc-100 text-xs font-bold">Hyperlocal Porter Dispatch</h4>
+              <h4 className="text-zinc-100 text-xs font-bold">Hyperlocal CargoMove Dispatch</h4>
               <p className="text-[11px] text-zinc-400 mt-0.5">2-Wheeler to 14ft heavy trucks</p>
             </div>
           </div>
@@ -72,7 +72,7 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
-              PORTEX is India’s next-generation unified platform bridging secondhand peer-to-peer commerce and on-demand hyperlocal logistics. Buy anything from anywhere in the city, and have a Porter truck or bike bring it straight to your doorstep within hours.
+              PORTEX is India’s unified commerce &amp; fleet platform combining TradeSquare escrow exchange and CargoMove hyperlocal logistics. Buy locally or book verified bikes and commercial trucks to your doorstep within hours.
             </p>
 
             {/* Business Registration Reference Badge */}
@@ -124,7 +124,7 @@ export default function Footer() {
 
           {/* Col 3: Logistics (Porter) */}
           <div className="space-y-3">
-            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">Portex Delivery</h5>
+            <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">CargoMove Fleet</h5>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link href="/deliver" className="hover:text-amber-300 transition-colors">
@@ -158,6 +158,11 @@ export default function Footer() {
           <div className="space-y-3">
             <h5 className="text-xs font-black uppercase tracking-wider text-amber-400">Enterprise & Trust</h5>
             <ul className="space-y-2 text-xs">
+              <li>
+                <Link href="/business" className="hover:text-amber-300 transition-colors flex items-center gap-1 text-emerald-400 font-bold">
+                  Business Logistics Desk <ArrowUpRight className="w-3 h-3" />
+                </Link>
+              </li>
               <li>
                 <Link href="/admin" className="hover:text-amber-300 transition-colors flex items-center gap-1 text-amber-400 font-bold">
                   Admin Operations <ArrowUpRight className="w-3 h-3" />

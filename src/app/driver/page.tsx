@@ -21,8 +21,11 @@ import {
   Radio,
   KeyRound,
   Package,
+  AlertTriangle,
+  Camera,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
+import { compressImageFile } from '@/lib/utils/imageUpload';
 import confetti from 'canvas-confetti';
 import OlaMapsNavigation from '@/components/delivery/OlaMapsNavigation';
 import ProofOfDeliveryModal from '@/components/delivery/ProofOfDeliveryModal';
@@ -51,14 +54,23 @@ export default function DriverDashboardPage() {
   const [dispatchOffers, setDispatchOffers] = useState<any[]>([]);
   const [radarJobs, setRadarJobs] = useState<any[]>([]);
   const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
+  const [withdrawalRequests, setWithdrawalRequests] = useState<any[]>([]);
+  const [balanceSummary, setBalanceSummary] = useState<any>(null);
+  const [withdrawAmount, setWithdrawAmount] = useState<number>(500);
+  const [sosModalOpen, setSosModalOpen] = useState(false);
+  const [sosSeverity, setSosSeverity] = useState<'EMERGENCY' | 'BREAKDOWN' | 'ACCIDENT' | 'CUSTOMER_UNREACHABLE'>('BREAKDOWN');
+  const [sosNote, setSosNote] = useState('');
+  const [cancelReason, setCancelReason] = useState('Traffic blockade / vehicle delay');
+  const [resAddress, setResAddress] = useState('');
   const [serverDeliveries, setServerDeliveries] = useState<any[]>([]);
   const [podModalOpen, setPodModalOpen] = useState(false);
 
   const loadDriverWorkspace = useCallback(async () => {
     try {
-      const [dispRes, delRes] = await Promise.all([
+      const [dispRes, delRes, wdRes] = await Promise.all([
         fetch('/api/dispatch', { cache: 'no-store' }),
         fetch('/api/deliveries', { cache: 'no-store' }),
+        fetch('/api/driver/withdraw', { cache: 'no-store' }),
       ]);
       if (dispRes.ok) {
         const dData = await dispRes.json();
@@ -70,10 +82,18 @@ export default function DriverDashboardPage() {
           setPayoutRecords(dData.driverPayouts || []);
           if (dData.driver) {
             setIsDriverOnline(Boolean(dData.driver.isOnline && dData.driver.isOnDuty));
+            if (dData.driver.residentialAddress) setResAddress(dData.driver.residentialAddress);
             if (dData.driver.vehicleType) {
               setDriverVehicleType(dData.driver.vehicleType);
             }
           }
+        }
+      }
+      if (wdRes.ok) {
+        const wData = await wdRes.json();
+        if (wData.success) {
+          setBalanceSummary(wData.balanceSummary || null);
+          setWithdrawalRequests(wData.withdrawalRequests || []);
         }
       }
       if (delRes.ok) {
@@ -811,8 +831,104 @@ export default function DriverDashboardPage() {
                     <Phone className="w-3.5 h-3.5" />
                     <span>Call Drop Contact</span>
                   </a>
+
+                  <button
+                    type="button"
+                    onClick={() => setSosModalOpen(prev => !prev)}
+                    className="px-3.5 py-2 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>SOS / Issue</span>
+                  </button>
                 </div>
               </div>
+
+              {sosModalOpen && (
+                <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-black text-rose-300 flex items-center gap-1.5">
+                      <AlertTriangle className="w-4 h-4" /> Trip Emergency / Incident / Pre-Pickup Cancel
+                    </span>
+                    {!['ITEM_PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(activeTrip.status) && (
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={cancelReason}
+                          onChange={e => setCancelReason(e.target.value)}
+                          placeholder="Reason to release trip..."
+                          className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await fetch('/api/driver/withdraw', {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                action: 'cancelTrip',
+                                deliveryId: activeTrip.id,
+                                reason: cancelReason,
+                              }),
+                            });
+                            const d = await res.json();
+                            if (!res.ok) {
+                              showToast(d.error || 'Could not cancel');
+                              return;
+                            }
+                            showToast('Trip released and re-broadcasted to nearby fleet!');
+                            setSosModalOpen(false);
+                            loadDriverWorkspace();
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 text-black font-black cursor-pointer"
+                        >
+                          Cancel Pre-Pickup
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    <select
+                      value={sosSeverity}
+                      onChange={e => setSosSeverity(e.target.value as any)}
+                      className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    >
+                      <option value="BREAKDOWN">Vehicle Breakdown</option>
+                      <option value="EMERGENCY">Safety Emergency (SOS)</option>
+                      <option value="ACCIDENT">Minor Traffic Incident</option>
+                      <option value="CUSTOMER_UNREACHABLE">Customer Unreachable</option>
+                    </select>
+                    <input
+                      value={sosNote}
+                      onChange={e => setSosNote(e.target.value)}
+                      placeholder="Describe issue for Ops Desk & customer alert..."
+                      className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch('/api/driver/withdraw', {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            action: 'reportSos',
+                            deliveryId: activeTrip.id,
+                            severity: sosSeverity,
+                            note: sosNote || 'Immediate ops support requested',
+                          }),
+                        });
+                        if (res.ok) {
+                          showToast('SOS Alert logged and Admin Ops notified!');
+                          setSosNote('');
+                          setSosModalOpen(false);
+                          loadDriverWorkspace();
+                        }
+                      }}
+                      className="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black cursor-pointer"
+                    >
+                      Send SOS Alert
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Dedicated Source (Pickup) & Destination (Drop) Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -1017,6 +1133,68 @@ export default function DriverDashboardPage() {
               <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.maxPayloadKg} kg</span>
             </div>
           </div>
+
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-amber-400" /> Vehicle Photographs &amp; Operating Base Address
+              </span>
+              <label className="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
+                + Upload Vehicle Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async e => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const dataUrl = await compressImageFile(file);
+                    const res = await fetch('/api/dispatch', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ action: 'updateKycProfile', vehiclePhotoUrl: dataUrl }),
+                    });
+                    if (res.ok) {
+                      showToast('Vehicle photograph uploaded for KYC inspection!');
+                      loadDriverWorkspace();
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={resAddress}
+                onChange={e => setResAddress(e.target.value)}
+                placeholder="Residential Address (for compliance verification)"
+                className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await fetch('/api/dispatch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'updateKycProfile', residentialAddress: resAddress }),
+                  });
+                  if (res.ok) {
+                    showToast('Residential address updated!');
+                    loadDriverWorkspace();
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-500 text-black font-black cursor-pointer"
+              >
+                Save Address
+              </button>
+            </div>
+            {Array.isArray(serverDriver?.vehiclePhotos) && serverDriver.vehiclePhotos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {serverDriver.vehiclePhotos.map((src: string, idx: number) => (
+                  <img key={idx} src={src} alt="Vehicle" className="w-24 h-16 rounded-xl object-cover border border-slate-700" />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -1082,6 +1260,63 @@ export default function DriverDashboardPage() {
               Commission Paid: ₹{driverProfile.commissionPaid.toLocaleString('en-IN')} &bull; Incentives: ₹{driverProfile.incentivesEarned.toLocaleString('en-IN')}
             </span>
           </div>
+
+          {/* Real Bank Withdrawal Request Form */}
+          <form
+            onSubmit={async e => {
+              e.preventDefault();
+              const res = await fetch('/api/driver/withdraw', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: withdrawAmount }),
+              });
+              const data = await res.json();
+              if (!res.ok) {
+                showToast(data.error || 'Withdrawal failed');
+                return;
+              }
+              showToast(`Withdrawal ${data.withdrawalRequest.referenceId} queued (₹${withdrawAmount})!`);
+              loadDriverWorkspace();
+            }}
+            className="p-4 rounded-2xl bg-slate-950/70 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+          >
+            <div>
+              <div className="text-slate-400">Available Withdrawable Balance</div>
+              <div className="text-2xl font-black text-emerald-400">
+                ₹{(balanceSummary?.availableBalance ?? Math.max(0, driverProfile.totalEarnings + driverProfile.incentivesEarned - 4250)).toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={100}
+                value={withdrawAmount}
+                onChange={e => setWithdrawAmount(Number(e.target.value) || 0)}
+                className="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 font-mono text-white"
+              />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black cursor-pointer">
+                Request IMPS Withdrawal
+              </button>
+            </div>
+          </form>
+
+          {withdrawalRequests.length > 0 && (
+            <div className="space-y-2 text-xs">
+              <h4 className="font-bold text-slate-300">Withdrawal Requests</h4>
+              {withdrawalRequests.map((w: any) => (
+                <div key={w.id} className="p-3 rounded-2xl bg-slate-950/50 border border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span className="font-mono font-bold text-white">{w.referenceId}</span>
+                    <span className="block text-[11px] text-slate-400">{w.bankIfsc} &bull; A/C ****{String(w.bankAccountNo || '').slice(-4)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-black text-amber-400 block">₹{w.amount}</span>
+                    <span className="text-[10px] font-bold uppercase text-emerald-400">{w.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="space-y-2.5 text-xs">
             {payoutRecords.length === 0 ? (

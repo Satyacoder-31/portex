@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import {
   attachSessionCookies,
+  clearSessionCookies,
   createSessionForUser,
   getAuthContext,
   requireUser,
@@ -28,6 +29,7 @@ export async function GET(request: Request) {
     n => n.userId === ctx.user.id && !n.isRead
   ).length;
   const activeSessions = db.sessions.filter(s => s.userId === ctx.user.id && !s.revokedAt).length;
+  const referralTransactions = db.referralTransactions.filter(r => r.referrerUserId === ctx.user.id);
 
   return NextResponse.json({
     success: true,
@@ -40,6 +42,8 @@ export async function GET(request: Request) {
     subscription,
     unreadNotifications,
     activeSessions,
+    referralTransactions,
+    pricingVersion: db.settings.pricingVersion,
   });
 }
 
@@ -176,4 +180,44 @@ export async function POST(request: Request) {
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }
+}
+
+export async function DELETE(request: Request) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
+  const db = readPlatformDb();
+  const hasActiveTrip = db.deliveries.some(
+    d =>
+      (d.customerId === auth.user.id || d.driverId === auth.user.id) &&
+      ['DRIVER_ASSIGNED', 'DRIVER_ARRIVING_PICKUP', 'DRIVER_ARRIVED_PICKUP', 'ITEM_PICKED_UP', 'IN_TRANSIT'].includes(d.status)
+  );
+  if (hasActiveTrip) {
+    return NextResponse.json(
+      { success: false, error: 'Complete or cancel active trips before deleting your account.' },
+      { status: 400 }
+    );
+  }
+
+  const nowIso = new Date().toISOString();
+  mutatePlatformDb(store => {
+    const target = store.users.find(u => u.id === auth.user.id);
+    if (target) {
+      target.deletedAt = nowIso;
+      target.isSuspended = true;
+      target.fullName = `Deleted User (${target.id.slice(-4)})`;
+      target.email = `deleted_${target.id}@anonymized.portex.local`;
+      target.phone = `DELETED_${target.id.slice(-6)}`;
+      target.tokenVersion += 1;
+    }
+    store.sessions.forEach(s => {
+      if (s.userId === auth.user.id) s.revokedAt = nowIso;
+    });
+  });
+
+  const res = NextResponse.json({
+    success: true,
+    message: 'Account anonymized and all active sessions revoked.',
+  });
+  return clearSessionCookies(res);
 }

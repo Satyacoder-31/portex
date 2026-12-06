@@ -299,7 +299,7 @@ export function DriverHomeView() {
                   Tata Ace Gold &bull; 4.98 ⭐
                 </span>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                  Porter Platinum Partner
+                  CargoMove Platinum Partner
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -1585,7 +1585,7 @@ export function SellerHomeView() {
               </h3>
             </div>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-              Doorstep Porter
+              Doorstep CargoMove
             </span>
           </div>
 
@@ -1596,7 +1596,7 @@ export function SellerHomeView() {
                 No sold goods awaiting dispatch
               </h4>
               <p className="text-[11px] text-zinc-400 max-w-xs mx-auto">
-                Once a buyer completes payment or agrees on price, 1-click Porter delivery dispatch will appear here.
+                Once a buyer completes payment or agrees on price, 1-click CargoMove delivery dispatch will appear here.
               </p>
             </div>
           ) : (
@@ -1650,7 +1650,7 @@ export function SellerHomeView() {
                   className="w-full py-2.5 bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-black font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/25 cursor-pointer transition-all hover:scale-[1.01]"
                 >
                   <Truck className="w-4 h-4 text-black" />
-                  <span>Call Porter Dispatch for Buyer &rarr;</span>
+                  <span>Call CargoMove Dispatch for Buyer &rarr;</span>
                 </button>
               )}
             </div>

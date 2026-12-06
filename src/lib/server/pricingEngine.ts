@@ -38,6 +38,7 @@ export interface DynamicQuoteResult {
   routeSource: 'OLA_MAPS' | 'HAVERSINE_FALLBACK';
   polylineCoordinates: [number, number][];
   appliedPeakMultiplier: number;
+  pricingVersion: number;
   appliedPromoCode?: string;
   promoError?: string;
   quotes: VehicleFareQuoteItem[];
@@ -213,7 +214,7 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
     }
   }
 
-  // 4. Promo coupon lookup
+  // 4. Promo coupon lookup (validating expiry, usage limit & vehicle restriction)
   let appliedPromo: PlatformDatabaseCoupon | null = null;
   let promoError: string | undefined;
   let appliedPromoCode: string | undefined;
@@ -222,16 +223,36 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
     const code = input.promoCode.trim().toUpperCase();
     const match = db.coupons.find(c => c.code === code && c.isActive);
     if (!match) {
-      promoError = `Promo code "${code}" is invalid or expired.`;
+      promoError = `Promo code "${code}" is invalid or inactive.`;
+    } else if (match.expiresAt && new Date(match.expiresAt).getTime() < Date.now()) {
+      promoError = `Promo code "${code}" has expired.`;
+    } else if (typeof match.usageLimit === 'number' && match.usedCount >= match.usageLimit) {
+      promoError = `Promo code "${code}" has reached its redemption limit.`;
     } else {
       appliedPromo = match;
       appliedPromoCode = match.code;
     }
   }
 
+  // Optional night surcharge (23:00 - 05:00 IST) when enabled by Admin
+  const hourIst = (new Date().getUTCHours() + 5) % 24;
+  const nightMultiplier =
+    db.settings.nightHoursEnabled && (hourIst >= 23 || hourIst < 5)
+      ? 1 + (db.settings.nightSurchargePercent || 0) / 100
+      : 1;
+  const effectivePeakMultiplier = round2(peakMultiplier * nightMultiplier);
+
   const activeVehicles = db.vehicleCategories.filter(v => v.isAvailable);
   const quotes: VehicleFareQuoteItem[] = activeVehicles.map(vehicle => {
     const vDuration = routeSource === 'OLA_MAPS' ? durationMins : Math.max(6, Math.round((distanceKm / vehicle.avgSpeedKmph) * 60));
+    const promoEligibleForVehicle =
+      appliedPromo &&
+      (!appliedPromo.eligibleVehicleTypes ||
+        appliedPromo.eligibleVehicleTypes.length === 0 ||
+        appliedPromo.eligibleVehicleTypes.includes(vehicle.type))
+        ? appliedPromo
+        : null;
+
     const pricing = computeVehicleBreakdown({
       vehicle,
       distanceKm,
@@ -240,13 +261,13 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
       waypointCount: waypoints.length,
       needLoadingHelper: Boolean(input.needLoadingHelper),
       waitingMinutes: input.waitingMinutes || 0,
-      peakMultiplier,
+      peakMultiplier: effectivePeakMultiplier,
       gstRatePercent: db.settings.gstRatePercent,
       commissionPercent: db.settings.deliveryCommissionPercent,
       multiStopFeePerStop: db.settings.multiStopFeePerStop,
       waitingFreeMinutes: db.settings.waitingFreeMinutes,
       membershipDiscountPct,
-      promo: appliedPromo,
+      promo: promoEligibleForVehicle,
     });
     return {
       vehicle,
@@ -256,7 +277,7 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
   });
 
   if (appliedPromo && quotes.length > 0 && quotes.every(q => q.pricing.promoDiscount === 0)) {
-    promoError = `Minimum order ₹${appliedPromo.minOrderAmount} required for ${appliedPromo.code}.`;
+    promoError = `Promo "${appliedPromo.code}" requires minimum order ₹${appliedPromo.minOrderAmount} on eligible vehicles.`;
   }
 
   const preferred =
@@ -269,7 +290,8 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
     durationMins,
     routeSource,
     polylineCoordinates,
-    appliedPeakMultiplier: peakMultiplier,
+    appliedPeakMultiplier: effectivePeakMultiplier,
+    pricingVersion: db.settings.pricingVersion || 1,
     appliedPromoCode,
     promoError,
     quotes,
@@ -283,4 +305,5 @@ type PlatformDatabaseCoupon = {
   discountValue: number;
   maxDiscount?: number;
   minOrderAmount: number;
+  eligibleVehicleTypes?: DeliveryVehicleType[];
 };

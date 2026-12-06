@@ -64,6 +64,8 @@ export async function POST(request: Request) {
         tokenVersion: 1,
         twoFactorEnabled: false,
         walletBalance: 0,
+        loyaltyPoints: 50,
+        referralCode: `PRTX${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
         isSuspended: false,
         notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
         createdAt: nowIso,

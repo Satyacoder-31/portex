@@ -76,6 +76,8 @@ export async function POST(request: Request) {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 0,
+      loyaltyPoints: 50,
+      referralCode: `PRTX${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
       isSuspended: false,
       businessName: body.businessName || undefined,
       gstin: body.gstin || undefined,

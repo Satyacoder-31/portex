@@ -507,7 +507,7 @@ function ChatContent() {
                   className="px-3 py-1.5 sm:px-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-500/20 flex items-center gap-1.5 transition-all"
                 >
                   <Truck className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Dispatch Porter</span>
+                  <span className="hidden sm:inline">Book CargoMove</span>
                   <span className="sm:hidden">Deliver</span>
                 </button>
               ) : activeConv.deliveryId ? (
@@ -577,7 +577,7 @@ function ChatContent() {
                 <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5 sm:mt-0" />
                 <div>
                   <span className="font-bold text-rose-900 dark:text-rose-200">
-                    OLX Policy: Ad Inactive &bull; Chat auto-removal in {activeConv.chatExpiresInDays ?? 8} days
+                    TradeSquare Policy: Ad Inactive &bull; Chat auto-removal in {activeConv.chatExpiresInDays ?? 8} days
                   </span>
                   <p className="text-[10px] text-rose-600/80 dark:text-rose-400/80">
                     विज्ञापन निष्क्रिय। चैट को {activeConv.chatExpiresInDays ?? 8} दिन में हटा दिया जाएगा
@@ -660,7 +660,7 @@ function ChatContent() {
                                 className="w-full py-2 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg text-xs font-black shadow flex items-center justify-center gap-1.5 transition-all"
                               >
                                 <Truck className="w-3.5 h-3.5" />
-                                <span>Book Porter Delivery (₹{msg.offerAmount?.toLocaleString('en-IN')})</span>
+                                <span>Book CargoMove Delivery (₹{msg.offerAmount?.toLocaleString('en-IN')})</span>
                               </button>
                             )}
                           </div>
@@ -701,7 +701,7 @@ function ChatContent() {
             </span>
             {[
               'Is this item still available?',
-              'Can you arrange same-day Porter pickup?',
+              'Can you arrange same-day CargoMove pickup?',
               'What is your lowest price for immediate deal?',
               'Please share live location coordinates.',
             ].map((text, idx) => (

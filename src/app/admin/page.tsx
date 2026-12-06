@@ -22,9 +22,12 @@ import {
   Lock,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
+import AdminLiveDispatchMap from '@/components/admin/AdminLiveDispatchMap';
 
 type AdminTab =
   | 'overview'
+  | 'dispatch_map'
+  | 'customers'
   | 'drivers'
   | 'fleet'
   | 'deliveries'
@@ -49,6 +52,10 @@ export default function AdminPage() {
   // Coupons / Service area quick forms
   const [couponCode, setCouponCode] = useState('');
   const [couponVal, setCouponVal] = useState(50);
+  const [couponType, setCouponType] = useState<'FLAT' | 'PERCENT'>('FLAT');
+  const [couponLimit, setCouponLimit] = useState(200);
+  const [couponExpiry, setCouponExpiry] = useState(new Date(Date.now() + 60 * 86400 * 1000).toISOString().slice(0, 10));
+  const [customerSearch, setCustomerSearch] = useState('');
   const [cityInput, setCityInput] = useState('');
   const [peakInput, setPeakInput] = useState(1.1);
   const [radiusInput, setRadiusInput] = useState(12);
@@ -190,13 +197,15 @@ export default function AdminPage() {
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-1.5 text-xs font-bold">
         {[
-          { id: 'overview', label: 'Overview & Integrations' },
+          { id: 'overview', label: 'Overview & Analytics' },
+          { id: 'dispatch_map', label: 'Live Dispatch Map' },
+          { id: 'customers', label: `Customers (${kpis.totalCustomers || 0})` },
           { id: 'drivers', label: `Driver KYC & Fleet (${kpis.pendingDriverKyc || 0} Pending)` },
           { id: 'fleet', label: 'Vehicle Pricing Engine' },
           { id: 'deliveries', label: `Deliveries & Dispatch (${deliveriesList.length})` },
           { id: 'marketplace', label: `Marketplace & Sellers (${kpis.pendingListings || 0} Pending)` },
-          { id: 'finance', label: 'Finance, Escrow & CSV' },
-          { id: 'settings', label: 'Promos, Cities & Plans' },
+          { id: 'finance', label: `Finance & Payouts (${kpis.pendingWithdrawals || 0})` },
+          { id: 'settings', label: 'Promos, Policy & Cities' },
           { id: 'disputes', label: `Disputes & Support (${(kpis.openDisputes || 0) + (kpis.openTickets || 0)})` },
           { id: 'logs', label: `Audit Logs (${(data.adminLogs || []).length})` },
         ].map(t => (
@@ -223,7 +232,7 @@ export default function AdminPage() {
               { label: 'Total Users', value: kpis.totalUsers, sub: `${kpis.totalCustomers} Customers`, color: 'text-white' },
               { label: 'Drivers & Sellers', value: `${kpis.totalDrivers} / ${kpis.totalSellers}`, sub: `${kpis.pendingDriverKyc} Driver KYC Pending`, color: 'text-amber-400' },
               { label: 'Bookings (Active / Done)', value: `${kpis.activeDeliveries} / ${kpis.completedDeliveries}`, sub: `${kpis.cancelledDeliveries} Cancelled`, color: 'text-emerald-400' },
-              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Revenue: ₹${Number(kpis.platformRevenue || 0).toLocaleString('en-IN')}`, color: 'text-amber-400' },
+              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`, color: 'text-amber-400' },
               { label: 'Driver Payouts', value: `₹${Number(kpis.totalPayouts || 0).toLocaleString('en-IN')}`, sub: 'Ledger Settlements', color: 'text-emerald-400' },
               { label: 'Held Escrow Balance', value: `₹${Number(kpis.heldEscrow || 0).toLocaleString('en-IN')}`, sub: 'Buyer Protection Hold', color: 'text-blue-400' },
               { label: 'Marketplace Listings', value: kpis.totalListings, sub: `${kpis.pendingListings} Pending Approval`, color: 'text-purple-400' },
@@ -263,6 +272,112 @@ export default function AdminPage() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
+          <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
+              <span className="text-[11px] font-mono text-amber-400">
+                Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
+              </span>
+            </div>
+            <div className="space-y-2.5 text-xs">
+              {(data.vehicleRevenueBreakdown || []).map((row: any) => {
+                const maxGmv = Math.max(1, ...(data.vehicleRevenueBreakdown || []).map((r: any) => Number(r.gmv || 0)));
+                const pct = Math.max(4, Math.round((Number(row.gmv || 0) / maxGmv) * 100));
+                return (
+                  <div key={row.vehicleType} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-zinc-200">{row.name}</span>
+                      <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LIVE DISPATCH MAP */}
+      {tab === 'dispatch_map' && (
+        <AdminLiveDispatchMap
+          drivers={data.drivers || []}
+          deliveries={deliveriesList}
+          onAssignDriver={async (deliveryId, driverUserId) => {
+            await fetch('/api/deliveries', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: deliveryId, driverId: driverUserId }),
+            });
+            showToast('Driver assigned on Live Dispatch Map!');
+            loadAdminData();
+          }}
+        />
+      )}
+
+      {/* CUSTOMER MANAGEMENT */}
+      {tab === 'customers' && (
+        <div className="space-y-4 text-xs">
+          <input
+            type="text"
+            value={customerSearch}
+            onChange={e => setCustomerSearch(e.target.value)}
+            placeholder="Search customers by name, email or phone..."
+            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-[#0e0e14] border border-zinc-800 text-white"
+          />
+          <div className="space-y-2.5">
+            {(data.users || [])
+              .filter((u: any) => u.role !== 'ADMIN')
+              .filter((u: any) => {
+                const q = customerSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  String(u.fullName || '').toLowerCase().includes(q) ||
+                  String(u.email || '').toLowerCase().includes(q) ||
+                  String(u.phone || '').toLowerCase().includes(q)
+                );
+              })
+              .map((u: any) => {
+                const userBookings = deliveriesList.filter(d => d.customerId === u.id).length;
+                const userTickets = (data.supportTickets || []).filter((t: any) => t.userId === u.id).length;
+                return (
+                  <div key={u.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-black text-sm text-white">{u.fullName}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px]">{u.role}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                          {u.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
+                        </span>
+                      </div>
+                      <div className="text-zinc-400 mt-1">
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-amber-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'toggleCustomerStatus', userId: u.id, suspend: !u.isSuspended },
+                          `${u.isSuspended ? 'Reactivated' : 'Suspended'} ${u.fullName}`
+                        )
+                      }
+                      className={`px-3.5 py-2 rounded-xl font-black cursor-pointer ${
+                        u.isSuspended
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                          : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40'
+                      }`}
+                    >
+                      {u.isSuspended ? 'Reactivate Account' : 'Suspend Account'}
+                    </button>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
@@ -630,6 +745,37 @@ export default function AdminPage() {
                   </div>
                 </div>
               ))}
+
+              <h4 className="font-black text-sm text-amber-400 pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
+              {(data.withdrawalRequests || []).map((w: any) => (
+                <div key={w.id} className="p-3 rounded-xl bg-zinc-900 flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-bold text-white">{w.driverName}</span>
+                    <span className="block text-[10px] font-mono text-zinc-400">{w.referenceId} • {w.bankIfsc} • {w.status}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-black text-amber-300">₹{w.amount}</span>
+                    {w.status === 'PENDING' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => adminAction({ action: 'reviewWithdrawal', requestId: w.id, decision: 'COMPLETED' }, `Paid withdrawal ${w.referenceId}`)}
+                          className="px-2 py-1 rounded-lg bg-emerald-500 text-black font-black cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => adminAction({ action: 'reviewWithdrawal', requestId: w.id, decision: 'REJECTED' }, `Rejected ${w.referenceId}`)}
+                          className="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
 
             <div className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 space-y-2.5">
@@ -664,6 +810,112 @@ export default function AdminPage() {
               ))}
             </div>
           </div>
+
+          {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
+          <div className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
+              <span className="text-[11px] font-mono text-amber-400">
+                Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
+              </span>
+            </div>
+            <div className="space-y-2.5 text-xs">
+              {(data.vehicleRevenueBreakdown || []).map((row: any) => {
+                const maxGmv = Math.max(1, ...(data.vehicleRevenueBreakdown || []).map((r: any) => Number(r.gmv || 0)));
+                const pct = Math.max(4, Math.round((Number(row.gmv || 0) / maxGmv) * 100));
+                return (
+                  <div key={row.vehicleType} className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-zinc-200">{row.name}</span>
+                      <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-zinc-900 overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-400" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* LIVE DISPATCH MAP */}
+      {tab === 'dispatch_map' && (
+        <AdminLiveDispatchMap
+          drivers={data.drivers || []}
+          deliveries={deliveriesList}
+          onAssignDriver={async (deliveryId, driverUserId) => {
+            await fetch('/api/deliveries', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: deliveryId, driverId: driverUserId }),
+            });
+            showToast('Driver assigned on Live Dispatch Map!');
+            loadAdminData();
+          }}
+        />
+      )}
+
+      {/* CUSTOMER MANAGEMENT */}
+      {tab === 'customers' && (
+        <div className="space-y-4 text-xs">
+          <input
+            type="text"
+            value={customerSearch}
+            onChange={e => setCustomerSearch(e.target.value)}
+            placeholder="Search customers by name, email or phone..."
+            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-[#0e0e14] border border-zinc-800 text-white"
+          />
+          <div className="space-y-2.5">
+            {(data.users || [])
+              .filter((u: any) => u.role !== 'ADMIN')
+              .filter((u: any) => {
+                const q = customerSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  String(u.fullName || '').toLowerCase().includes(q) ||
+                  String(u.email || '').toLowerCase().includes(q) ||
+                  String(u.phone || '').toLowerCase().includes(q)
+                );
+              })
+              .map((u: any) => {
+                const userBookings = deliveriesList.filter(d => d.customerId === u.id).length;
+                const userTickets = (data.supportTickets || []).filter((t: any) => t.userId === u.id).length;
+                return (
+                  <div key={u.id} className="p-4 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-black text-sm text-white">{u.fullName}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 font-bold text-[10px]">{u.role}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                          {u.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
+                        </span>
+                      </div>
+                      <div className="text-zinc-400 mt-1">
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-amber-300">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'toggleCustomerStatus', userId: u.id, suspend: !u.isSuspended },
+                          `${u.isSuspended ? 'Reactivated' : 'Suspended'} ${u.fullName}`
+                        )
+                      }
+                      className={`px-3.5 py-2 rounded-xl font-black cursor-pointer ${
+                        u.isSuspended
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                          : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40'
+                      }`}
+                    >
+                      {u.isSuspended ? 'Reactivate Account' : 'Suspend Account'}
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
         </div>
       )}
 
@@ -674,7 +926,14 @@ export default function AdminPage() {
             onSubmit={e => {
               e.preventDefault();
               adminAction(
-                { action: 'upsertCoupon', code: couponCode, discountType: 'FLAT', discountValue: couponVal },
+                {
+                  action: 'upsertCoupon',
+                  code: couponCode,
+                  discountType: couponType,
+                  discountValue: couponVal,
+                  usageLimit: couponLimit,
+                  expiresAt: new Date(couponExpiry).toISOString(),
+                },
                 `Saved coupon ${couponCode}`
               );
               setCouponCode('');
@@ -682,33 +941,105 @@ export default function AdminPage() {
             className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-amber-400" /> Promotional Offers &amp; Coupons
+              <Tag className="w-4 h-4 text-amber-400" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
             </h4>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <input
                 type="text"
                 required
                 value={couponCode}
                 onChange={e => setCouponCode(e.target.value.toUpperCase())}
-                placeholder="Code (e.g. DIWALI100)"
-                className="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 font-mono"
+                placeholder="Code"
+                className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 font-mono"
               />
+              <select
+                value={couponType}
+                onChange={e => setCouponType(e.target.value as any)}
+                className="px-2 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+              >
+                <option value="FLAT">FLAT ₹</option>
+                <option value="PERCENT">PERCENT %</option>
+              </select>
               <input
                 type="number"
                 value={couponVal}
                 onChange={e => setCouponVal(Number(e.target.value))}
-                className="w-24 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                title="Discount Value"
               />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
-                Save
-              </button>
+              <input
+                type="number"
+                value={couponLimit}
+                onChange={e => setCouponLimit(Number(e.target.value))}
+                className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+                title="Usage Limit"
+              />
+              <input
+                type="date"
+                value={couponExpiry}
+                onChange={e => setCouponExpiry(e.target.value)}
+                className="px-2 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
+              />
             </div>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-amber-400 text-black font-black cursor-pointer">
+              Save Promotional Coupon
+            </button>
             {(data.coupons || []).map((c: any) => (
-              <div key={c.code} className="p-2.5 rounded-xl bg-zinc-900 flex justify-between">
-                <span className="font-mono font-bold text-amber-300">{c.code}</span>
-                <span className="text-zinc-400">{c.description}</span>
+              <div key={c.code} className="p-2.5 rounded-xl bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-mono font-bold text-amber-300">{c.code}</span>
+                  <span className="text-zinc-400 ml-2">{c.description}</span>
+                </div>
+                <span className="text-[10px] font-mono text-zinc-400">
+                  Used {c.usedCount || 0}/{c.usageLimit || '∞'} &bull; Exp {c.expiresAt ? String(c.expiresAt).slice(0, 10) : 'None'}
+                </span>
               </div>
             ))}
+          </form>
+
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              adminAction(
+                {
+                  action: 'updateSettings',
+                  settings: {
+                    cancellationFeeAmount: Number(fd.get('cancellationFeeAmount')) || 50,
+                    freeCancelWindowMinutes: Number(fd.get('freeCancelWindowMinutes')) || 5,
+                    deliveryCommissionPercent: Number(fd.get('deliveryCommissionPercent')) || 12.5,
+                    gstRatePercent: Number(fd.get('gstRatePercent')) || 18,
+                  },
+                },
+                'Pricing version bumped & cancellation policy updated!'
+              );
+            }}
+            className="p-5 rounded-3xl bg-[#0e0e14] border border-zinc-800 space-y-3"
+          >
+            <h4 className="font-black text-sm flex items-center gap-1.5">
+              <Settings className="w-4 h-4 text-blue-400" /> Pricing Versioning &amp; Cancellation Policy (v{data.settings?.pricingVersion || 1})
+            </h4>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label className="text-[10px] text-zinc-400 block">Cancel Fee (₹)</label>
+                <input name="cancellationFeeAmount" type="number" defaultValue={data.settings?.cancellationFeeAmount || 50} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-400 block">Free Window (m)</label>
+                <input name="freeCancelWindowMinutes" type="number" defaultValue={data.settings?.freeCancelWindowMinutes || 5} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-400 block">Commission %</label>
+                <input name="deliveryCommissionPercent" type="number" step="0.5" defaultValue={data.settings?.deliveryCommissionPercent || 12.5} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+              </div>
+              <div>
+                <label className="text-[10px] text-zinc-400 block">GST %</label>
+                <input name="gstRatePercent" type="number" defaultValue={data.settings?.gstRatePercent || 18} className="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700" />
+              </div>
+            </div>
+            <button type="submit" className="px-4 py-2 rounded-xl bg-blue-600 text-white font-black cursor-pointer">
+              Update Policy &amp; Bump Pricing Version
+            </button>
           </form>
 
           <form

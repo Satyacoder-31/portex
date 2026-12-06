@@ -13,13 +13,15 @@ import {
   Trash2,
   CheckCircle2,
   HelpCircle,
+  Gift,
+  AlertTriangle,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 
 export default function AccountHubPanel() {
   const { showToast, logoutUser } = usePortex();
 
-  const [section, setSection] = useState<'orders' | 'addresses' | 'payments' | 'notifications' | 'membership' | 'support'>('orders');
+  const [section, setSection] = useState<'orders' | 'addresses' | 'payments' | 'notifications' | 'membership' | 'referrals' | 'support'>('orders');
   const [orders, setOrders] = useState<any[]>([]);
   const [addresses, setAddresses] = useState<any[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
@@ -28,6 +30,9 @@ export default function AccountHubPanel() {
   const [activeSub, setActiveSub] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<number>(1);
+  const [referralData, setReferralData] = useState<any>(null);
+  const [friendRefCode, setFriendRefCode] = useState('');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [notifPrefs, setNotifPrefs] = useState({ sms: true, email: true, push: true, whatsapp: false });
 
   // Forms
@@ -43,12 +48,13 @@ export default function AccountHubPanel() {
 
   const loadAccountHub = useCallback(async () => {
     try {
-      const [meRes, ordRes, ntfRes, subRes, supRes] = await Promise.all([
+      const [meRes, ordRes, ntfRes, subRes, supRes, refRes] = await Promise.all([
         fetch('/api/auth/me', { cache: 'no-store' }),
         fetch('/api/orders', { cache: 'no-store' }),
         fetch('/api/notifications', { cache: 'no-store' }),
         fetch('/api/subscriptions', { cache: 'no-store' }),
         fetch('/api/support', { cache: 'no-store' }),
+        fetch('/api/referrals', { cache: 'no-store' }),
       ]);
 
       if (meRes.ok) {
@@ -76,6 +82,10 @@ export default function AccountHubPanel() {
       if (supRes.ok) {
         const sp = await supRes.json();
         setTickets(sp.tickets || []);
+      }
+      if (refRes.ok) {
+        const rf = await refRes.json();
+        setReferralData(rf);
       }
     } catch {}
   }, []);
@@ -166,15 +176,61 @@ export default function AccountHubPanel() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogoutAllSessions}
-          className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer self-start"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Logout From All Sessions</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={handleLogoutAllSessions}
+            className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Logout From All Sessions</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteOpen(prev => !prev)}
+            className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-rose-950 border border-zinc-700 hover:border-rose-500/50 text-zinc-400 hover:text-rose-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete Account</span>
+          </button>
+        </div>
       </div>
+
+      {confirmDeleteOpen && (
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5 text-rose-200">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <strong>Confirm Account Deletion:</strong> This anonymizes your profile PII and revokes all active sessions immediately. Active in-transit trips must finish first.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDeleteOpen(false)}
+              className="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 font-bold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await fetch('/api/auth/me', { method: 'DELETE' });
+                const data = await res.json();
+                if (!res.ok) {
+                  showToast(data.error || 'Cannot delete account');
+                  return;
+                }
+                showToast('Account deleted and sessions revoked.');
+                await logoutUser();
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black cursor-pointer"
+            >
+              Confirm Permanent Delete
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Sub-navigation */}
       <div className="flex flex-wrap gap-2 text-xs font-bold">
@@ -184,6 +240,7 @@ export default function AccountHubPanel() {
           { id: 'payments', label: `Payment Methods (${paymentMethods.length})`, Icon: CreditCard },
           { id: 'notifications', label: `Notifications (${notifications.filter(n => !n.isRead).length})`, Icon: Bell },
           { id: 'membership', label: 'Memberships (Elite ₹99)', Icon: Crown },
+          { id: 'referrals', label: `Referrals & Points (${referralData?.loyaltyPoints || 0})`, Icon: Gift },
           { id: 'support', label: `Support (${tickets.length})`, Icon: HelpCircle },
         ].map(t => (
           <button
@@ -207,7 +264,7 @@ export default function AccountHubPanel() {
         <div className="space-y-3 text-xs">
           {orders.length === 0 ? (
             <p className="text-zinc-400">
-              No marketplace escrow orders yet. Purchase an approved item to automatically trigger Escrow Hold + Porter Dispatch.
+              No marketplace escrow orders yet. Purchase an approved item to automatically trigger Escrow Hold + CargoMove Dispatch.
             </p>
           ) : (
             orders.map(ord => (
@@ -500,6 +557,119 @@ export default function AccountHubPanel() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Referrals & Loyalty */}
+      {section === 'referrals' && (
+        <div className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-amber-500/30">
+              <div className="text-zinc-400">Your Referral Code</div>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="text-lg font-black font-mono text-amber-400">
+                  {referralData?.referralCode || 'PORTEX'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                      navigator.clipboard.writeText(referralData?.referralCode || '');
+                      showToast('Referral code copied!');
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-amber-400 text-black font-black cursor-pointer"
+                >
+                  Copy
+                </button>
+              </div>
+              <p className="text-[11px] text-zinc-400 mt-2">
+                Earn ₹{referralData?.rewardConfig?.referralRewardInr || 75} + {referralData?.rewardConfig?.referralBonusPoints || 100} points when friends join.
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-emerald-500/30">
+              <div className="text-zinc-400">Loyalty Points Balance</div>
+              <div className="text-xl font-black text-emerald-400 mt-1">
+                {referralData?.loyaltyPoints || 0} pts
+              </div>
+              <button
+                type="button"
+                disabled={(referralData?.loyaltyPoints || 0) < 100}
+                onClick={async () => {
+                  const res = await fetch('/api/referrals', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'redeemPoints', points: 100 }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    showToast(data.error || 'Could not redeem');
+                    return;
+                  }
+                  showToast(`Redeemed 100 points for ₹${data.creditedInr} wallet credit!`);
+                  loadAccountHub();
+                }}
+                className="mt-2 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-black cursor-pointer"
+              >
+                Redeem 100 pts (&rarr; ₹50)
+              </button>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2">
+              <div className="text-zinc-400">Have a Friend&apos;s Referral Code?</div>
+              {referralData?.referredBy ? (
+                <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-300 font-bold">
+                  Applied Code: {referralData.referredBy}
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={friendRefCode}
+                    onChange={e => setFriendRefCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. KRISH99"
+                    className="flex-1 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-700 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch('/api/referrals', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'applyReferralCode', code: friendRefCode }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok) {
+                        showToast(data.error || 'Failed to apply code');
+                        return;
+                      }
+                      showToast(data.message || 'Referral applied!');
+                      setFriendRefCode('');
+                      loadAccountHub();
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {(referralData?.transactions || []).map((tx: any) => (
+              <div key={tx.id} className="p-3 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-white">{tx.referredUserName}</div>
+                  <div className="text-[11px] text-zinc-400">Code: {tx.referralCode}</div>
+                </div>
+                <div className="text-right text-emerald-400 font-black">
+                  +₹{tx.rewardInr} &bull; +{tx.pointsAwarded} pts
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

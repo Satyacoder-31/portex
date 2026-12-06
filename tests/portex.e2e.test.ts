@@ -17,6 +17,8 @@ import {
   releaseOrderEscrowSettlement,
 } from '@/lib/server/paymentService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
+import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
+import { checkRateLimit } from '@/lib/server/rateLimit';
 
 test('Dynamic Pricing Engine computes transparent multi-stop, weight, promo & GST breakdown', () => {
   const db = readPlatformDb();
@@ -333,4 +335,50 @@ test('Payments idempotency, webhook deduplication, escrow release & refunds', as
   });
   const rf = processRefund({ paymentId: refundOrder.payment.id, reason: 'Test cancellation refund' });
   assert.equal(rf.success, true);
+});
+
+test('Rate limiter, coupon expiry/usage cap, enterprise seeds & city service filtering work cleanly', async () => {
+  const rlKey = `test_rl_${Date.now()}`;
+  const r1 = checkRateLimit(rlKey, 2, 10_000);
+  const r2 = checkRateLimit(rlKey, 2, 10_000);
+  const r3 = checkRateLimit(rlKey, 2, 10_000);
+  assert.equal(r1.allowed, true);
+  assert.equal(r2.allowed, true);
+  assert.equal(r3.allowed, false);
+
+  mutatePlatformDb(db => {
+    db.coupons.unshift({
+      id: 'cpn_expired_test',
+      code: 'EXPIRED99',
+      description: 'Expired test promo',
+      discountType: 'FLAT',
+      discountValue: 100,
+      minOrderAmount: 100,
+      usageLimit: 10,
+      usedCount: 0,
+      expiresAt: new Date(Date.now() - 86400 * 1000).toISOString(),
+      isActive: true,
+    });
+  });
+
+  const expiredQuote = await calculateDynamicFareQuote({
+    pickup: { lat: 26.8467, lng: 80.9462, city: 'Lucknow' },
+    drop: { lat: 26.8854, lng: 80.9452, city: 'Lucknow' },
+    vehicleType: 'TATA_ACE_MINI_TRUCK',
+    weightKg: 50,
+    promoCode: 'EXPIRED99',
+  });
+  assert.equal(expiredQuote.appliedPromoCode, undefined);
+  assert.ok(expiredQuote.promoError?.includes('expired'));
+  assert.ok(expiredQuote.pricingVersion >= 1);
+
+  const db = readPlatformDb();
+  assert.ok(db.businessAccounts.length >= 1, 'Demo business account seeded');
+  assert.ok(db.recurringBookings.length >= 1, 'Demo recurring schedule seeded');
+  assert.ok(
+    db.enterpriseApiKeys.some(k => k.keyHash === sha256('prtx_ent_demo_key_2026') && k.isActive),
+    'Seeded enterprise API key hash verifies properly'
+  );
+  const lucknow = db.serviceAreas.find(a => a.city === 'Lucknow');
+  assert.ok((lucknow?.enabledServices?.length || 0) >= 9, 'All 9 logistics services enabled for Lucknow');
 });

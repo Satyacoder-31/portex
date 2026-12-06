@@ -17,22 +17,28 @@ export async function GET(request: Request) {
   const driver = db.drivers.find(d => d.userId === auth.user.id) || null;
   const kycDocuments = db.kycDocuments.filter(k => k.userId === auth.user.id);
 
-  const pendingOffers = db.dispatchOffers.filter(
-    o =>
-      (auth.user.role === 'ADMIN' || o.driverId === auth.user.id) &&
-      o.status === 'OFFERED' &&
-      new Date(o.expiresAt).getTime() > Date.now()
-  );
+  const canReceiveNewOffers = auth.user.role === 'ADMIN' || Boolean(driver && driver.isOnline && driver.isOnDuty && driver.kycStatus === 'APPROVED');
+
+  const pendingOffers = canReceiveNewOffers
+    ? db.dispatchOffers.filter(
+        o =>
+          (auth.user.role === 'ADMIN' || o.driverId === auth.user.id) &&
+          o.status === 'OFFERED' &&
+          new Date(o.expiresAt).getTime() > Date.now()
+      )
+    : [];
 
   // Also include compatible open broadcast bookings in SEARCHING_FOR_DRIVER / BOOKING_CREATED state
-  const openRadarJobs = db.deliveries
-    .filter(d => {
-      const claimable = ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status);
-      if (!claimable || d.driverId) return false;
-      if (auth.user.role === 'ADMIN') return true;
-      return driver && driver.kycStatus === 'APPROVED' && d.vehicleType === driver.vehicleType && d.packageWeightKg <= driver.maxPayloadKg;
-    })
-    .map(d => sanitizeDeliveryForViewer(d, auth.user));
+  const openRadarJobs = canReceiveNewOffers
+    ? db.deliveries
+        .filter(d => {
+          const claimable = ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status);
+          if (!claimable || d.driverId) return false;
+          if (auth.user.role === 'ADMIN') return true;
+          return driver && driver.kycStatus === 'APPROVED' && d.vehicleType === driver.vehicleType && d.packageWeightKg <= driver.maxPayloadKg;
+        })
+        .map(d => sanitizeDeliveryForViewer(d, auth.user))
+    : [];
 
   const driverPayouts = db.payouts.filter(
     p => auth.user.role === 'ADMIN' || p.driverId === auth.user.id
@@ -104,6 +110,35 @@ export async function POST(request: Request) {
         message: outcome.message,
         delivery: sanitizeDeliveryForViewer(outcome.delivery, auth.user),
       });
+    }
+
+    if (action === 'updateKycProfile') {
+      const updated = mutatePlatformDb(db => {
+        const drv = db.drivers.find(d => d.userId === auth.user.id);
+        if (!drv) return null;
+        if (body.residentialAddress) drv.residentialAddress = String(body.residentialAddress).trim();
+        if (body.preferredArea) drv.preferredArea = String(body.preferredArea).trim();
+        if (body.vehiclePhotoUrl) {
+          drv.vehiclePhotos = [String(body.vehiclePhotoUrl).trim(), ...(drv.vehiclePhotos || [])].slice(0, 5);
+        }
+        if (body.docType && body.docUrl) {
+          db.kycDocuments.unshift({
+            id: `kyc_${Date.now()}`,
+            userId: auth.user.id,
+            docType: String(body.docType),
+            docNumber: String(body.docNumber || drv.vehicleRegNumber),
+            fileUrl: String(body.docUrl),
+            status: 'UNDER_REVIEW',
+            createdAt: new Date().toISOString(),
+          });
+          if (drv.kycStatus === 'NOT_SUBMITTED' || drv.kycStatus === 'REJECTED') {
+            drv.kycStatus = 'UNDER_REVIEW';
+          }
+        }
+        drv.updatedAt = new Date().toISOString();
+        return drv;
+      });
+      return NextResponse.json({ success: true, driver: updated });
     }
 
     if (action === 'retryDispatch' && body.deliveryId) {

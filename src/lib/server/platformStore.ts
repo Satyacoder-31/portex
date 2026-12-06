@@ -3,8 +3,10 @@ import path from 'path';
 import os from 'os';
 import {
   AuthOtpRecord,
+  BusinessAccountRecord,
   DeliveryAssignmentOffer,
   DriverPartnerRecord,
+  EnterpriseApiKeyRecord,
   KycDocumentRecord,
   PlatformAdminLog,
   PlatformBusinessSettings,
@@ -24,12 +26,15 @@ import {
   PlatformSubscriptionPlan,
   PlatformSupportTicket,
   PlatformUserRecord,
+  RecurringBookingRecord,
+  ReferralTransactionRecord,
   SavedAddressRecord,
   SavedPaymentMethodRecord,
   SellerPartnerRecord,
   ServiceAreaConfig,
   UserSubscriptionRecord,
   VehicleCategoryConfig,
+  WithdrawalRequestRecord,
 } from './platformTypes';
 import { hashPassword, sha256 } from './cryptoUtils';
 import { INITIAL_LISTINGS } from '@/lib/data/mockData';
@@ -72,6 +77,11 @@ export interface PlatformDatabase {
   adminLogs: PlatformAdminLog[];
   settings: PlatformBusinessSettings;
   processedWebhookIds: string[];
+  businessAccounts: BusinessAccountRecord[];
+  recurringBookings: RecurringBookingRecord[];
+  enterpriseApiKeys: EnterpriseApiKeyRecord[];
+  referralTransactions: ReferralTransactionRecord[];
+  withdrawalRequests: WithdrawalRequestRecord[];
 }
 
 function getStorageFilePath(): string {
@@ -112,6 +122,8 @@ function createInitialDatabase(): PlatformDatabase {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 1450,
+      loyaltyPoints: 320,
+      referralCode: 'KRISH99',
       isSuspended: false,
       notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
       createdAt: nowIso,
@@ -131,6 +143,8 @@ function createInitialDatabase(): PlatformDatabase {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 24500,
+      loyaltyPoints: 540,
+      referralCode: 'PRIYA02',
       isSuspended: false,
       notifPrefs: { sms: true, email: true, push: true, whatsapp: true },
       createdAt: nowIso,
@@ -150,6 +164,8 @@ function createInitialDatabase(): PlatformDatabase {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 6420,
+      loyaltyPoints: 180,
+      referralCode: 'IMRAN88',
       isSuspended: false,
       notifPrefs: { sms: true, email: true, push: true, whatsapp: true },
       createdAt: nowIso,
@@ -169,6 +185,8 @@ function createInitialDatabase(): PlatformDatabase {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 3180,
+      loyaltyPoints: 95,
+      referralCode: 'SANJAY44',
       isSuspended: false,
       notifPrefs: { sms: true, email: false, push: true, whatsapp: true },
       createdAt: nowIso,
@@ -188,6 +206,8 @@ function createInitialDatabase(): PlatformDatabase {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 0,
+      loyaltyPoints: 0,
+      referralCode: 'VIKRAM32',
       isSuspended: false,
       notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
       createdAt: nowIso,
@@ -207,6 +227,8 @@ function createInitialDatabase(): PlatformDatabase {
       tokenVersion: 1,
       twoFactorEnabled: false,
       walletBalance: 18500,
+      loyaltyPoints: 890,
+      referralCode: 'SHARMA01',
       isSuspended: false,
       businessName: 'Sharma Electronics & Trade Distribution',
       gstin: '09AAECS1429B1Z2',
@@ -229,6 +251,8 @@ function createInitialDatabase(): PlatformDatabase {
       twoFactorEnabled: true,
       twoFactorCodeDemo: '918273',
       walletBalance: 0,
+      loyaltyPoints: 0,
+      referralCode: 'PRTXADMIN',
       isSuspended: false,
       notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
       createdAt: nowIso,
@@ -403,9 +427,15 @@ function createInitialDatabase(): PlatformDatabase {
       bankIfsc: 'SBIN0004120',
       emergencyContact: '+91 94150 88811',
       preferredArea: 'Hazratganj, Gomti Nagar & Aliganj',
+      residentialAddress: '14/22 Nishatganj Main Road, Lucknow 226006',
+      vehiclePhotos: [
+        'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=600&q=80',
+      ],
+      trackingPermissionGranted: true,
       totalEarnings: 48200,
       incentivesEarned: 2400,
       commissionPaid: 6025,
+      withdrawnAmount: 4250,
       approvedAt: nowIso,
       updatedAt: nowIso,
     },
@@ -440,9 +470,15 @@ function createInitialDatabase(): PlatformDatabase {
       bankIfsc: 'HDFC0001024',
       emergencyContact: '+91 94150 44399',
       preferredArea: 'Gomti Nagar, Indira Nagar & Aliganj',
+      residentialAddress: 'B-112 Indira Nagar Sector 8, Lucknow 226016',
+      vehiclePhotos: [
+        'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=600&q=80',
+      ],
+      trackingPermissionGranted: true,
       totalEarnings: 19600,
       incentivesEarned: 1100,
       commissionPaid: 2450,
+      withdrawnAmount: 0,
       approvedAt: nowIso,
       updatedAt: nowIso,
     },
@@ -477,9 +513,13 @@ function createInitialDatabase(): PlatformDatabase {
       bankIfsc: 'ICIC0000492',
       emergencyContact: '+91 98390 12300',
       preferredArea: 'Transport Nagar & Kanpur Road',
+      residentialAddress: 'Plot 8, Transport Nagar Phase 2, Lucknow 226012',
+      vehiclePhotos: [],
+      trackingPermissionGranted: false,
       totalEarnings: 0,
       incentivesEarned: 0,
       commissionPaid: 0,
+      withdrawnAmount: 0,
       updatedAt: nowIso,
     },
   ];
@@ -544,6 +584,17 @@ function createInitialDatabase(): PlatformDatabase {
       dispatchRadiusKm: 12,
       peakMultiplier: 1.0,
       isActive: true,
+      enabledServices: [
+        'TWO_WHEELER',
+        'THREE_WHEELER',
+        'MINI_TRUCK',
+        'URBAN_CARRIER',
+        'PICKUP_8FT',
+        'HEAVY_COMMERCIAL',
+        'PACKERS_MOVERS',
+        'INTERCITY_FREIGHT',
+        'BUSINESS_LOGISTICS',
+      ],
     },
     {
       id: 'area_knp',
@@ -555,6 +606,15 @@ function createInitialDatabase(): PlatformDatabase {
       dispatchRadiusKm: 10,
       peakMultiplier: 1.0,
       isActive: true,
+      enabledServices: [
+        'TWO_WHEELER',
+        'THREE_WHEELER',
+        'MINI_TRUCK',
+        'URBAN_CARRIER',
+        'PICKUP_8FT',
+        'PACKERS_MOVERS',
+        'INTERCITY_FREIGHT',
+      ],
     },
     {
       id: 'area_del',
@@ -566,6 +626,17 @@ function createInitialDatabase(): PlatformDatabase {
       dispatchRadiusKm: 15,
       peakMultiplier: 1.1,
       isActive: true,
+      enabledServices: [
+        'TWO_WHEELER',
+        'THREE_WHEELER',
+        'MINI_TRUCK',
+        'URBAN_CARRIER',
+        'PICKUP_8FT',
+        'HEAVY_COMMERCIAL',
+        'PACKERS_MOVERS',
+        'INTERCITY_FREIGHT',
+        'BUSINESS_LOGISTICS',
+      ],
     },
     {
       id: 'area_blr',
@@ -577,6 +648,17 @@ function createInitialDatabase(): PlatformDatabase {
       dispatchRadiusKm: 12,
       peakMultiplier: 1.05,
       isActive: true,
+      enabledServices: [
+        'TWO_WHEELER',
+        'THREE_WHEELER',
+        'MINI_TRUCK',
+        'URBAN_CARRIER',
+        'PICKUP_8FT',
+        'HEAVY_COMMERCIAL',
+        'PACKERS_MOVERS',
+        'INTERCITY_FREIGHT',
+        'BUSINESS_LOGISTICS',
+      ],
     },
   ];
 
@@ -602,7 +684,7 @@ function createInitialDatabase(): PlatformDatabase {
       deliveryDiscountPct: 5,
       dispatchPriority: false,
       maxListings: 20,
-      benefits: ['5% off Porter delivery fares', 'Up to 20 marketplace listings', 'Priority support desk'],
+      benefits: ['5% off CargoMove fleet delivery fares', 'Up to 20 TradeSquare listings', 'Priority support desk'],
       isActive: true,
     },
     {
@@ -615,23 +697,28 @@ function createInitialDatabase(): PlatformDatabase {
       dispatchPriority: true,
       maxListings: 100,
       benefits: [
-        '15% discount on all Porter vehicle bookings',
+        '15% discount on all CargoMove vehicle bookings',
         'Priority driver radar matching',
-        'Zero marketplace escrow convenience fee',
+        'Zero TradeSquare escrow convenience fee',
         'Extended 72-hr inspection window',
       ],
       isActive: true,
     },
   ];
 
+  const futureCouponIso = new Date(Date.now() + 90 * 86400 * 1000).toISOString();
+
   const coupons: PlatformCoupon[] = [
     {
       id: 'cpn_1',
       code: 'PORTEX50',
-      description: 'Flat ₹50 off on Porter vehicle bookings above ₹200',
+      description: 'Flat ₹50 off on CargoMove vehicle bookings above ₹200',
       discountType: 'FLAT',
       discountValue: 50,
       minOrderAmount: 200,
+      usageLimit: 500,
+      usedCount: 14,
+      expiresAt: futureCouponIso,
       isActive: true,
     },
     {
@@ -642,6 +729,10 @@ function createInitialDatabase(): PlatformDatabase {
       discountValue: 20,
       maxDiscount: 150,
       minOrderAmount: 300,
+      usageLimit: 250,
+      usedCount: 9,
+      expiresAt: futureCouponIso,
+      eligibleVehicleTypes: ['THREE_WHEELER_AUTO', 'TATA_ACE_MINI_TRUCK', 'PICKUP_8FT', 'EICHER_14FT'],
       isActive: true,
     },
   ];
@@ -938,7 +1029,148 @@ function createInitialDatabase(): PlatformDatabase {
     maxDispatchRadiusKm: 30,
     multiStopFeePerStop: 35,
     waitingFreeMinutes: 10,
+    pricingVersion: 1,
+    cancellationFeeAmount: 50,
+    freeCancelWindowMinutes: 5,
+    referralBonusPoints: 100,
+    referralRewardInr: 75,
+    nightSurchargePercent: 10,
+    nightHoursEnabled: false,
   };
+
+  const businessAccounts: BusinessAccountRecord[] = [
+    {
+      id: 'biz_sharma_01',
+      ownerUserId: 'usr_porter_01',
+      companyName: 'Sharma Electronics & Trade Distribution',
+      gstin: '09AAECS1429B1Z2',
+      billingEmail: 'billing@sharmalogistics.in',
+      billingAddress: 'Plot 24, Amausi Industrial Estate, Lucknow 226008',
+      creditLimit: 150000,
+      usedCredit: 24800,
+      billingCycle: 'MONTHLY',
+      docks: [
+        {
+          id: 'dock_1',
+          name: 'Amausi Central Warehouse',
+          address: 'Plot 24, Amausi Industrial Estate, Lucknow',
+          city: 'Lucknow',
+          lat: 26.7606,
+          lng: 80.8893,
+          contactName: 'Ramesh Tiwari',
+          contactPhone: '+91 98234 56781',
+        },
+        {
+          id: 'dock_2',
+          name: 'Hazratganj Retail Hub',
+          address: 'Shop 14, Hazratganj Main Market, Lucknow',
+          city: 'Lucknow',
+          lat: 26.8467,
+          lng: 80.9462,
+          contactName: 'Amit Sharma',
+          contactPhone: '+91 98234 56780',
+        },
+      ],
+      teamMembers: [
+        {
+          id: 'tm_1',
+          name: 'Amit Sharma',
+          email: 'amit.sharma@sharmalogistics.in',
+          role: 'OWNER',
+          addedAt: nowIso,
+        },
+        {
+          id: 'tm_2',
+          name: 'Ramesh Tiwari',
+          email: 'dispatch@sharmalogistics.in',
+          role: 'DISPATCHER',
+          addedAt: nowIso,
+        },
+      ],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+
+  const recurringBookings: RecurringBookingRecord[] = [
+    {
+      id: 'rec_1',
+      userId: 'usr_porter_01',
+      businessAccountId: 'biz_sharma_01',
+      title: 'Daily Morning Hub Replenishment',
+      frequency: 'DAILY',
+      vehicleType: 'TATA_ACE_MINI_TRUCK',
+      pickup: {
+        address: 'Plot 24, Amausi Industrial Estate, Lucknow',
+        city: 'Lucknow',
+        contactName: 'Ramesh Tiwari',
+        contactPhone: '+91 98234 56781',
+        lat: 26.7606,
+        lng: 80.8893,
+      },
+      drop: {
+        address: 'Shop 14, Hazratganj Main Market, Lucknow',
+        city: 'Lucknow',
+        contactName: 'Amit Sharma',
+        contactPhone: '+91 98234 56780',
+        lat: 26.8467,
+        lng: 80.9462,
+      },
+      packageType: 'Packed Electronics Crates',
+      packageCategory: 'Commercial Goods',
+      packageWeightKg: 280,
+      isActive: true,
+      nextRunAt: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
+      totalRuns: 6,
+      createdAt: nowIso,
+    },
+  ];
+
+  const enterpriseApiKeys: EnterpriseApiKeyRecord[] = [
+    {
+      id: 'eak_1',
+      userId: 'usr_porter_01',
+      businessAccountId: 'biz_sharma_01',
+      name: 'ERP Production Dispatch Key',
+      keyHash: sha256('prtx_ent_demo_key_2026'),
+      keyPrefix: 'prtx_ent_demo...',
+      rawKeyPreview: 'prtx_ent_demo_key_2026',
+      webhookUrl: 'https://portex-theta.vercel.app/api/enterprise/v1/bookings',
+      isActive: true,
+      usageCount: 42,
+      rateLimitPerMin: 120,
+      createdAt: nowIso,
+    },
+  ];
+
+  const referralTransactions: ReferralTransactionRecord[] = [
+    {
+      id: 'ref_seed_1',
+      referrerUserId: 'usr_buyer_99',
+      referredUserId: 'usr_porter_01',
+      referredUserName: 'Amit Sharma',
+      referralCode: 'KRISH99',
+      rewardInr: 75,
+      pointsAwarded: 100,
+      status: 'CREDITED',
+      createdAt: nowIso,
+    },
+  ];
+
+  const withdrawalRequests: WithdrawalRequestRecord[] = [
+    {
+      id: 'wd_seed_1',
+      driverId: 'usr_drv_imran',
+      driverName: 'Mohd. Imran Khan',
+      amount: 4250,
+      bankAccountNo: '391000249102',
+      bankIfsc: 'SBIN0004120',
+      status: 'COMPLETED',
+      referenceId: 'IMPS-99481024',
+      createdAt: nowIso,
+      processedAt: nowIso,
+    },
+  ];
 
   return {
     users,
@@ -1088,6 +1320,11 @@ function createInitialDatabase(): PlatformDatabase {
     ],
     settings,
     processedWebhookIds: [],
+    businessAccounts,
+    recurringBookings,
+    enterpriseApiKeys,
+    referralTransactions,
+    withdrawalRequests,
   };
 }
 
@@ -1106,6 +1343,28 @@ export function readPlatformDb(): PlatformDatabase {
     if (fs.existsSync(filePath)) {
       const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as PlatformDatabase;
       if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
+        const defaults = createInitialDatabase();
+        parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
+        parsed.recurringBookings = Array.isArray(parsed.recurringBookings) ? parsed.recurringBookings : defaults.recurringBookings;
+        parsed.enterpriseApiKeys = Array.isArray(parsed.enterpriseApiKeys) ? parsed.enterpriseApiKeys : defaults.enterpriseApiKeys;
+        parsed.referralTransactions = Array.isArray(parsed.referralTransactions) ? parsed.referralTransactions : defaults.referralTransactions;
+        parsed.withdrawalRequests = Array.isArray(parsed.withdrawalRequests) ? parsed.withdrawalRequests : defaults.withdrawalRequests;
+        parsed.settings = { ...defaults.settings, ...(parsed.settings || {}) };
+        parsed.users = parsed.users.map((u, idx) => ({
+          ...u,
+          loyaltyPoints: typeof u.loyaltyPoints === 'number' ? u.loyaltyPoints : 0,
+          referralCode: u.referralCode || `PRTX${idx + 100}`,
+        }));
+        parsed.coupons = (parsed.coupons || []).map((c) => ({
+          ...c,
+          usedCount: typeof c.usedCount === 'number' ? c.usedCount : 0,
+        }));
+        parsed.serviceAreas = (parsed.serviceAreas || []).map((a) => ({
+          ...a,
+          enabledServices: Array.isArray(a.enabledServices)
+            ? a.enabledServices
+            : defaults.serviceAreas[0]?.enabledServices || [],
+        }));
         globalThis.__portex_platform_db = parsed;
         return parsed;
       }

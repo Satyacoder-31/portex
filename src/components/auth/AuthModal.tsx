@@ -370,7 +370,7 @@ export default function AuthModal({
                   onClick={() => setActiveTab('register')}
                   className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                 >
-                  Create an account with Porter / Seller details &rarr;
+                  Create an account with CargoMove / TradeSquare details &rarr;
                 </button>
               </div>
             </form>
@@ -405,7 +405,7 @@ export default function AuthModal({
                       )}
                     </div>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                      Porter Parceling
+                      CargoMove Parceling
                     </h4>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                       Send parcels, courier, house shifting &amp; mini trucks.
@@ -458,7 +458,7 @@ export default function AuthModal({
                       All-in-One (Both)
                     </h4>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                      Full access to Porter delivery fleet &amp; Marketplace.
+                      Full access to CargoMove delivery fleet &amp; TradeSquare.
                     </p>
                   </div>
                 </div>

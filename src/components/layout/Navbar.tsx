@@ -122,7 +122,7 @@ export default function Navbar() {
         return 'Search Your Listings, Buyer Inquiries, SKU...';
       case 'BUYER':
       default:
-        return 'Search MacBook, Royal Enfield, Sofa, Porter Truck...';
+        return 'Search MacBook, Royal Enfield, Sofa, CargoMove Truck...';
     }
   };
 
@@ -172,7 +172,7 @@ export default function Navbar() {
               PORTEX Hyperlocal Logistics Network Live
             </span>
             <span className="text-zinc-600">&bull;</span>
-            <span className="text-zinc-400">Escrow Payment Protection &bull; Instant Porter Mini Truck Dispatch</span>
+            <span className="text-zinc-400">Escrow Payment Protection &bull; Instant CargoMove Fleet Dispatch</span>
           </div>
 
           <div className="flex items-center gap-4">
@@ -192,6 +192,11 @@ export default function Navbar() {
             <Link href="/driver" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
               <Truck className="w-3.5 h-3.5" />
               <span>Driver Partner Mode</span>
+            </Link>
+            <span className="text-zinc-700">|</span>
+            <Link href="/business" className="text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1">
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Business Fleet</span>
             </Link>
             <span className="text-zinc-700">|</span>
             <Link href="/admin" className="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1">
@@ -229,7 +234,7 @@ export default function Navbar() {
                   </span>
                 </div>
                 <p className="text-[9px] text-amber-200/60 font-medium -mt-1 hidden lg:block tracking-wide">
-                  Marketplace + Porter Logistics
+                  TradeSquare + CargoMove Fleet
                 </p>
               </div>
             </Link>
@@ -553,7 +558,15 @@ export default function Navbar() {
                         className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
                       >
                         <Truck className="w-4 h-4 text-teal-500" />
-                        <span>Book Porter Delivery</span>
+                        <span>Book CargoMove Delivery</span>
+                      </Link>
+                      <Link
+                        href="/business"
+                        onClick={() => setShowProfileDropdown(false)}
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                      >
+                        <Building2 className="w-4 h-4 text-emerald-500" />
+                        <span>Business &amp; Bulk Portal</span>
                       </Link>
                       <Link
                         href="/sell"
@@ -954,7 +967,7 @@ export default function Navbar() {
                       onClick={() => setMobileMenuOpen(false)}
                       className="p-3 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center gap-3 transition-colors"
                     >
-                      <Truck className="w-4 h-4 text-emerald-500" /> Call Porter for Sold Goods
+                      <Truck className="w-4 h-4 text-emerald-500" /> Book CargoMove for Sold Goods
                     </Link>
                     <Link
                       href="/dashboard?tab=payouts"
@@ -974,7 +987,7 @@ export default function Navbar() {
                       className="w-full p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        <Truck className="w-4 h-4" /> Book Porter Delivery
+                        <Truck className="w-4 h-4" /> Book CargoMove Delivery
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </Link>

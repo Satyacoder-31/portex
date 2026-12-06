@@ -9,6 +9,7 @@ import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
 import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
+import { checkRateLimit } from '@/lib/server/rateLimit';
 import type { DeliveryVehicleType } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -47,6 +48,14 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
+
+  const rl = checkRateLimit(`delivery:create:${auth.user.id}`, 40, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { success: false, error: `Rate limit exceeded. Retry in ${rl.resetAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
 
   try {
     const body = await request.json();
@@ -166,6 +175,8 @@ export async function POST(request: Request) {
       packageType: String(body.packageType || 'Commercial / Household Parcel'),
       packageCategory: String(body.packageCategory || 'General Goods'),
       packageWeightKg: weightKg,
+      packageQuantity: Math.max(1, Number(body.packageQuantity) || 1),
+      isFragile: Boolean(body.isFragile),
       dimensions: String(body.dimensions || chosenQuote.vehicle.dimensionsLabel),
       parcelPhotos: Array.isArray(body.parcelPhotos) ? body.parcelPhotos.slice(0, 5) : [],
       specialInstructions: body.specialInstructions ? String(body.specialInstructions) : undefined,
@@ -174,8 +185,9 @@ export async function POST(request: Request) {
       distanceKm: quote.distanceKm,
       durationMins: chosenQuote.pricing.estimatedEtaMins,
       routeSource: quote.routeSource,
+      pricingVersion: quote.pricingVersion,
       pricing: chosenQuote.pricing,
-      promoCode: quote.appliedPromoCode,
+      promoCode: chosenQuote.pricing.promoDiscount > 0 ? quote.appliedPromoCode : undefined,
       paymentMethod: String(body.paymentMethod || 'RAZORPAY_UPI'),
       paymentStatus: isPayLaterOrCash ? 'PENDING' : 'PENDING',
       dispatchRadiusKm: 10,
@@ -215,6 +227,10 @@ export async function POST(request: Request) {
 
     mutatePlatformDb(db => {
       db.deliveries.unshift(newBooking);
+      if (newBooking.promoCode) {
+        const coupon = db.coupons.find(c => c.code === newBooking.promoCode);
+        if (coupon) coupon.usedCount = (coupon.usedCount || 0) + 1;
+      }
     });
 
     let paymentOrder = null;
@@ -290,12 +306,28 @@ export async function PATCH(request: Request) {
             error: 'Cannot cancel after item is picked up. Raise a dispute instead.',
           };
         }
+        const elapsedMins = (Date.now() - new Date(del.createdAt).getTime()) / 60000;
+        const driverAssignedAlready = ['DRIVER_ASSIGNED', 'DRIVER_ARRIVING_PICKUP', 'DRIVER_ARRIVED_PICKUP'].includes(del.status);
+        const cancelFee =
+          !isAdmin && driverAssignedAlready && elapsedMins > (db.settings.freeCancelWindowMinutes || 5)
+            ? db.settings.cancellationFeeAmount || 50
+            : 0;
+
         del.status = 'CANCELLED';
+        del.cancellationFee = cancelFee;
+        del.cancellationReason = reason ? String(reason) : undefined;
+        del.cancelledByRole = auth.user.role;
         del.updatedAt = nowIso;
+        if (cancelFee > 0) {
+          const customer = db.users.find(u => u.id === del.customerId);
+          if (customer) {
+            customer.walletBalance = Math.max(0, Math.round((customer.walletBalance - cancelFee) * 100) / 100);
+          }
+        }
         del.timeline.push({
           stage: 'CANCELLED',
           timestamp: nowIso,
-          label: `Booking Cancelled${reason ? `: ${reason}` : ''}`,
+          label: `Booking Cancelled${cancelFee > 0 ? ` (Fee ₹${cancelFee})` : ''}${reason ? `: ${reason}` : ''}`,
           completed: true,
         });
         for (const o of db.dispatchOffers) {

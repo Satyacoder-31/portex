@@ -23,6 +23,9 @@ import {
   AlertCircle,
   Loader2,
   Bookmark,
+  ArrowUp,
+  ArrowDown,
+  Store,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { DeliveryVehicleType } from '@/types';
@@ -81,6 +84,8 @@ export default function DeliverPage() {
   const [packageCategory, setPackageCategory] = useState('Electronics & Fragile Goods');
   const [packageType, setPackageType] = useState('Commercial Parcel / Home Goods');
   const [weightKg, setWeightKg] = useState<number>(25);
+  const [packageQuantity, setPackageQuantity] = useState<number>(1);
+  const [isFragile, setIsFragile] = useState<boolean>(false);
   const [dimensions, setDimensions] = useState('90 x 60 x 50 cm');
   const [parcelPhotos, setParcelPhotos] = useState<string[]>([]);
   const [specialInstructions, setSpecialInstructions] = useState('Handle carefully. Call contact on arrival.');
@@ -93,6 +98,39 @@ export default function DeliverPage() {
 
   // Dynamic Quotes from Backend Pricing Engine + Ola Maps
   const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const pAddr = params.get('pickup');
+    const pLat = Number(params.get('pickupLat'));
+    const pLng = Number(params.get('pickupLng'));
+    const dAddr = params.get('drop');
+    const dLat = Number(params.get('dropLat'));
+    const dLng = Number(params.get('dropLng'));
+    const vType = params.get('vehicle') as DeliveryVehicleType | null;
+    const cat = params.get('cat');
+    const helper = params.get('helper');
+    if (pAddr) {
+      setPickup(p => ({
+        ...p,
+        address: pAddr,
+        lat: Number.isFinite(pLat) && pLat !== 0 ? pLat : p.lat,
+        lng: Number.isFinite(pLng) && pLng !== 0 ? pLng : p.lng,
+      }));
+    }
+    if (dAddr) {
+      setDrop(d => ({
+        ...d,
+        address: dAddr,
+        lat: Number.isFinite(dLat) && dLat !== 0 ? dLat : d.lat,
+        lng: Number.isFinite(dLng) && dLng !== 0 ? dLng : d.lng,
+      }));
+    }
+    if (vType) setSelectedVehicleType(vType);
+    if (cat) setPackageCategory(cat);
+    if (helper === '1') setNeedLoadingHelper(true);
+  }, []);
   const [quotes, setQuotes] = useState<VehicleFareQuoteItem[]>([]);
   const [distanceKm, setDistanceKm] = useState<number>(5.3);
   const [durationMins, setDurationMins] = useState<number>(20);
@@ -239,6 +277,43 @@ export default function DeliverPage() {
     setActiveSearchSlot(null);
   };
 
+  const detectNearbyShopsFor = async (slot: 'pickup' | 'drop') => {
+    setActiveSearchSlot(slot);
+    setSearchingPlace(true);
+    try {
+      const target = slot === 'pickup' ? pickup : drop;
+      const res = await fetch(`/api/olamaps/places/nearby?lat=${target.lat}&lng=${target.lng}&keyword=shop`);
+      const data = await res.json();
+      if (data.success && Array.isArray(data.places)) {
+        setSuggestions(
+          data.places.slice(0, 6).map((p: any) => ({
+            placeId: p.placeId || p.id,
+            name: p.name,
+            address: p.address || p.vicinity || p.name,
+            lat: p.lat,
+            lng: p.lng,
+          }))
+        );
+      }
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setSearchingPlace(false);
+    }
+  };
+
+  const moveWaypoint = (index: number, direction: -1 | 1) => {
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= waypoints.length) return;
+    setWaypoints(prev => {
+      const copy = [...prev];
+      const temp = copy[index];
+      copy[index] = copy[nextIndex];
+      copy[nextIndex] = temp;
+      return copy;
+    });
+  };
+
   const detectCurrentGpsFor = (slot: 'pickup' | 'drop') => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
       showToast('GPS is unavailable on this browser.');
@@ -301,6 +376,8 @@ export default function DeliverPage() {
           packageCategory,
           packageType,
           packageWeightKg: weightKg,
+          packageQuantity,
+          isFragile,
           dimensions,
           parcelPhotos,
           specialInstructions,
@@ -376,7 +453,7 @@ export default function DeliverPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider">
-              Porter Logistics Engine
+              CargoMove Fleet Engine
             </span>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
               {routeSource === 'OLA_MAPS' ? 'Live Ola Maps Distance' : 'Geodesic Distance'}
@@ -563,13 +640,34 @@ export default function DeliverPage() {
                   <span className="text-[10px] font-black uppercase text-amber-300">
                     Intermediate Stop #{idx + 1}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setWaypoints(prev => prev.filter(w => w.id !== wp.id))}
-                    className="text-rose-400 hover:text-rose-300 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveWaypoint(idx, -1)}
+                      className="p-1 rounded bg-zinc-800 text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
+                      title="Move Stop Up"
+                    >
+                      <ArrowUp className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === waypoints.length - 1}
+                      onClick={() => moveWaypoint(idx, 1)}
+                      className="p-1 rounded bg-zinc-800 text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
+                      title="Move Stop Down"
+                    >
+                      <ArrowDown className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWaypoints(prev => prev.filter(w => w.id !== wp.id))}
+                      className="p-1 text-rose-400 hover:text-rose-300 cursor-pointer"
+                      title="Remove Stop"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <input
                   type="text"
@@ -606,13 +704,22 @@ export default function DeliverPage() {
                 <label className="text-[11px] font-black text-amber-400 uppercase tracking-wider">
                   Drop Destination *
                 </label>
-                <button
-                  type="button"
-                  onClick={() => detectCurrentGpsFor('drop')}
-                  className="text-[11px] font-bold text-amber-300 hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <LocateFixed className="w-3.5 h-3.5" /> Use GPS
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => detectNearbyShopsFor('drop')}
+                    className="text-[11px] font-bold text-emerald-300 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Store className="w-3.5 h-3.5" /> Nearby Shops
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => detectCurrentGpsFor('drop')}
+                    className="text-[11px] font-bold text-amber-300 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" /> Use GPS
+                  </button>
+                </div>
               </div>
 
               <input
@@ -713,6 +820,28 @@ export default function DeliverPage() {
                   onChange={e => setDimensions(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white"
                 />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-400 mb-1">Boxes / Quantity</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={packageQuantity}
+                  onChange={e => setPackageQuantity(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white font-mono"
+                />
+              </div>
+              <div className="flex items-end pb-1">
+                <label className="flex items-center gap-2 text-xs font-bold text-amber-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isFragile}
+                    onChange={e => setIsFragile(e.target.checked)}
+                    className="w-4 h-4 accent-amber-400"
+                  />
+                  <span>Fragile / Handle With Care</span>
+                </label>
               </div>
             </div>
 
