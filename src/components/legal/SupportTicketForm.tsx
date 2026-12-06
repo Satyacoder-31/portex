@@ -82,7 +82,7 @@ export default function SupportTicketForm({
             onChange={e => setCategory(e.target.value as any)}
             className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700"
           >
-            <option value="LOGISTICS">Porter Logistics &amp; Dispatch</option>
+            <option value="LOGISTICS">PORTEX Cargo Logistics &amp; Dispatch</option>
             <option value="PAYMENT">Payments, GST &amp; Refunds</option>
             <option value="MARKETPLACE">Marketplace Order / Escrow</option>
             <option value="GRIEVANCE">Statutory Grievance Officer</option>

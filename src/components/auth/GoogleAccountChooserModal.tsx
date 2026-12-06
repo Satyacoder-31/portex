@@ -316,7 +316,7 @@ export default function GoogleAccountChooserModal() {
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
                 >
                   <option value="BUYER">Personal Deliveries & Marketplace Buyer</option>
-                  <option value="ENTERPRISE">Porter Logistics Shipper (Commercial)</option>
+                  <option value="ENTERPRISE">PORTEX Cargo Business Shipper (Commercial)</option>
                   <option value="SELLER">Marketplace Verified Seller (Store)</option>
                   <option value="DRIVER">Delivery Partner / Fleet Driver</option>
                 </select>

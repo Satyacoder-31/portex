@@ -1,14 +1,14 @@
-# PORTEX – Hyperlocal Logistics (Porter Engine) & Marketplace Platform
+# PORTEX – Hyperlocal Logistics (PORTEX Cargo) & Marketplace (PORTEX TradeSquare)
 
 ## 1. Architecture Overview
-PORTEX is a unified full-stack Next.js 16 (App Router) + TypeScript + Tailwind CSS platform combining:
-- **On-Demand Porter Goods Transportation (`/deliver`)**: Multi-stop address search & GPS detection via Ola Krutrim Maps, 7 configurable vehicle categories (`TWO_WHEELER` to `EICHER_14FT`), dynamic server-side fare quoting (`/api/pricing/quote`), scheduled or immediate pickups, parcel photos, promo codes, and Razorpay/Sandbox UPI checkout.
-- **Automated Driver Dispatch & Race-Safe Assignment (`/api/dispatch`)**: Matches online, on-duty, KYC-approved drivers by vehicle compatibility, payload capacity, active load limit, and Haversine radius (auto-expanding radius up to 30 km). Uses atomic claims so concurrent drivers cannot claim the same booking.
-- **End-to-End Driver Terminal (`/driver`)**: Pending KYC verification gate, Dispatch Radar (`Accept` / `Reject`), SHA-256 Pickup & Delivery OTP verification (max 5 attempts, 24h expiry, zero plaintext OTP exposure to drivers), live GPS telemetry streaming (`POST /api/deliveries/[id]/telemetry`), canvas Digital Signature & POD photo capture, and settlement ledger.
-- **Live Tracking & Telemetry (`/tracking/[deliveryId]`)**: Server-Sent Events (`/api/realtime/stream`) + Ola Maps route/GPS visualization, OTP cards for customers, expandable dispatch retry, cancellation, GST Tax Invoice, rating/feedback, and dispute filing.
-- **Ola Krutrim Maps Explorer (`/maps`)**: Google Maps-style interactive interface using official Ola Maps APIs (`/api/olamaps/*`) for Places Nearby/Autocomplete/Details, Geocoding/Reverse-Geocoding, Multi-stop Directions & Route Optimizer, Traffic congestion overlays, Roads (`snapToRoad`, `nearestRoads`, `speedLimits`, `elevation`), Driver Mode telemetry, geofences, and browser geolocation permission handling.
-- **Marketplace & Buyer Protection Checkout (`/marketplace`, `/sell`, `/listings/[id]`)**: 8-step Seller wizard with auto-saved drafts (`PENDING_APPROVAL` moderation gate), real backend `/api/orders` checkout with Escrow hold (`HELD_IN_PROVIDER_SETTLEMENT`), and automatic Porter logistics booking.
-- **Enterprise Admin Control Panel (`/admin`)**: Protected by `ADMIN` role + 2FA (`918273` demo 2FA), providing KPIs, Driver/Seller KYC document review, Vehicle Pricing Engine CRUD, Manual Dispatch/Reassignment Console, Marketplace moderation, Financial payouts/refunds & **CSV exports**, Coupons, Service Areas, Audit Logs, and Integrations status.
+PORTEX is a unified full-stack Next.js 16 (App Router) + TypeScript + Tailwind CSS platform divided into two dedicated customer pillars:
+- **PORTEX Cargo — On-Demand Goods Transportation (`/deliver`)**: City-filtered 9 service classes (`TWO_WHEELER` to `EICHER_14FT`, `Packers & Home Shifting`, `Intercity Freight`, `Business Logistics`), real-time Ola Krutrim Maps location autocomplete, waypoint reordering, GPS detection, parcel quantity/fragile flags, dynamic server-side fare quoting (`/api/pricing/quote` with coupon expiry & usage-cap validation + versioned pricing), and Razorpay/Sandbox UPI checkout.
+- **Business & Enterprise Freight Portal (`/business`, `/api/business`, `/api/enterprise/v1/bookings`, `/api/jobs/run-scheduled`)**: GST & billing management, warehouse docks, multi-user teams, bulk CSV shipment creation, recurring schedules (`DAILY`/`WEEKLY`/`MONTHLY`), downloadable expense CSV reports, and rate-limited REST API (`x-portex-api-key`).
+- **Automated Driver Dispatch & Race-Safe Assignment (`/api/dispatch`)**: Matches online, on-duty, KYC-approved drivers while preserving active trips when going Offline; supports driver bank withdrawal requests (`POST /api/driver/withdraw`), pre-pickup trip cancellation, emergency SOS alerts, vehicle photo uploads, and SHA-256 OTP handovers.
+- **Live Tracking & Telemetry (`/tracking/[deliveryId]`)**: Server-Sent Events (`/api/realtime/stream`) + Ola Maps route/GPS visualization, OTP cards for customers, cancellation fee enforcement, GST Tax Invoice, rating/feedback, and dispute filing.
+- **Ola Krutrim Maps Explorer (`/maps`)**: Google Maps-style interactive interface using official Ola Maps APIs (`/api/olamaps/*`) for Places Nearby/Autocomplete/Details, Geocoding/Reverse-Geocoding, Multi-stop Directions & Route Optimizer, Traffic overlays, and Roads.
+- **PORTEX TradeSquare — Marketplace & Buyer Protection (`/marketplace`, `/sell`, `/listings/[id]`)**: 8-step Seller wizard with `PENDING_APPROVAL` moderation gate, real backend `/api/orders` checkout with Escrow hold, Referral & Loyalty Rewards (`/api/referrals`), and self-service Account Deletion (`DELETE /api/auth/me`).
+- **Enterprise Admin Control Panel (`/admin`)**: Protected by `ADMIN` role + 2FA (`918273` demo 2FA), providing KPIs & Vehicle GMV Analytics, **Live Dispatch Map** (Ola Maps interactive fleet assignment), Customer Management & Suspension, Driver/Seller KYC review, Vehicle Pricing Versioning, Driver Withdrawal approvals, Coupons, Service Areas, Audit Logs, and CSV exports.
 
 ---
 
@@ -21,7 +21,7 @@ PORTEX is a unified full-stack Next.js 16 (App Router) + TypeScript + Tailwind C
 | **Driver Pilot (2-Wheeler)** | `sanjay.bike@portexlogistics.in` | `password123` | Approved KYC | `/driver` |
 | **Driver Pending KYC** | `vikram.fleet@portexlogistics.in` | `password123` | `PENDING_REVIEW` (Blocked until Admin approves) | `/driver` |
 | **Marketplace Seller** | `priya.patel@patelhome.in` | `password123` | Approved Seller | `/sell`, `/dashboard` |
-| **Enterprise Shipper** | `amit.sharma@sharmalogistics.in` | `password123` | B2B GST account | `/deliver` |
+| **Enterprise Shipper** | `amit.sharma@sharmalogistics.in` | `password123` | B2B GST & API key `prtx_ent_demo_key_2026` | `/business`, `/deliver` |
 | **Operations Admin** | `admin@portexlogistics.in` | `admin123` | **2FA Code: `918273`** | `/admin` |
 
 > **Sandbox OTPs**: When `TWILIO_ACCOUNT_SID` / `MSG91_AUTH_KEY` / `RESEND_API_KEY` are not configured, `/api/auth/otp` and `/api/auth/forgot-password` operate in transparent `SANDBOX_MODE` and preview generated codes directly in the API response/UI.

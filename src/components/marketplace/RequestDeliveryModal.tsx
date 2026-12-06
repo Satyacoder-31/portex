@@ -94,14 +94,14 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
         }),
       });
       if (res.status === 401) {
-        showToast('Please sign in to place an Escrow Order & Porter dispatch.');
+        showToast('Please sign in to place an Escrow Order & PORTEX Cargo dispatch.');
         onClose();
         router.push(`/login?next=/listings/${listing.id}`);
         return;
       }
       const data = await res.json();
       if (res.ok && data.success && data.delivery) {
-        showToast(`Escrow Order #${data.order.orderNumber} placed & Porter delivery dispatched!`);
+        showToast(`Escrow Order #${data.order.orderNumber} placed & PORTEX Cargo delivery dispatched!`);
         onClose();
         router.push(`/tracking/${data.delivery.id}`);
         return;
@@ -169,7 +169,7 @@ export default function RequestDeliveryModal({ listing, offerPrice, onClose }: R
             </div>
             <div>
               <h3 className="font-bold text-white text-base">
-                Request Porter Hyperlocal Delivery
+                Request PORTEX Cargo Hyperlocal Delivery
               </h3>
               <p className="text-xs text-zinc-400">
                 Direct dispatch from seller’s pickup location to your doorstep

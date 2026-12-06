@@ -726,7 +726,7 @@ function DashboardContent() {
           ) : (
             <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between">
               <span>Offer accepted! Deal reserved. You can now dispatch it to the buyer.</span>
-              <Link href="/deliver" className="font-bold underline">Dispatch via Porter</Link>
+              <Link href="/deliver" className="font-bold underline">Dispatch via PORTEX Cargo</Link>
             </div>
           )}
         </div>

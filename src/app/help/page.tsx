@@ -8,7 +8,7 @@ export default function HelpCenterPage() {
     <LegalDocumentLayout
       badge="Help Centre"
       title="PORTEX Help Centre"
-      subtitle="Self-service guides for Porter vehicle bookings, OTP handovers, live tracking, marketplace escrow orders, and partner payouts."
+      subtitle="Self-service guides for PORTEX Cargo vehicle bookings, OTP handovers, live tracking, TradeSquare escrow orders, and partner payouts."
       lastUpdated="December 2026"
       sections={[
         {
@@ -23,7 +23,7 @@ export default function HelpCenterPage() {
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">
         <Link href="/deliver" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-amber-400 text-amber-300">
-          Book a Porter Vehicle &rarr;
+          Book a PORTEX Cargo Vehicle &rarr;
         </Link>
         <Link href="/tracking" className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-amber-400 text-emerald-300">
           Track Live Deliveries &rarr;

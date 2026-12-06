@@ -15,14 +15,14 @@ export default function RefundPolicyPage() {
           <h1 className="text-2xl font-black text-slate-900 dark:text-white">
             Escrow, Cancellation &amp; Refund Policy
           </h1>
-          <p className="text-xs text-slate-500">Commercial terms governing marketplace orders &amp; Porter delivery bookings</p>
+          <p className="text-xs text-slate-500">Commercial terms governing TradeSquare orders &amp; PORTEX Cargo delivery bookings</p>
         </div>
       </div>
 
       <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 space-y-4">
         <h3 className="font-bold text-slate-900 dark:text-white text-sm">1. Delivery Cancellation Window</h3>
         <p>
-          Customers may cancel a Porter vehicle dispatch free of penalty up until a driver partner arrives at the designated pickup location. Once a driver has arrived or loaded items, a minimal dry-run compensation fee applies.
+          Customers may cancel a PORTEX Cargo vehicle dispatch free of penalty up until a driver partner arrives at the designated pickup location. Once a driver has arrived or loaded items, a minimal dry-run compensation fee applies.
         </p>
 
         <h3 className="font-bold text-slate-900 dark:text-white text-sm">2. Escrow Protection Mechanism</h3>

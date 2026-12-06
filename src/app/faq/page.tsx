@@ -6,7 +6,7 @@ export default function FaqPage() {
     <LegalDocumentLayout
       badge="Knowledge Base"
       title="Frequently Asked Questions (FAQ)"
-      subtitle="Answers to common questions about Porter-style goods transport, Driver OTP verification, Buyer Protection settlements, and Ola Maps navigation."
+      subtitle="Answers to common questions about PORTEX Cargo goods transport, Driver OTP verification, Buyer Protection settlements, and Ola Maps navigation."
       lastUpdated="December 2026"
       sections={[
         {
@@ -23,7 +23,7 @@ export default function FaqPage() {
         },
         {
           heading: 'How does Marketplace Buyer Protection work?',
-          body: 'When you buy a listing via Razorpay/configured payment partner, PORTEX generates an Escrow Hold reference and automatically dispatches a compatible Porter vehicle. Sellers settle only after Buyer confirms receipt or after the inspection dispute window expires.',
+          body: 'When you buy a listing via Razorpay/configured payment partner, PORTEX generates an Escrow Hold reference and automatically dispatches a compatible PORTEX Cargo vehicle. Sellers settle only after Buyer confirms receipt or after the inspection dispute window expires.',
         },
       ]}
     />

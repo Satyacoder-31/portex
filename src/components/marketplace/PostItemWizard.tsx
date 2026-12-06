@@ -119,7 +119,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
     { num: 3, title: 'Photos' },
     { num: 4, title: 'Price' },
     { num: 5, title: 'Location' },
-    { num: 6, title: 'Porter Delivery' },
+    { num: 6, title: 'Cargo Delivery' },
     { num: 7, title: 'Preview' },
     { num: 8, title: 'Publish' },
   ];
@@ -340,7 +340,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
             </span>
             <div>
               <h2 className="text-white font-extrabold text-xs sm:text-base leading-tight">
-                Post Product &bull; Instant Porter Dispatch Ready
+                Post Product &bull; Instant PORTEX Cargo Ready
               </h2>
               <p className="text-[10px] sm:text-xs text-slate-400">
                 Step {step} of 8 &bull; {stepsList[step - 1].title} &bull; Visible to all buyers
@@ -795,7 +795,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
               Item Pickup Location
             </h3>
             <p className="text-xs text-slate-500">
-              Where will the Porter driver or buyer meet to collect this consignment?
+              Where will the PORTEX Cargo driver or buyer meet to collect this consignment?
             </p>
 
             <div>
@@ -854,7 +854,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
         {step === 6 && (
           <div className="space-y-4 animate-in fade-in">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              Porter Hyperlocal Delivery Settings
+              PORTEX Cargo Hyperlocal Delivery Settings
             </h3>
             <p className="text-xs text-slate-500">
               Enable automated vehicle recommendations and instant shipping quotes for buyers.
@@ -863,7 +863,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
             <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between">
               <div>
                 <h4 className="font-bold text-xs text-slate-900 dark:text-white">
-                  Allow Porter On-Demand Delivery
+                  Allow PORTEX Cargo On-Demand Delivery
                 </h4>
                 <p className="text-[11px] text-slate-500">
                   Buyers can click &quot;Deliver&quot; to summon a mini truck or bike courier.
@@ -963,7 +963,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                 </div>
                 <div className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-bold">
                   <Truck className="w-3.5 h-3.5" />
-                  <span>Porter On-Demand Delivery Eligible ({weightKg} kg)</span>
+                  <span>PORTEX Cargo On-Demand Delivery Eligible ({weightKg} kg)</span>
                 </div>
               </div>
             </div>

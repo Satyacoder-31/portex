@@ -176,10 +176,10 @@ function MarketplaceContent() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            PORT<span className="text-amber-400">EX</span> Marketplace
+            PORT<span className="text-amber-400">EX</span> TradeSquare
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Verified secondhand items with instant Porter on-demand pickup &amp; delivery
+            Verified secondhand items with instant PORTEX Cargo on-demand pickup &amp; delivery
           </p>
         </div>
 

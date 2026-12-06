@@ -15,7 +15,7 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
   const router = useRouter();
   const { sendMessage, getOrCreateConversation, showToast } = usePortex();
   const [offerAmount, setOfferAmount] = useState(Math.round(listing.price * 0.9));
-  const [note, setNote] = useState('Hi, I am interested and can arrange immediate Porter pickup.');
+  const [note, setNote] = useState('Hi, I am interested and can arrange immediate PORTEX Cargo pickup.');
 
   const discountPercent = Math.round(((listing.price - offerAmount) / listing.price) * 100);
 
@@ -157,7 +157,7 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
 
           <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />
-            <span>If accepted, you can book Porter logistics directly in the chat window.</span>
+            <span>If accepted, you can book PORTEX Cargo logistics directly in the chat window.</span>
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2">

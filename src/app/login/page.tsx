@@ -452,7 +452,7 @@ function LoginForm() {
                 One Account for Everything You Buy, Sell & Dispatch.
               </h1>
               <p className="text-xs text-blue-100/90 leading-relaxed pt-1">
-                India&apos;s unified commerce portal. Connect seamlessly to Porter mini trucks, express 2-wheelers, or buy and sell verified pre-owned items with 100% escrow protection.
+                India&apos;s unified commerce portal. Connect seamlessly to PORTEX Cargo mini trucks, express 2-wheelers, or buy and sell verified pre-owned items on TradeSquare with 100% escrow protection.
               </p>
             </div>
 
@@ -587,7 +587,7 @@ function LoginForm() {
                       email: 'krishna.verma@example.com',
                       password: 'password123',
                       dest: '/marketplace',
-                      desc: 'Browse approved items, make price offers, book Porter delivery',
+                      desc: 'Browse TradeSquare items, make offers, book PORTEX Cargo delivery',
                       userMatch: registeredUsers.find(u => u.role === 'BUYER') || registeredUsers[0],
                     },
                     {
@@ -604,7 +604,7 @@ function LoginForm() {
                     {
                       role: 'DRIVER' as UserRole,
                       title: 'Driver Pilot (Mohd. Imran)',
-                      badge: '🚚 Porter Fleet Driver',
+                      badge: '🚚 Cargo Fleet Driver',
                       badgeStyle: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
                       email: 'imran.driver@portexlogistics.in',
                       password: 'password123',
