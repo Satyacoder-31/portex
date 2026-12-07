@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
 import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 import { checkRateLimit } from '@/lib/server/rateLimit';
@@ -22,6 +22,7 @@ function authenticateEnterpriseKey(request: Request) {
 }
 
 export async function GET(request: Request) {
+  await syncPlatformDbFromCloud();
   const auth = authenticateEnterpriseKey(request);
   if (!auth) {
     return NextResponse.json(
@@ -72,6 +73,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  await syncPlatformDbFromCloud();
   const auth = authenticateEnterpriseKey(request);
   if (!auth || !auth.user) {
     return NextResponse.json(
@@ -220,6 +222,7 @@ export async function POST(request: Request) {
     });
 
     dispatchDeliveryToDrivers(deliveryId);
+    await flushPlatformDbToCloud();
 
     return NextResponse.json(
       {

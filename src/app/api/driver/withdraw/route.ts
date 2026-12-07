@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 
 export const dynamic = 'force-dynamic';
@@ -141,6 +141,7 @@ export async function POST(request: Request) {
       channels: ['IN_APP'],
     });
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({
       success: true,
       withdrawalRequest: result.request,
@@ -174,6 +175,7 @@ export async function PATCH(request: Request) {
         return target;
       });
       if (!drv) return NextResponse.json({ success: false, error: 'Driver not found.' }, { status: 404 });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, driver: drv });
     }
 
@@ -225,6 +227,7 @@ export async function PATCH(request: Request) {
         });
       }
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, message: 'Trip released and re-dispatched.' });
     }
 
@@ -289,6 +292,7 @@ export async function PATCH(request: Request) {
         payload: { sosAlert: { severity, note, reportedAt: nowIso } },
       });
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, sosIncidents: result.delivery.sosIncidents });
     }
 

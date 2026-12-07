@@ -5,7 +5,7 @@ import {
   sanitizeUser,
 } from '@/lib/server/authService';
 import { hashPassword } from '@/lib/server/cryptoUtils';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformUserRecord } from '@/lib/server/platformTypes';
 import type { UserRole } from '@/types';
 
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Google account email is required.' }, { status: 400 });
     }
 
+    await syncPlatformDbFromCloud();
     const db = readPlatformDb();
     let user = db.users.find(u => u.email.toLowerCase() === email);
 
@@ -77,6 +78,7 @@ export async function POST(request: Request) {
     }
 
     const { signedToken } = createSessionForUser(user, request);
+    await flushPlatformDbToCloud();
     const res = NextResponse.json({
       success: true,
       user: sanitizeUser(user),

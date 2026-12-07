@@ -8,7 +8,7 @@ import {
   sweepExpiredDispatchOffers,
 } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { DEFAULT_VEHICLE_DIMENSIONS_CM, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { DEFAULT_VEHICLE_DIMENSIONS_CM, flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { DriverVehicleRecord } from '@/lib/server/platformTypes';
 import type { DeliveryVehicleType } from '@/types';
 
@@ -18,7 +18,10 @@ export async function GET(request: Request) {
   const auth = await requireUser(request, ['DRIVER', 'ADMIN']);
   if (!auth.ok) return auth.response;
 
-  sweepExpiredDispatchOffers();
+  const swept = sweepExpiredDispatchOffers();
+  if (Array.isArray(swept) ? swept.length > 0 : Boolean(swept)) {
+    await flushPlatformDbToCloud();
+  }
 
   const db = readPlatformDb();
   const driver = db.drivers.find(d => d.userId === auth.user.id) || null;
@@ -130,6 +133,7 @@ export async function POST(request: Request) {
         drv.updatedAt = nowIso;
         return drv;
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, driver: updated });
     }
 
@@ -217,6 +221,7 @@ export async function POST(request: Request) {
       if (!added.ok) {
         return NextResponse.json({ success: false, error: added.error }, { status: 400 });
       }
+      await flushPlatformDbToCloud();
 
       sendPlatformNotification({
         userId: 'usr_admin_01',
@@ -246,6 +251,7 @@ export async function POST(request: Request) {
       if (!outcome.success) {
         return NextResponse.json({ success: false, error: outcome.error }, { status: outcome.status });
       }
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         message: outcome.message,
@@ -279,6 +285,7 @@ export async function POST(request: Request) {
         drv.updatedAt = nowIso;
         return drv;
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, driver: updated });
     }
 
@@ -286,6 +293,7 @@ export async function POST(request: Request) {
       const res = dispatchDeliveryToDrivers(String(body.deliveryId), {
         expandRadius: Boolean(body.expandRadius),
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, ...res });
     }
 

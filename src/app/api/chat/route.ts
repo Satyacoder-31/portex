@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { maskPhoneNumber } from '@/lib/server/cryptoUtils';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type {
   PlatformConversationRecord,
   PlatformMessageRecord,
@@ -190,6 +190,7 @@ export async function POST(request: Request) {
         });
       }
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, message: res.msg }, { status: 201 });
     }
 
@@ -211,6 +212,7 @@ export async function POST(request: Request) {
       });
 
       if (!res.ok) return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true });
     }
 
@@ -263,6 +265,7 @@ export async function PATCH(request: Request) {
     if (!updated) {
       return NextResponse.json({ success: false, error: 'Conversation not found.' }, { status: 404 });
     }
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, conversation: updated });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

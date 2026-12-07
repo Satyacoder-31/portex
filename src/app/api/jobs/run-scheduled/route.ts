@@ -4,7 +4,7 @@ import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { dispatchDueScheduledDeliveries } from '@/lib/server/deliveryService';
 import { dispatchDeliveryToDrivers, sweepExpiredDispatchOffers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
 import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 
@@ -19,6 +19,7 @@ function addFrequencyInterval(iso: string, frequency: 'DAILY' | 'WEEKLY' | 'MONT
 }
 
 export async function POST(request: Request) {
+  await syncPlatformDbFromCloud();
   const ctx = await getAuthContext(request);
   const cronSecret = request.headers.get('x-cron-secret');
   const isAuthorizedCron = Boolean(process.env.CRON_SECRET && cronSecret === process.env.CRON_SECRET);
@@ -164,6 +165,7 @@ export async function POST(request: Request) {
 
   const expiredTimedOut = sweepExpiredDispatchOffers();
   const scheduledDispatched = dispatchDueScheduledDeliveries();
+  await flushPlatformDbToCloud();
 
   return NextResponse.json({
     success: true,

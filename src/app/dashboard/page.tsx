@@ -64,6 +64,7 @@ function DashboardContent() {
     verifyListing,
     favorites,
     deliveries,
+    updateDeliveryStatus,
     openAuthModal,
     driverEarnings,
     isDriverOnline,
@@ -77,6 +78,29 @@ function DashboardContent() {
   // Selected tab state
   const [activeTab, setActiveTab] = useState<string>(urlTab || 'profile');
   const [selectedInvoiceBooking, setSelectedInvoiceBooking] = useState<DeliveryBooking | null>(null);
+  const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
+
+  const handleCancelBookingFromDashboard = async (deliveryId: string) => {
+    setCancellingBookingId(deliveryId);
+    try {
+      const res = await fetch('/api/deliveries', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: deliveryId, action: 'cancel', reason: 'Cancelled from dashboard' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Cannot cancel ride.');
+        return;
+      }
+      updateDeliveryStatus(deliveryId, 'CANCELLED');
+      showToast('Ride cancelled successfully.');
+    } catch {
+      showToast('Network error while cancelling ride.');
+    } finally {
+      setCancellingBookingId(null);
+    }
+  };
   const [hasWithdrawn, setHasWithdrawn] = useState(false);
   const [hasAcceptedNegotiation, setHasAcceptedNegotiation] = useState(false);
 
@@ -1227,6 +1251,17 @@ function DashboardContent() {
           <div className="space-y-3">
             {deliveries.map(del => {
               const isDelivered = del.status === 'DELIVERED';
+              const isCancelled = del.status === 'CANCELLED';
+              const canCancel = ![
+                'ITEM_PICKED_UP',
+                'IN_TRANSIT',
+                'REACHED_DESTINATION',
+                'NEAR_DESTINATION',
+                'OUT_FOR_DELIVERY',
+                'DELIVERY_OTP_VERIFIED',
+                'DELIVERED',
+                'CANCELLED',
+              ].includes(del.status);
               return (
                 <div
                   key={del.id}
@@ -1237,7 +1272,9 @@ function DashboardContent() {
                       <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{del.trackingNumber}</span>
                       <span
                         className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${
-                          isDelivered
+                          isCancelled
+                            ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                            : isDelivered
                             ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                             : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20'
                         }`}
@@ -1257,18 +1294,29 @@ function DashboardContent() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
+                  <div className="flex items-center gap-2 self-end sm:self-center flex-shrink-0 flex-wrap">
                     <div className="text-right mr-2">
                       <span className="font-black text-sm text-slate-900 dark:text-white block">
                         ₹{del.pricing.totalAmount}
                       </span>
                       <span className="text-[10px] text-emerald-500 font-medium">
-                        {isDelivered ? 'Escrow Released' : 'Held in Escrow'}
+                        {isCancelled ? 'Refund Initiated' : isDelivered ? 'Escrow Released' : 'Held in Escrow'}
                       </span>
                     </div>
 
+                    {canCancel && (
+                      <button
+                        type="button"
+                        disabled={cancellingBookingId === del.id}
+                        onClick={() => handleCancelBookingFromDashboard(del.id)}
+                        className="py-1.5 px-3 bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30 font-black text-xs rounded-xl cursor-pointer disabled:opacity-60"
+                      >
+                        {cancellingBookingId === del.id ? 'Cancelling...' : 'Cancel Ride'}
+                      </button>
+                    )}
+
                     <Link
-                      href={`/tracking/${del.trackingNumber}`}
+                      href={`/tracking/${del.id}`}
                       className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm"
                     >
                       {isDelivered ? 'View POD' : 'Track Live \u2192'}

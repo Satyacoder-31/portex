@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb } from '@/lib/server/platformStore';
 import type { ExtendedDeliveryStage } from '@/lib/server/platformTypes';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 
@@ -83,6 +83,7 @@ export async function POST(
       payload: { deliveryId: id, lat, lng, heading, speedKmph, accuracyM, recordedAt: nowIso },
     });
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, recordedAt: nowIso });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
@@ -184,6 +185,7 @@ export async function PATCH(
       });
     }
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, delivery: sanitized });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

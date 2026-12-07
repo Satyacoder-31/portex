@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { verifyHmacSha256 } from '@/lib/server/cryptoUtils';
 import { captureAndReconcilePayment } from '@/lib/server/paymentService';
+import { flushPlatformDbToCloud, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
+    await syncPlatformDbFromCloud();
     const rawBody = await request.text();
     const signature = request.headers.get('x-razorpay-signature') || '';
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
@@ -38,6 +40,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: result.error }, { status: 400 });
     }
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({
       success: true,
       eventId,

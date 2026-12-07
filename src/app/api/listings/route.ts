@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { PlatformListingRecord } from '@/lib/server/platformTypes';
 import { checkVehicleCompatibility, parseDimensionsCm } from '@/lib/server/pricingEngine';
 import type { DeliveryVehicleType } from '@/types';
@@ -143,6 +143,7 @@ export async function POST(request: Request) {
       });
     }
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, listing }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
@@ -228,6 +229,7 @@ export async function PATCH(request: Request) {
       });
     }
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, listing: res.listing });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
@@ -258,5 +260,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: false, error: res.error }, { status: res.status });
   }
 
+  await flushPlatformDbToCloud();
   return NextResponse.json({ success: true });
 }

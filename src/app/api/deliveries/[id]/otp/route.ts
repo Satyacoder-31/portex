@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { verifyDeliveryHandoverOtp } from '@/lib/server/deliveryService';
+import { flushPlatformDbToCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +43,8 @@ export async function POST(
     if (!result.ok || !result.delivery) {
       return NextResponse.json({ success: false, error: result.error }, { status: result.status });
     }
+
+    await flushPlatformDbToCloud();
 
     return NextResponse.json({
       success: true,

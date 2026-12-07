@@ -5,7 +5,7 @@ import {
   createPaymentOrder,
   processRefund,
 } from '@/lib/server/paymentService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +54,7 @@ export async function POST(request: Request) {
         idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
       });
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, ...orderRes });
     }
 
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
       if (!result.success) {
         return NextResponse.json({ success: false, error: result.error }, { status: 400 });
       }
+      await flushPlatformDbToCloud();
       return NextResponse.json(result);
     }
 
@@ -108,6 +110,7 @@ export async function POST(request: Request) {
         });
       }
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, refund: rf.refund });
     }
 

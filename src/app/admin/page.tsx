@@ -395,27 +395,49 @@ export default function AdminPage() {
       {/* 2. DRIVER KYC & MANAGEMENT */}
       {tab === 'drivers' && (
         <div className="space-y-4 text-xs">
-          {(data.drivers || []).map((drv: any) => {
-            const docs = (data.kycDocuments || []).filter((doc: any) => doc.userId === drv.userId);
-            return (
-              <div key={drv.id} className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-black">{drv.fullName}</h3>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                        drv.kycStatus === 'APPROVED' ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400' : 'bg-indigo-500/20 text-indigo-700 dark:text-sky-300'
-                      }`}>
-                        {drv.kycStatus}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-mono text-[10px]">
-                        {drv.vehicleType} • {drv.vehicleRegNumber}
-                      </span>
+          {[...(data.drivers || [])]
+            .sort((a: any, b: any) => {
+              const rank = (s: string) =>
+                s === 'PENDING_REVIEW' || s === 'UNDER_REVIEW' ? 0 : s === 'REJECTED' ? 1 : 2;
+              const diff = rank(a.kycStatus) - rank(b.kycStatus);
+              if (diff !== 0) return diff;
+              return new Date(b.createdAt || b.updatedAt || 0).getTime() - new Date(a.createdAt || a.updatedAt || 0).getTime();
+            })
+            .map((drv: any) => {
+              const docs = (data.kycDocuments || []).filter((doc: any) => doc.userId === drv.userId);
+              const isPendingKyc = drv.kycStatus === 'PENDING_REVIEW' || drv.kycStatus === 'UNDER_REVIEW';
+              return (
+                <div
+                  key={drv.id}
+                  className={`p-5 rounded-3xl bg-white dark:bg-[#121522] border space-y-3 ${
+                    isPendingKyc
+                      ? 'border-amber-500/60 ring-1 ring-amber-500/30'
+                      : 'border-indigo-100 dark:border-zinc-800'
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-black">{drv.fullName}</h3>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                            drv.kycStatus === 'APPROVED'
+                              ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'
+                              : isPendingKyc
+                              ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30'
+                              : 'bg-indigo-500/20 text-indigo-700 dark:text-sky-300'
+                          }`}
+                        >
+                          {isPendingKyc ? 'NEW REGISTRATION — PENDING KYC VERIFICATION' : drv.kycStatus}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-mono text-[10px]">
+                          {drv.vehicleType} • {drv.vehicleRegNumber}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 dark:text-zinc-400 mt-1">
+                        Phone: {drv.phone} &bull; DL: {drv.drivingLicense} &bull; PAN: {drv.panNumber} &bull; Aadhaar: {drv.aadhaarMasked} &bull; Trips: {drv.totalTrips} &bull; Earnings: ₹{drv.totalEarnings}
+                      </p>
                     </div>
-                    <p className="text-slate-600 dark:text-zinc-400 mt-1">
-                      Phone: {drv.phone} &bull; DL: {drv.drivingLicense} &bull; PAN: {drv.panNumber} &bull; Aadhaar: {drv.aadhaarMasked} &bull; Trips: {drv.totalTrips} &bull; Earnings: ₹{drv.totalEarnings}
-                    </p>
-                  </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
                     <button

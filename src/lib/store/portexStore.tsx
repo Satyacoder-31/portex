@@ -305,6 +305,139 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.authenticated && data?.user) {
+          const su = data.user;
+          const mappedUser: User = {
+            id: su.id,
+            name: su.fullName || su.name || 'Portex User',
+            email: su.email,
+            phone: su.phone || '+91 98000 00000',
+            role: su.role || 'BUYER',
+            avatar:
+              su.avatarUrl ||
+              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+            city: su.city || 'Lucknow',
+            isVerified: Boolean(su.isVerified),
+            rating: 4.9,
+            totalDeals: 10,
+            userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+          };
+          setCurrentUser(mappedUser);
+          setUserRole(mappedUser.role);
+          setIsLoggedIn(true);
+          try {
+            localStorage.setItem('portex-is-logged-in', 'true');
+            localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+          } catch {
+            // ignore
+          }
+          setRegisteredUsers(prev => {
+            const idx = prev.findIndex(
+              u =>
+                u.id === mappedUser.id ||
+                (u.email && u.email.toLowerCase() === mappedUser.email.toLowerCase())
+            );
+            const nextUsers =
+              idx >= 0
+                ? prev.map((u, i) => (i === idx ? { ...u, ...mappedUser } : u))
+                : [mappedUser, ...prev];
+            try {
+              localStorage.setItem('portex-registered-users', JSON.stringify(nextUsers));
+            } catch {
+              // ignore
+            }
+            return nextUsers;
+          });
+
+          try {
+            const dRes = await fetch('/api/deliveries', { cache: 'no-store' });
+            if (dRes.ok && !cancelled) {
+              const dData = await dRes.json();
+              if (Array.isArray(dData?.deliveries)) {
+                setDeliveries(prev => {
+                  const seen = new Set(dData.deliveries.map((d: any) => d.id));
+                  const localOnly = prev.filter(p => !seen.has(p.id));
+                  const mappedServer: DeliveryBooking[] = dData.deliveries.map((d: any) => ({
+                    id: d.id,
+                    trackingNumber: d.trackingNumber,
+                    listingId: d.linkedOrderId,
+                    listingTitle: d.packageType,
+                    customerId: d.customerId,
+                    customerName: d.customerName || 'Customer',
+                    customerPhone: d.customerPhone || '',
+                    driverId: d.driverId,
+                    driverName: d.driverName,
+                    driverPhone: d.driverPhone,
+                    driverVehiclePlate: d.driverVehicleNo,
+                    vehicleType: d.vehicleType,
+                    vehicleName: d.vehicleName || String(d.vehicleType || '').replace(/_/g, ' '),
+                    status: d.status,
+                    pickup: {
+                      address: d.pickup?.address || '',
+                      city: d.pickup?.city || 'Lucknow',
+                      contactName: d.pickup?.contactName || d.customerName || '',
+                      contactPhone: d.pickup?.contactPhone || d.customerPhone || '',
+                      lat: Number(d.pickup?.lat) || 26.8467,
+                      lng: Number(d.pickup?.lng) || 80.9462,
+                      otp: d.pickupOtp || d.otps?.pickup?.code || '',
+                    },
+                    drop: {
+                      address: d.drop?.address || '',
+                      city: d.drop?.city || 'Lucknow',
+                      contactName: d.drop?.contactName || '',
+                      contactPhone: d.drop?.contactPhone || '',
+                      lat: Number(d.drop?.lat) || 26.8567,
+                      lng: Number(d.drop?.lng) || 80.9562,
+                      otp: d.deliveryOtp || d.otps?.delivery?.code || '',
+                    },
+                    packageType: d.packageType || 'Parcel',
+                    packageWeightKg: Number(d.packageWeightKg) || 1,
+                    dimensions: d.dimensions || '30x30x30 cm',
+                    distanceKm: Number(d.distanceKm) || 0,
+                    durationMins: Number(d.durationMins) || 20,
+                    pricing: {
+                      baseFare: Number(d.pricing?.baseFare) || 0,
+                      distanceFare: Number(d.pricing?.distanceFare) || 0,
+                      weightSurcharge: Number(d.pricing?.weightSurcharge) || 0,
+                      gstAmount: Number(d.pricing?.gstAmount) || 0,
+                      discount: Number(d.pricing?.discount) || 0,
+                      totalAmount: Number(d.pricing?.totalAmount) || 0,
+                    },
+                    paymentMethod: d.paymentMethod || 'ONLINE_UPI',
+                    paymentStatus: d.paymentStatus || 'PAID',
+                    createdAt: d.createdAt || new Date().toISOString(),
+                    timeline: (d.timeline || []).map((t: any, idx: number, arr: any[]) => ({
+                      stage: t.stage,
+                      title: t.label || String(t.stage || '').replace(/_/g, ' '),
+                      time: t.timestamp || '',
+                      completed: Boolean(t.completed),
+                      active: idx === arr.length - 1,
+                    })),
+                  }));
+                  return [...mappedServer, ...localOnly];
+                });
+              }
+            }
+          } catch {
+            // ignore delivery sync failure
+          }
+        }
+      } catch {
+        // ignore network hydration error
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Multi-tab real-time sync listener (BroadcastChannel + storage event)
@@ -399,7 +532,26 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   const openGoogleChooser = () => setIsGoogleChooserOpen(true);
   const closeGoogleChooser = () => setIsGoogleChooserOpen(false);
 
+  const persistUserDirectorySync = (user: User) => {
+    try {
+      const existingRaw = localStorage.getItem('portex-registered-users');
+      const existingList: User[] = existingRaw ? JSON.parse(existingRaw) : INITIAL_REGISTERED_USERS;
+      const base = Array.isArray(existingList) && existingList.length > 0 ? existingList : INITIAL_REGISTERED_USERS;
+      const idx = base.findIndex(
+        u =>
+          u.id === user.id ||
+          (u.email && user.email && u.email.toLowerCase() === user.email.toLowerCase())
+      );
+      const nextUsers =
+        idx >= 0 ? base.map((u, i) => (i === idx ? { ...u, ...user } : u)) : [user, ...base];
+      localStorage.setItem('portex-registered-users', JSON.stringify(nextUsers));
+    } catch {
+      // ignore
+    }
+  };
+
   const registerUser = (userData: User) => {
+    persistUserDirectorySync(userData);
     setRegisteredUsers(prev => {
       const existingIdx = prev.findIndex(
         u => (u.email && u.email.toLowerCase() === userData.email.toLowerCase()) ||
@@ -424,15 +576,16 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   };
 
   const loginUser = (user: User) => {
-    setCurrentUser(user);
-    if (user.role) setUserRole(user.role);
-    setIsLoggedIn(true);
     try {
       localStorage.setItem('portex-is-logged-in', 'true');
       localStorage.setItem('portex-current-user', JSON.stringify(user));
     } catch {
       // ignore
     }
+    persistUserDirectorySync(user);
+    setCurrentUser(user);
+    if (user.role) setUserRole(user.role);
+    setIsLoggedIn(true);
 
     // Ensure user is also saved in directory
     setRegisteredUsers(prev => {
@@ -622,6 +775,139 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled) return;
+        if (data?.authenticated && data?.user) {
+          const su = data.user;
+          const mappedUser: User = {
+            id: su.id,
+            name: su.fullName || su.name || 'Portex User',
+            email: su.email,
+            phone: su.phone || '+91 98000 00000',
+            role: su.role || 'BUYER',
+            avatar:
+              su.avatarUrl ||
+              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+            city: su.city || 'Lucknow',
+            isVerified: Boolean(su.isVerified),
+            rating: 4.9,
+            totalDeals: 10,
+            userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+          };
+          setCurrentUser(mappedUser);
+          setUserRole(mappedUser.role);
+          setIsLoggedIn(true);
+          try {
+            localStorage.setItem('portex-is-logged-in', 'true');
+            localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+          } catch {
+            // ignore
+          }
+          setRegisteredUsers(prev => {
+            const idx = prev.findIndex(
+              u =>
+                u.id === mappedUser.id ||
+                (u.email && u.email.toLowerCase() === mappedUser.email.toLowerCase())
+            );
+            const nextUsers =
+              idx >= 0
+                ? prev.map((u, i) => (i === idx ? { ...u, ...mappedUser } : u))
+                : [mappedUser, ...prev];
+            try {
+              localStorage.setItem('portex-registered-users', JSON.stringify(nextUsers));
+            } catch {
+              // ignore
+            }
+            return nextUsers;
+          });
+
+          try {
+            const dRes = await fetch('/api/deliveries', { cache: 'no-store' });
+            if (dRes.ok && !cancelled) {
+              const dData = await dRes.json();
+              if (Array.isArray(dData?.deliveries)) {
+                setDeliveries(prev => {
+                  const seen = new Set(dData.deliveries.map((d: any) => d.id));
+                  const localOnly = prev.filter(p => !seen.has(p.id));
+                  const mappedServer: DeliveryBooking[] = dData.deliveries.map((d: any) => ({
+                    id: d.id,
+                    trackingNumber: d.trackingNumber,
+                    listingId: d.linkedOrderId,
+                    listingTitle: d.packageType,
+                    customerId: d.customerId,
+                    customerName: d.customerName || 'Customer',
+                    customerPhone: d.customerPhone || '',
+                    driverId: d.driverId,
+                    driverName: d.driverName,
+                    driverPhone: d.driverPhone,
+                    driverVehiclePlate: d.driverVehicleNo,
+                    vehicleType: d.vehicleType,
+                    vehicleName: d.vehicleName || String(d.vehicleType || '').replace(/_/g, ' '),
+                    status: d.status,
+                    pickup: {
+                      address: d.pickup?.address || '',
+                      city: d.pickup?.city || 'Lucknow',
+                      contactName: d.pickup?.contactName || d.customerName || '',
+                      contactPhone: d.pickup?.contactPhone || d.customerPhone || '',
+                      lat: Number(d.pickup?.lat) || 26.8467,
+                      lng: Number(d.pickup?.lng) || 80.9462,
+                      otp: d.pickupOtp || d.otps?.pickup?.code || '',
+                    },
+                    drop: {
+                      address: d.drop?.address || '',
+                      city: d.drop?.city || 'Lucknow',
+                      contactName: d.drop?.contactName || '',
+                      contactPhone: d.drop?.contactPhone || '',
+                      lat: Number(d.drop?.lat) || 26.8567,
+                      lng: Number(d.drop?.lng) || 80.9562,
+                      otp: d.deliveryOtp || d.otps?.delivery?.code || '',
+                    },
+                    packageType: d.packageType || 'Parcel',
+                    packageWeightKg: Number(d.packageWeightKg) || 1,
+                    dimensions: d.dimensions || '30x30x30 cm',
+                    distanceKm: Number(d.distanceKm) || 0,
+                    durationMins: Number(d.durationMins) || 20,
+                    pricing: {
+                      baseFare: Number(d.pricing?.baseFare) || 0,
+                      distanceFare: Number(d.pricing?.distanceFare) || 0,
+                      weightSurcharge: Number(d.pricing?.weightSurcharge) || 0,
+                      gstAmount: Number(d.pricing?.gstAmount) || 0,
+                      discount: Number(d.pricing?.discount) || 0,
+                      totalAmount: Number(d.pricing?.totalAmount) || 0,
+                    },
+                    paymentMethod: d.paymentMethod || 'ONLINE_UPI',
+                    paymentStatus: d.paymentStatus || 'PAID',
+                    createdAt: d.createdAt || new Date().toISOString(),
+                    timeline: (d.timeline || []).map((t: any, idx: number, arr: any[]) => ({
+                      stage: t.stage,
+                      title: t.label || String(t.stage || '').replace(/_/g, ' '),
+                      time: t.timestamp || '',
+                      completed: Boolean(t.completed),
+                      active: idx === arr.length - 1,
+                    })),
+                  }));
+                  return [...mappedServer, ...localOnly];
+                });
+              }
+            }
+          } catch {
+            // ignore delivery sync failure
+          }
+        }
+      } catch {
+        // ignore network hydration error
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const setTheme = (newTheme: 'light' | 'dark') => {

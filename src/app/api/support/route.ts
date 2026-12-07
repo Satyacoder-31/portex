@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { processRefund, releaseOrderEscrowSettlement } from '@/lib/server/paymentService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +24,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    await syncPlatformDbFromCloud();
     const auth = await getAuthContext(request);
     const body = await request.json();
 
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       return rec;
     });
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, ticket }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

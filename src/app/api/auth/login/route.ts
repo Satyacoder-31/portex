@@ -7,7 +7,7 @@ import {
   verifyOtpCode,
 } from '@/lib/server/authService';
 import { verifyPassword } from '@/lib/server/cryptoUtils';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'Email or phone is required.' }, { status: 400 });
     }
 
-    const db = readPlatformDb();
+    const db = await syncPlatformDbFromCloud();
     const normIdent = identifier.toLowerCase();
     const digitsIdent = identifier.replace(/\s+/g, '');
 
@@ -104,6 +104,7 @@ export async function POST(request: Request) {
     const driverProfile = db.drivers.find(d => d.userId === user.id) || null;
     const sellerProfile = db.sellers.find(s => s.userId === user.id) || null;
     const { signedToken } = createSessionForUser(user, request);
+    await flushPlatformDbToCloud();
 
     const res = NextResponse.json({
       success: true,

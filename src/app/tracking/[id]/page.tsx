@@ -130,9 +130,11 @@ export default function TrackingDetailPage() {
         showToast(data.error || 'Cannot cancel booking.');
         return;
       }
-      showToast('Booking cancelled.');
+      showToast('Ride cancelled successfully.');
       await loadDelivery();
-    } catch {}
+    } catch {
+      showToast('Network error while cancelling ride. Please try again.');
+    }
   };
 
   const handleRateDriver = async (e: React.FormEvent) => {
@@ -177,6 +179,16 @@ export default function TrackingDetailPage() {
   const isSearchingDriver =
     !booking.driverName ||
     ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER', 'AWAITING_PAYMENT'].includes(booking.status);
+  const canCancelBooking = ![
+    'ITEM_PICKED_UP',
+    'IN_TRANSIT',
+    'REACHED_DESTINATION',
+    'NEAR_DESTINATION',
+    'OUT_FOR_DELIVERY',
+    'DELIVERY_OTP_VERIFIED',
+    'DELIVERED',
+    'CANCELLED',
+  ].includes(booking.status);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-6">
@@ -235,6 +247,17 @@ export default function TrackingDetailPage() {
             <AlertTriangle className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />
             <span>Help / Dispute</span>
           </button>
+
+          {canCancelBooking && (
+            <button
+              type="button"
+              onClick={handleCancelBooking}
+              className="px-3.5 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 rounded-xl text-xs font-black border border-rose-500/40 flex items-center gap-1.5 cursor-pointer"
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              <span>Cancel Ride</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -386,6 +409,16 @@ export default function TrackingDetailPage() {
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Chat Driver</span>
                     </Link>
+                    {canCancelBooking && (
+                      <button
+                        type="button"
+                        onClick={handleCancelBooking}
+                        className="flex-1 sm:flex-initial px-4 py-2.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 border border-rose-500/30 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Cancel Ride</span>
+                      </button>
+                    )}
                   </div>
                 </div>
 

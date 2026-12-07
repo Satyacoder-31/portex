@@ -7,7 +7,7 @@ import {
   requireUser,
   sanitizeUser,
 } from '@/lib/server/authService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import { hashPassword, verifyPassword } from '@/lib/server/cryptoUtils';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +94,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'User not found.' }, { status: 404 });
     }
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, user: sanitizeUser(updatedUser) });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message || 'Update failed' }, { status: 400 });
@@ -132,6 +133,7 @@ export async function POST(request: Request) {
         db.addresses.unshift(rec);
         return rec;
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, address });
     }
 
@@ -141,6 +143,7 @@ export async function POST(request: Request) {
           a => !(a.id === body.addressId && a.userId === auth.user.id)
         );
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true });
     }
 
@@ -158,6 +161,7 @@ export async function POST(request: Request) {
         db.paymentMethods.unshift(rec);
         return rec;
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, paymentMethod: pm });
     }
 
@@ -167,6 +171,7 @@ export async function POST(request: Request) {
           p => !(p.id === body.paymentMethodId && p.userId === auth.user.id)
         );
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true });
     }
 
@@ -215,6 +220,7 @@ export async function DELETE(request: Request) {
     });
   });
 
+  await flushPlatformDbToCloud();
   const res = NextResponse.json({
     success: true,
     message: 'Account anonymized and all active sessions revoked.',

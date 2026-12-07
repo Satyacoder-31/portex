@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
-import { readPlatformDb } from '@/lib/server/platformStore';
+import { readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const del = db.deliveries.find(d => d.id === id || d.trackingNumber === id);
 
   if (!del) {

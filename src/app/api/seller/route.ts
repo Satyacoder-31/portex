@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { KycDocumentRecord, SellerPartnerRecord } from '@/lib/server/platformTypes';
 
 export const dynamic = 'force-dynamic';
@@ -145,6 +145,7 @@ export async function POST(request: Request) {
       channels: ['IN_APP'],
     });
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({
       success: true,
       sellerProfile: updated.seller,

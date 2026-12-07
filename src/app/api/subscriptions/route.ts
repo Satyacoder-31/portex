@@ -2,11 +2,12 @@ import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { captureAndReconcilePayment, createPaymentOrder } from '@/lib/server/paymentService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  await syncPlatformDbFromCloud();
   const db = readPlatformDb();
   const auth = await getAuthContext(request);
   const userSub = auth
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
           }
         });
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, message: 'Subscription renewal cancelled.' });
     }
 
@@ -94,6 +96,7 @@ export async function POST(request: Request) {
       channels: ['IN_APP', 'EMAIL'],
     });
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, subscription: newSub, paymentOrder }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

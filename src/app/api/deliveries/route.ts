@@ -3,7 +3,7 @@ import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { createUnifiedDeliveryBooking } from '@/lib/server/deliveryService';
 import { findEligibleVehicleForDriver } from '@/lib/server/dispatchEngine';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 import { checkRateLimit } from '@/lib/server/rateLimit';
@@ -12,7 +12,7 @@ import type { DeliveryVehicleType } from '@/types';
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const auth = await getAuthContext(request);
   const viewer = auth?.user || null;
 
@@ -100,6 +100,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: unified.error }, { status: unified.status });
     }
 
+    await flushPlatformDbToCloud();
+
     return NextResponse.json(
       {
         success: true,
@@ -127,7 +129,7 @@ export async function PATCH(request: Request) {
     const nowIso = new Date().toISOString();
 
     const updated = mutatePlatformDb<{ ok: boolean; error?: string; status?: number; delivery?: PlatformDeliveryRecord }>(db => {
-      const del = db.deliveries.find(d => d.id === id);
+      const del = db.deliveries.find(d => d.id === id || d.trackingNumber === id);
       if (!del) return { ok: false, status: 404, error: 'Booking not found.' };
 
       const isAdmin = auth.user.role === 'ADMIN';
@@ -142,12 +144,15 @@ export async function PATCH(request: Request) {
         if (!isCustomer && !isAdmin) {
           return { ok: false, status: 403, error: 'Only customer or admin can cancel.' };
         }
-        if (['ITEM_PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(del.status) && !isAdmin) {
+        if (['ITEM_PICKED_UP', 'IN_TRANSIT', 'REACHED_DESTINATION', 'NEAR_DESTINATION', 'OUT_FOR_DELIVERY', 'DELIVERY_OTP_VERIFIED', 'DELIVERED'].includes(del.status) && !isAdmin) {
           return {
             ok: false,
             status: 400,
             error: 'Cannot cancel after item is picked up. Raise a dispute instead.',
           };
+        }
+        if (del.status === 'CANCELLED') {
+          return { ok: true, delivery: del };
         }
         const elapsedMins = (Date.now() - new Date(del.createdAt).getTime()) / 60000;
         const driverAssignedAlready = ['DRIVER_ASSIGNED', 'DRIVER_ARRIVING_PICKUP', 'DRIVER_ARRIVED_PICKUP'].includes(del.status);
@@ -231,6 +236,8 @@ export async function PATCH(request: Request) {
     if (!updated.ok || !updated.delivery) {
       return NextResponse.json({ success: false, error: updated.error }, { status: updated.status || 400 });
     }
+
+    await flushPlatformDbToCloud();
 
     publishRealtimeEvent({
       type: 'delivery:update',

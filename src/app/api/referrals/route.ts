@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser, sanitizeUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import { checkRateLimit } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -117,6 +117,7 @@ export async function POST(request: Request) {
         });
       }
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         message: 'Referral applied! ₹50 wallet bonus and 50 loyalty points added.',
@@ -149,6 +150,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: result.error }, { status: 400 });
       }
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         creditedInr: result.creditedInr,

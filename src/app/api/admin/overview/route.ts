@@ -4,7 +4,7 @@ import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { isRazorpayConfigured, processRefund, releaseOrderEscrowSettlement } from '@/lib/server/paymentService';
 import { isPostgresConfigured } from '@/lib/server/prismaClient';
 import { getOlaCredentials } from '@/lib/server/olaMapsClient';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -203,6 +203,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request, ['ADMIN']);
   if (!auth.ok) return auth.response;
 
+  const response = await (async (): Promise<NextResponse> => {
   try {
     const body = await request.json();
     const action = body.action;
@@ -719,4 +720,10 @@ export async function POST(request: Request) {
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }
+  })();
+
+  if (response.ok) {
+    await flushPlatformDbToCloud();
+  }
+  return response;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +32,7 @@ export async function PATCH(request: Request) {
       });
     });
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { DeliveryVehicleType } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const includeInactive = searchParams.get('includeInactive') === 'true';
+  await syncPlatformDbFromCloud();
   const db = readPlatformDb();
   const auth = await getAuthContext(request);
   const isAdmin = auth?.user.role === 'ADMIN';
@@ -79,6 +80,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'Vehicle category not found.' }, { status: 404 });
     }
 
+    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, vehicle: updated });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

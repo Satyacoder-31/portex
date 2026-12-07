@@ -38,7 +38,7 @@ function LoginForm() {
   const initialTab = searchParams.get('tab') === 'register' ? 'register' : 'login';
   const initialRole = searchParams.get('role') as UserRole | null;
 
-  const { loginUser, registerUser, registeredUsers, showToast } = usePortex();
+  const { loginUser, registerUser, registeredUsers, currentUser, isLoggedIn, showToast } = usePortex();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>(initialTab);
   const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
@@ -590,7 +590,7 @@ function LoginForm() {
                       password: 'password123',
                       dest: '/marketplace',
                       desc: 'Browse TradeSquare items, make offers, book PORTEX Cargo delivery',
-                      userMatch: registeredUsers.find(u => u.role === 'BUYER') || registeredUsers[0],
+                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'krishna.verma@example.com') || registeredUsers[0],
                     },
                     {
                       role: 'SELLER' as UserRole,
@@ -601,7 +601,7 @@ function LoginForm() {
                       password: 'password123',
                       dest: '/dashboard?tab=listings',
                       desc: 'Post pre-owned goods for admin verification, manage listings',
-                      userMatch: registeredUsers.find(u => u.role === 'SELLER') || registeredUsers[1],
+                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'priya.patel@patelhome.in') || registeredUsers[1],
                     },
                     {
                       role: 'DRIVER' as UserRole,
@@ -612,7 +612,7 @@ function LoginForm() {
                       password: 'password123',
                       dest: '/driver',
                       desc: 'Accept vehicle-matched rides (Tata Ace/Bike), verify OTPs & earn',
-                      userMatch: registeredUsers.find(u => u.role === 'DRIVER') || registeredUsers[3],
+                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'imran.driver@portexlogistics.in') || registeredUsers[3],
                     },
                     {
                       role: 'ADMIN' as UserRole,
@@ -624,7 +624,7 @@ function LoginForm() {
                       demo2fa: '918273',
                       dest: '/admin',
                       desc: 'Approve driver KYC & products, pricing engine, CSV & refunds',
-                      userMatch: registeredUsers.find(u => u.role === 'ADMIN') || registeredUsers[4],
+                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'admin@portexlogistics.in') || registeredUsers[4],
                     },
                     {
                       role: 'ENTERPRISE' as UserRole,
@@ -635,7 +635,7 @@ function LoginForm() {
                       password: 'password123',
                       dest: '/deliver',
                       desc: 'Bulk courier bookings, commercial freight parcels & GST invoices',
-                      userMatch: registeredUsers.find(u => u.role === 'ENTERPRISE') || registeredUsers[2],
+                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'amit.sharma@sharmalogistics.in') || registeredUsers[2],
                     },
                   ].map(item => {
                     const targetUser = item.userMatch || {
@@ -715,6 +715,83 @@ function LoginForm() {
                     );
                   })}
                 </div>
+
+                {/* Your Created / Persisted Accounts Section */}
+                {(() => {
+                  const seededEmails = new Set([
+                    'krishna.verma@example.com',
+                    'priya.patel@patelhome.in',
+                    'imran.driver@portexlogistics.in',
+                    'admin@portexlogistics.in',
+                    'amit.sharma@sharmalogistics.in',
+                  ]);
+                  const customAccounts = registeredUsers.filter(
+                    u => u.email && !seededEmails.has(u.email.toLowerCase())
+                  );
+                  if (isLoggedIn && currentUser?.email && !seededEmails.has(currentUser.email.toLowerCase())) {
+                    if (!customAccounts.some(a => a.email.toLowerCase() === currentUser.email.toLowerCase())) {
+                      customAccounts.unshift(currentUser);
+                    }
+                  }
+                  if (customAccounts.length === 0) return null;
+                  return (
+                    <div className="mt-3 pt-3 border-t border-indigo-900/40 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-extrabold text-teal-300 uppercase tracking-wider">
+                          Your Created Accounts ({customAccounts.length})
+                        </h4>
+                        <span className="text-[10px] text-slate-400">Synced with server session</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {customAccounts.map(acc => {
+                          const isCurrent = isLoggedIn && currentUser?.email?.toLowerCase() === acc.email?.toLowerCase();
+                          return (
+                            <div
+                              key={acc.id || acc.email}
+                              className="p-3 rounded-2xl bg-slate-900/90 border border-teal-500/40 flex flex-col justify-between gap-2"
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-1 mb-1">
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                                    {acc.role}
+                                  </span>
+                                  <span className="text-[10px] font-bold text-amber-300">
+                                    {acc.isVerified ? 'Verified' : 'KYC Pending Review'}
+                                  </span>
+                                </div>
+                                <p className="text-xs font-bold text-white truncate">{acc.name}</p>
+                                <p className="text-[10px] font-mono text-sky-300 truncate">{acc.email}</p>
+                                {acc.phone && <p className="text-[10px] text-slate-400">{acc.phone}</p>}
+                              </div>
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setLoginIdentifier(acc.email);
+                                    setLoginMethod('password');
+                                    showToast(`Filled ${acc.email} — enter your password to sign in.`);
+                                  }}
+                                  className="flex-1 py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold border border-slate-700 cursor-pointer"
+                                >
+                                  Fill Email
+                                </button>
+                                {isCurrent && (
+                                  <button
+                                    type="button"
+                                    onClick={() => window.location.assign(getRoleDestination(acc.role))}
+                                    className="flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-[10px] font-black cursor-pointer"
+                                  >
+                                    Open Portal
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Official Google 1-Click Login Button */}

@@ -9,7 +9,7 @@ import {
   createPaymentOrder,
   releaseOrderEscrowSettlement,
 } from '@/lib/server/paymentService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { OrderFulfillmentMode, PlatformOrderRecord } from '@/lib/server/platformTypes';
 
 export const dynamic = 'force-dynamic';
@@ -162,6 +162,7 @@ export async function POST(request: Request) {
       });
 
       const latestOrder = readPlatformDb().orders.find(o => o.id === orderId) || order;
+      await flushPlatformDbToCloud();
       return NextResponse.json(
         {
           success: true,
@@ -296,6 +297,7 @@ export async function POST(request: Request) {
 
     const latestOrder = readPlatformDb().orders.find(o => o.id === orderId) || order;
     const latestDel = readPlatformDb().deliveries.find(d => d.id === linkedDelivery.id) || linkedDelivery;
+    await flushPlatformDbToCloud();
 
     return NextResponse.json(
       {
@@ -358,6 +360,7 @@ export async function PATCH(request: Request) {
         actionUrl: `/dashboard?tab=orders`,
         channels: ['IN_APP', 'SMS'],
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, order: updated });
     }
 
@@ -395,6 +398,7 @@ export async function PATCH(request: Request) {
       const snap = readPlatformDb();
       const refreshed = snap.orders.find(o => o.id === orderId);
       const settlement = snap.settlements.find(s => s.orderId === orderId);
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         order: refreshed,
@@ -410,6 +414,7 @@ export async function PATCH(request: Request) {
       if (!settled.success) {
         return NextResponse.json({ success: false, error: settled.error }, { status: 400 });
       }
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         order: readPlatformDb().orders.find(o => o.id === orderId),
@@ -438,6 +443,7 @@ export async function PATCH(request: Request) {
         db.disputes.unshift(d);
         return d;
       });
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, dispute });
     }
 

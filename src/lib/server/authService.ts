@@ -6,7 +6,7 @@ import {
   signSessionToken,
   verifySessionToken,
 } from './cryptoUtils';
-import { mutatePlatformDb, readPlatformDb } from './platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from './platformStore';
 import type {
   AuthOtpRecord,
   PlatformSessionRecord,
@@ -56,7 +56,7 @@ export async function getAuthContext(request?: Request): Promise<{
     const payload = verifySessionToken(rawToken);
     if (!payload) return null;
 
-    const db = readPlatformDb();
+    const db = await syncPlatformDbFromCloud();
     const user = db.users.find(u => u.id === payload.uid);
     if (!user || user.isSuspended) return null;
     if (user.tokenVersion !== payload.tv) return null;

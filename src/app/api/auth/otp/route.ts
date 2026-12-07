@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { issueOtpCode, verifyOtpCode } from '@/lib/server/authService';
-import { mutatePlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const action = body.action || 'send'; // 'send' | 'verify'
     const identifier = String(body.identifier || body.phone || body.email || '').trim();
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
 
     if (action === 'send') {
       const issued = issueOtpCode(identifier, purpose, purpose === 'ADMIN_2FA' ? 6 : 4);
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         deliveryMode: issued.deliveryMode,
@@ -57,6 +59,7 @@ export async function POST(request: Request) {
         });
       }
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, verified: true });
     }
 

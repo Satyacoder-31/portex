@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { hashPassword, sha256, generateNumericOtp } from '@/lib/server/cryptoUtils';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const action = body.action || 'request'; // 'request' | 'reset'
     const email = String(body.email || '').trim().toLowerCase();
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
         });
       });
 
+      await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
         sandboxResetCode: hasEmail ? undefined : resetCode,
@@ -78,6 +80,7 @@ export async function POST(request: Request) {
       if (!result.ok) {
         return NextResponse.json({ success: false, error: result.error }, { status: 400 });
       }
+      await flushPlatformDbToCloud();
       return NextResponse.json({ success: true, message: 'Password updated successfully. Please log in.' });
     }
 

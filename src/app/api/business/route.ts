@@ -3,7 +3,7 @@ import { requireUser } from '@/lib/server/authService';
 import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { BusinessAccountRecord, PlatformDeliveryRecord, RecurringBookingRecord } from '@/lib/server/platformTypes';
 import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 import type { DeliveryVehicleType } from '@/types';
@@ -142,6 +142,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
+  const response = await (async (): Promise<NextResponse> => {
   try {
     const body = await request.json();
     const action = body.action;
@@ -464,4 +465,10 @@ export async function POST(request: Request) {
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }
+  })();
+
+  if (response.ok) {
+    await flushPlatformDbToCloud();
+  }
+  return response;
 }

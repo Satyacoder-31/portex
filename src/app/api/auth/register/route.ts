@@ -5,7 +5,7 @@ import {
   sanitizeUser,
 } from '@/lib/server/authService';
 import { hashPassword } from '@/lib/server/cryptoUtils';
-import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import type { DeliveryVehicleType, UserRole } from '@/types';
 import type {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingDb = readPlatformDb();
+    const existingDb = await syncPlatformDbFromCloud();
     if (existingDb.users.some(u => u.email.toLowerCase() === email)) {
       return NextResponse.json(
         { success: false, error: 'An account with this email already exists.' },
@@ -221,6 +221,7 @@ export async function POST(request: Request) {
     });
 
     const { signedToken } = createSessionForUser(newUser, request);
+    await flushPlatformDbToCloud();
     const res = NextResponse.json(
       {
         success: true,
