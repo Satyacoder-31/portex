@@ -1,18 +1,20 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server/authService';
+import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-  const auth = await requireUser(request);
-  if (!auth.ok) return auth.response;
+  const auth = await getAuthContext(request);
+  if (!auth?.user) {
+    return NextResponse.json({ success: true, notifications: [], unreadCount: 0, authenticated: false });
+  }
 
   const db = readPlatformDb();
   const list = db.notifications.filter(n => n.userId === auth.user.id);
   const unreadCount = list.filter(n => !n.isRead).length;
 
-  return NextResponse.json({ success: true, notifications: list, unreadCount });
+  return NextResponse.json({ success: true, notifications: list, unreadCount, authenticated: true });
 }
 
 export async function PATCH(request: Request) {
