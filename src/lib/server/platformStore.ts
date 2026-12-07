@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { Pool } from 'pg';
 import { get as blobGet, put as blobPut } from '@vercel/blob';
 import {
   AdminVerificationLogRecord,
@@ -2798,15 +2799,63 @@ declare global {
   var __portex_pending_flush: Promise<void> | null | undefined;
   // eslint-disable-next-line no-var
   var __portex_sync_inflight: Promise<PlatformDatabase> | null | undefined;
+  // eslint-disable-next-line no-var
+  var __portex_store_pg_pool: Pool | undefined;
+  // eslint-disable-next-line no-var
+  var __portex_pg_table_ready: boolean | undefined;
 }
 
 const BLOB_DB_PATHNAME = 'portex-platform-db.json';
+const CLOUD_STATE_KEY = 'portex_platform_db_v1';
+
+function getPostgresUrl(): string | null {
+  const url = (process.env.DATABASE_URL || process.env.POSTGRES_URL || '').trim();
+  return url ? url : null;
+}
+
+function getRedisRestConfig(): { url: string; token: string } | null {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim();
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
+}
 
 function isVercelBlobEnabled(): boolean {
   return Boolean(
     (process.env.VERCEL === '1' || process.env.PORTEX_USE_VERCEL_BLOB === '1') &&
       process.env.BLOB_READ_WRITE_TOKEN
   );
+}
+
+export function getActiveCloudBackend(): 'POSTGRESQL' | 'REDIS_REST' | 'VERCEL_BLOB' | 'LOCAL_JSON' {
+  if (getPostgresUrl()) return 'POSTGRESQL';
+  if (getRedisRestConfig()) return 'REDIS_REST';
+  if (isVercelBlobEnabled()) return 'VERCEL_BLOB';
+  return 'LOCAL_JSON';
+}
+
+async function getPgStatePool(): Promise<Pool | null> {
+  const pgUrl = getPostgresUrl();
+  if (!pgUrl) return null;
+  if (!globalThis.__portex_store_pg_pool) {
+    globalThis.__portex_store_pg_pool = new Pool({
+      connectionString: pgUrl,
+      max: 5,
+      idleTimeoutMillis: 20000,
+      connectionTimeoutMillis: 6000,
+    });
+  }
+  const pool = globalThis.__portex_store_pg_pool;
+  if (!globalThis.__portex_pg_table_ready) {
+    await pool.query(
+      `CREATE TABLE IF NOT EXISTS portex_platform_state (
+        key TEXT PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`
+    );
+    globalThis.__portex_pg_table_ready = true;
+  }
+  return pool;
 }
 
 function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
@@ -2862,7 +2911,8 @@ function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
 const waitMs = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDatabase> {
-  if (!isVercelBlobEnabled()) {
+  const backend = getActiveCloudBackend();
+  if (backend === 'LOCAL_JSON') {
     return readPlatformDb();
   }
 
@@ -2877,6 +2927,66 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
   }
 
   const run = (async () => {
+    if (backend === 'POSTGRESQL') {
+      try {
+        const pool = await getPgStatePool();
+        if (pool) {
+          const res = await pool.query(`SELECT data FROM portex_platform_state WHERE key = $1 LIMIT 1`, [
+            CLOUD_STATE_KEY,
+          ]);
+          if (res.rows.length > 0 && res.rows[0].data) {
+            const parsed = res.rows[0].data as PlatformDatabase;
+            if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
+              const normalized = hydrateParsedDatabase(parsed);
+              globalThis.__portex_platform_db = normalized;
+              try {
+                fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
+              } catch {}
+              return normalized;
+            }
+          } else {
+            const fresh = readPlatformDb();
+            await flushPlatformDbToCloud(fresh);
+            return fresh;
+          }
+        }
+      } catch (err) {
+        console.error('[PORTEX PG] Sync read fallback:', err);
+      }
+      return readPlatformDb();
+    }
+
+    if (backend === 'REDIS_REST') {
+      const redis = getRedisRestConfig()!;
+      try {
+        const res = await fetch(`${redis.url}/get/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
+          headers: { Authorization: `Bearer ${redis.token}` },
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { result?: string | null };
+          if (typeof json.result === 'string' && json.result.length > 2) {
+            const parsed = JSON.parse(json.result) as PlatformDatabase;
+            if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
+              const normalized = hydrateParsedDatabase(parsed);
+              globalThis.__portex_platform_db = normalized;
+              try {
+                fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
+              } catch {}
+              return normalized;
+            }
+          } else if (json.result === null) {
+            const fresh = readPlatformDb();
+            await flushPlatformDbToCloud(fresh);
+            return fresh;
+          }
+        }
+      } catch (err) {
+        console.error('[PORTEX REDIS] Sync read fallback:', err);
+      }
+      return readPlatformDb();
+    }
+
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const res = await blobGet(BLOB_DB_PATHNAME, {
@@ -2908,7 +3018,12 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
             return normalized;
           }
         }
-      } catch (err) {
+      } catch (err: any) {
+        const msg = String(err?.message || err);
+        if (msg.includes('403')) {
+          console.error('[PORTEX BLOB] Blob store access denied (403):', msg);
+          break;
+        }
         if (attempt === 2) {
           console.error('[PORTEX BLOB] Sync read fallback after 3 attempts:', err);
         } else {
@@ -2930,7 +3045,8 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
 }
 
 export async function flushPlatformDbToCloud(explicitDb?: PlatformDatabase): Promise<void> {
-  if (!isVercelBlobEnabled()) return;
+  const backend = getActiveCloudBackend();
+  if (backend === 'LOCAL_JSON') return;
 
   const previous = globalThis.__portex_pending_flush;
   const run = (async () => {
@@ -2941,6 +3057,40 @@ export async function flushPlatformDbToCloud(explicitDb?: PlatformDatabase): Pro
     }
 
     const dbToWrite = explicitDb || readPlatformDb();
+    if (backend === 'POSTGRESQL') {
+      try {
+        const pool = await getPgStatePool();
+        if (pool) {
+          await pool.query(
+            `INSERT INTO portex_platform_state (key, data, updated_at)
+             VALUES ($1, $2::jsonb, NOW())
+             ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+            [CLOUD_STATE_KEY, JSON.stringify(dbToWrite)]
+          );
+        }
+      } catch (err) {
+        console.error('[PORTEX PG] Failed persisting platform DB to Postgres:', err);
+      }
+      return;
+    }
+
+    if (backend === 'REDIS_REST') {
+      const redis = getRedisRestConfig()!;
+      try {
+        await fetch(`${redis.url}/set/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${redis.token}`,
+            'Content-Type': 'text/plain',
+          },
+          body: JSON.stringify(dbToWrite),
+        });
+      } catch (err) {
+        console.error('[PORTEX REDIS] Failed persisting platform DB to Redis:', err);
+      }
+      return;
+    }
+
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const res = await blobPut(BLOB_DB_PATHNAME, JSON.stringify(dbToWrite), {
@@ -2951,7 +3101,12 @@ export async function flushPlatformDbToCloud(explicitDb?: PlatformDatabase): Pro
         });
         globalThis.__portex_blob_etag = res.etag;
         return;
-      } catch (err) {
+      } catch (err: any) {
+        const msg = String(err?.message || err);
+        if (msg.includes('403')) {
+          console.error('[PORTEX BLOB] Blob store write denied (403):', msg);
+          return;
+        }
         if (attempt === 2) {
           console.error('[PORTEX BLOB] Failed persisting platform DB to Vercel Blob after 3 attempts:', err);
         } else {

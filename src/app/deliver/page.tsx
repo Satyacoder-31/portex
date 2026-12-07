@@ -26,6 +26,7 @@ import {
   ArrowUp,
   ArrowDown,
   Store,
+  X,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { DeliveryVehicleType } from '@/types';
@@ -451,6 +452,7 @@ export default function DeliverPage() {
       });
 
       if (res.status === 401) {
+        showToast('Please sign in first to complete your booking.');
         router.push('/login?next=/deliver');
         return;
       }
@@ -467,6 +469,7 @@ export default function DeliverPage() {
         return;
       }
 
+      setErrorMsg(null);
       setPaymentModalData({
         deliveryId: data.booking.id,
         trackingNumber: data.booking.trackingNumber,
@@ -1325,6 +1328,13 @@ export default function DeliverPage() {
               </div>
             </div>
 
+            {errorMsg && !paymentModalData && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={bookingLoading || quoting || noSuitableVehicle || (activeQuote && !activeQuote.isCompatible)}
@@ -1352,8 +1362,19 @@ export default function DeliverPage() {
       {/* Razorpay / Sandbox Payment Verification Modal */}
       {paymentModalData && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#121522] border-2 border-indigo-500/40 p-6 space-y-4 text-slate-900 dark:text-white shadow-2xl">
-            <div className="flex items-center gap-3">
+          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#121522] border-2 border-indigo-500/40 p-6 space-y-4 text-slate-900 dark:text-white shadow-2xl relative">
+            <button
+              type="button"
+              aria-label="Close payment modal"
+              onClick={() => {
+                setPaymentModalData(null);
+                setErrorMsg(null);
+              }}
+              className="absolute top-4 right-4 p-1.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="flex items-center gap-3 pr-8">
               <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 text-teal-600 dark:text-emerald-400 flex items-center justify-center">
                 <ShieldCheck className="w-6 h-6" />
               </div>
@@ -1375,6 +1396,13 @@ export default function DeliverPage() {
                 <span className="text-base font-black text-slate-900 dark:text-white">₹{paymentModalData.amount.toFixed(2)}</span>
               </div>
             </div>
+
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
 
             <button
               type="button"

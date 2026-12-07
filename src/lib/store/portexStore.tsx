@@ -215,7 +215,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   const [registeredUsers, setRegisteredUsers] = useState<User[]>(INITIAL_REGISTERED_USERS);
 
   // Auth Modal & User state
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register'>('login');
   const [authInitialIntent, setAuthInitialIntent] = useState<'PORTER_PARCEL' | 'MARKETPLACE' | 'ALL_IN_ONE'>('ALL_IN_ONE');
@@ -429,6 +429,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           } catch {
             // ignore delivery sync failure
           }
+        } else {
+          setIsLoggedIn(false);
+          try {
+            localStorage.setItem('portex-is-logged-in', 'false');
+          } catch {}
         }
       } catch {
         // ignore network hydration error
@@ -899,6 +904,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           } catch {
             // ignore delivery sync failure
           }
+        } else {
+          setIsLoggedIn(false);
+          try {
+            localStorage.setItem('portex-is-logged-in', 'false');
+          } catch {}
         }
       } catch {
         // ignore network hydration error
