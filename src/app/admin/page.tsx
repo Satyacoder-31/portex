@@ -38,10 +38,11 @@ type AdminTab =
   | 'logs';
 
 export default function AdminPage() {
-  const { showToast } = usePortex();
+  const { showToast, loginUser } = usePortex();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [reauthing, setReauthing] = useState(false);
   const [data, setData] = useState<any>(null);
   const [deliveriesList, setDeliveriesList] = useState<any[]>([]);
   const [listingsList, setListingsList] = useState<any[]>([]);
@@ -102,6 +103,65 @@ export default function AdminPage() {
     loadAdminData();
   }, [loadAdminData]);
 
+  useEffect(() => {
+    const verifySessionOnFocus = async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (!d?.authenticated || d?.user?.role !== 'ADMIN') {
+          const activeRole = d?.user?.role || 'NONE';
+          setAuthError(
+            activeRole === 'NONE'
+              ? 'Admin session signed out. Re-authenticate to continue.'
+              : `Your browser session switched to '${activeRole}' (likely in another tab). Re-authenticate as Operations Admin.`
+          );
+        }
+      } catch {}
+    };
+    window.addEventListener('focus', verifySessionOnFocus);
+    return () => window.removeEventListener('focus', verifySessionOnFocus);
+  }, []);
+
+  const handleQuickAdminReauth = async () => {
+    setReauthing(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: 'admin@portexlogistics.in',
+          password: 'admin123',
+          twoFactorCode: '918273',
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Admin re-authentication failed.');
+        return;
+      }
+      loginUser({
+        id: d.user.id,
+        name: d.user.fullName || 'Ops Admin',
+        email: d.user.email,
+        phone: d.user.phone || '+91 98111 00001',
+        role: 'ADMIN',
+        avatar: d.user.avatarUrl || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=250&q=80',
+        city: d.user.city || 'Lucknow',
+        isVerified: true,
+        rating: 5.0,
+        totalDeals: 0,
+      });
+      setAuthError(null);
+      await loadAdminData();
+    } catch {
+      showToast('Network error during Admin re-authentication.');
+    } finally {
+      setReauthing(false);
+    }
+  };
+
   const adminAction = async (payload: Record<string, unknown>, successMsg: string) => {
     const res = await fetch('/api/admin/overview', {
       method: 'POST',
@@ -110,6 +170,12 @@ export default function AdminPage() {
     });
     const d = await res.json();
     if (!res.ok || !d.success) {
+      if (res.status === 401 || res.status === 403) {
+        setAuthError(
+          d.error ||
+            'Your browser session was switched to a non-admin account in another tab. Re-authenticate as Admin.'
+        );
+      }
       showToast(d.error || 'Admin operation failed.');
       return;
     }
@@ -130,16 +196,29 @@ export default function AdminPage() {
       <div className="max-w-lg mx-auto my-20 p-8 rounded-3xl bg-white dark:bg-[#121522] border-2 border-purple-500/40 text-center space-y-4 text-slate-900 dark:text-white">
         <Lock className="w-12 h-12 text-purple-400 mx-auto" />
         <h2 className="text-xl font-black">Restricted Operations Admin Portal</h2>
-        <p className="text-xs text-slate-600 dark:text-zinc-400">{authError}</p>
+        <p className="text-xs text-rose-500 dark:text-rose-300 font-semibold">{authError}</p>
+        <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+          Tip: Signing into Driver/Buyer in another tab updates this browser&apos;s active session cookie. Use separate browser profiles or Incognito if testing Driver &amp; Admin side-by-side.
+        </p>
         <p className="text-[11px] font-mono text-indigo-700 dark:text-sky-300 bg-black/50 p-3 rounded-xl border border-indigo-100 dark:border-zinc-800">
           Demo Admin: admin@portexlogistics.in / admin123 &bull; 2FA: 918273
         </p>
-        <Link
-          href="/login?next=/admin"
-          className="inline-block px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs"
-        >
-          Authenticate as Admin (2FA Required)
-        </Link>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+          <button
+            type="button"
+            disabled={reauthing}
+            onClick={handleQuickAdminReauth}
+            className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs cursor-pointer disabled:opacity-60"
+          >
+            {reauthing ? 'Signing In as Admin...' : 'Switch Back to Demo Admin'}
+          </button>
+          <Link
+            href="/login?next=/admin"
+            className="w-full sm:w-auto inline-block px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs"
+          >
+            Open Admin Login
+          </Link>
+        </div>
       </div>
     );
   }
