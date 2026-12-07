@@ -1,8 +1,9 @@
 import { mutatePlatformDb, readPlatformDb } from './platformStore';
-import { haversineKm } from './pricingEngine';
+import { haversineKm, parseDimensionsCm } from './pricingEngine';
 import type {
   DeliveryAssignmentOffer,
   DriverPartnerRecord,
+  DriverVehicleRecord,
   PlatformDeliveryRecord,
 } from './platformTypes';
 import { sendPlatformNotification } from './notificationService';
@@ -10,8 +11,68 @@ import { publishRealtimeEvent } from './realtimeHub';
 
 export interface MatchedDriverCandidate {
   driver: DriverPartnerRecord;
+  vehicle: DriverVehicleRecord;
   distanceFromPickupKm: number;
   score: number;
+}
+
+export function findEligibleVehicleForDriver(
+  driver: DriverPartnerRecord,
+  delivery: PlatformDeliveryRecord
+): DriverVehicleRecord | null {
+  if (driver.kycStatus !== 'APPROVED') return null;
+  const approvedVehicles = (driver.vehicles || []).filter(v => v.kycStatus === 'APPROVED');
+  if (approvedVehicles.length === 0) return null;
+
+  const cargoDims =
+    delivery.lengthCm && delivery.widthCm && delivery.heightCm
+      ? [delivery.lengthCm, delivery.widthCm, delivery.heightCm].sort((a, b) => b - a)
+      : (() => {
+          const parsed = parseDimensionsCm(delivery.dimensions);
+          return [parsed.lengthCm, parsed.widthCm, parsed.heightCm].sort((a, b) => b - a);
+        })();
+
+  // Prioritize driver's active vehicle first, otherwise any approved matching vehicle on driver profile
+  const sortedCandidates = [...approvedVehicles].sort((a, b) => {
+    const aActive = a.id === driver.activeVehicleId ? 0 : 1;
+    const bActive = b.id === driver.activeVehicleId ? 0 : 1;
+    return aActive - bActive;
+  });
+
+  for (const veh of sortedCandidates) {
+    if (veh.vehicleType !== delivery.vehicleType) continue;
+    if (veh.maxPayloadKg < delivery.packageWeightKg) continue;
+    const vSorted = [veh.maxLengthCm || 150, veh.maxWidthCm || 120, veh.maxHeightCm || 120].sort(
+      (a, b) => b - a
+    );
+    if (cargoDims[0] > vSorted[0] || cargoDims[1] > vSorted[1] || cargoDims[2] > vSorted[2]) {
+      continue;
+    }
+    return veh;
+  }
+  return null;
+}
+
+export function sweepExpiredDispatchOffers(): string[] {
+  const now = Date.now();
+  const timedOutDeliveryIds = new Set<string>();
+  mutatePlatformDb(db => {
+    for (const offer of db.dispatchOffers) {
+      if (offer.status === 'OFFERED' && new Date(offer.expiresAt).getTime() <= now) {
+        offer.status = 'EXPIRED';
+        offer.respondedAt = new Date(now).toISOString();
+        timedOutDeliveryIds.add(offer.deliveryId);
+      }
+    }
+  });
+
+  for (const delId of timedOutDeliveryIds) {
+    const del = readPlatformDb().deliveries.find(d => d.id === delId);
+    if (del && !del.driverId && ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(del.status)) {
+      dispatchDeliveryToDrivers(delId, { expandRadius: true });
+    }
+  }
+  return Array.from(timedOutDeliveryIds);
 }
 
 export function findEligibleDriversForDelivery(
@@ -36,9 +97,11 @@ export function findEligibleDriversForDelivery(
   for (const drv of db.drivers) {
     if (drv.kycStatus !== 'APPROVED') continue;
     if (!drv.isOnline || !drv.isOnDuty) continue;
-    if (drv.maxPayloadKg < delivery.packageWeightKg) continue;
     if (activeTripDriverIds.has(drv.userId)) continue;
     if (excludeDriverUserIds.includes(drv.userId)) continue;
+
+    const matchedVehicle = findEligibleVehicleForDriver(drv, delivery);
+    if (!matchedVehicle) continue;
 
     const dist = haversineKm(
       delivery.pickup.lat,
@@ -48,9 +111,14 @@ export function findEligibleDriversForDelivery(
     );
 
     if (dist <= radiusKm) {
-      const exactVehicleBonus = drv.vehicleType === delivery.vehicleType ? 0 : 3.5;
-      const score = dist + exactVehicleBonus - drv.rating * 0.4;
-      candidates.push({ driver: drv, distanceFromPickupKm: Math.round(dist * 10) / 10, score });
+      const activeBonus = matchedVehicle.id === drv.activeVehicleId ? 0 : 1.0;
+      const score = dist + activeBonus - drv.rating * 0.4;
+      candidates.push({
+        driver: drv,
+        vehicle: matchedVehicle,
+        distanceFromPickupKm: Math.round(dist * 10) / 10,
+        score,
+      });
     }
   }
 
@@ -185,6 +253,7 @@ export function respondToDeliveryOffer(params: {
     error?: string;
     delivery?: PlatformDeliveryRecord;
     rejectedAndShouldReassign?: boolean;
+    siblingDriverIdsToNotify?: string[];
   }>(db => {
     const driver = db.drivers.find(d => d.userId === driverUserId);
     if (!driver) {
@@ -219,11 +288,13 @@ export function respondToDeliveryOffer(params: {
     if (!driver.isOnline || !driver.isOnDuty) {
       return { success: false, status: 400, error: 'Switch Online & On-Duty before accepting deliveries.' };
     }
-    if (driver.maxPayloadKg < del.packageWeightKg) {
+
+    const eligibleVehicle = findEligibleVehicleForDriver(driver, del);
+    if (!eligibleVehicle) {
       return {
         success: false,
-        status: 400,
-        error: `Payload exceeds vehicle limit (${del.packageWeightKg}kg > ${driver.maxPayloadKg}kg).`,
+        status: 403,
+        error: `No admin-approved ${del.vehicleType} vehicle on your account fits ${del.packageWeightKg}kg / ${del.dimensions}.`,
       };
     }
 
@@ -265,12 +336,14 @@ export function respondToDeliveryOffer(params: {
       };
     }
 
-    // Atomic assignment
+    // Atomic assignment using matched verified vehicle
     del.driverId = driver.userId;
     del.driverName = driver.fullName;
     del.driverPhone = driver.phone;
     del.driverAvatar = driver.avatarUrl;
-    del.driverVehicleNo = driver.vehicleRegNumber;
+    del.driverVehicleId = eligibleVehicle.id;
+    del.driverVehicleModel = eligibleVehicle.vehicleModel;
+    del.driverVehicleNo = eligibleVehicle.regNumber;
     del.driverRating = driver.rating;
     del.driverLat = driver.currentLat;
     del.driverLng = driver.currentLng;
@@ -281,10 +354,11 @@ export function respondToDeliveryOffer(params: {
     del.timeline.push({
       stage: 'DRIVER_ASSIGNED',
       timestamp: nowIso,
-      label: `Driver Assigned (${driver.fullName} • ${driver.vehicleRegNumber})`,
+      label: `Driver Assigned (${driver.fullName} • ${eligibleVehicle.vehicleModel} • ${eligibleVehicle.regNumber})`,
       completed: true,
     });
 
+    const siblingDriverIdsToNotify: string[] = [];
     // Mark winning offer & expire sibling offers atomically
     for (const o of db.dispatchOffers) {
       if (o.deliveryId === deliveryId) {
@@ -294,11 +368,12 @@ export function respondToDeliveryOffer(params: {
         } else if (o.status === 'OFFERED') {
           o.status = 'CANCELLED_TAKEN';
           o.respondedAt = nowIso;
+          siblingDriverIdsToNotify.push(o.driverId);
         }
       }
     }
 
-    return { success: true, status: 200, delivery: del };
+    return { success: true, status: 200, delivery: del, siblingDriverIdsToNotify };
   });
 
   if (!result.success || !result.delivery) {
@@ -320,11 +395,36 @@ export function respondToDeliveryOffer(params: {
   sendPlatformNotification({
     userId: result.delivery.customerId,
     title: `Driver Assigned — #${result.delivery.trackingNumber}`,
-    message: `${result.delivery.driverName} (${result.delivery.driverVehicleNo}) is heading to your pickup.`,
+    message: `${result.delivery.driverName} (${result.delivery.driverVehicleModel || result.delivery.vehicleName} • ${result.delivery.driverVehicleNo}) is heading to your pickup.`,
     type: 'DELIVERY',
     actionUrl: `/tracking/${result.delivery.id}`,
     channels: ['IN_APP', 'SMS', 'PUSH'],
   });
+
+  // Notify sibling drivers that the offer was claimed by another partner
+  for (const sibId of (result as any).siblingDriverIdsToNotify || []) {
+    publishRealtimeEvent({
+      type: 'delivery:update',
+      targetUserId: sibId,
+      entityId: deliveryId,
+      payload: { deliveryId, status: 'CANCELLED_TAKEN' },
+    });
+  }
+
+  // If tied to a Marketplace Order, also notify the seller
+  if (result.delivery.linkedOrderId) {
+    const linkedOrder = readPlatformDb().orders.find(o => o.id === result.delivery!.linkedOrderId);
+    if (linkedOrder) {
+      sendPlatformNotification({
+        userId: linkedOrder.sellerId,
+        title: `Driver Assigned for Order #${linkedOrder.orderNumber}`,
+        message: `${result.delivery.driverName} (${result.delivery.driverVehicleNo}) is coming to pick up "${linkedOrder.listingTitle}".`,
+        type: 'ORDER',
+        actionUrl: `/tracking/${result.delivery.id}`,
+        channels: ['IN_APP', 'PUSH'],
+      });
+    }
+  }
 
   return { success: true, delivery: result.delivery, message: 'Delivery claimed successfully.' };
 }

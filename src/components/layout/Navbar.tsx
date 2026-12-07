@@ -70,6 +70,31 @@ export default function Navbar() {
 
   const cityDropdownRef = useRef<HTMLDivElement>(null);
   const profileDropdownRef = useRef<HTMLDivElement>(null);
+  const notifDropdownRef = useRef<HTMLDivElement>(null);
+  const [showNotifDropdown, setShowNotifDropdown] = useState(false);
+  const [notificationsList, setNotificationsList] = useState<any[]>([]);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
+
+  const loadNotifications = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/notifications', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.success) {
+          setNotificationsList(d.notifications || []);
+          setUnreadNotifs(d.unreadCount || 0);
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      loadNotifications();
+      const timer = setInterval(loadNotifications, 12000);
+      return () => clearInterval(timer);
+    }
+  }, [isLoggedIn, loadNotifications]);
 
   useEffect(() => {
     const handler = (e: any) => {
@@ -88,6 +113,9 @@ export default function Navbar() {
       }
       if (profileDropdownRef.current && !profileDropdownRef.current.contains(event.target as Node)) {
         setShowProfileDropdown(false);
+      }
+      if (notifDropdownRef.current && !notifDropdownRef.current.contains(event.target as Node)) {
+        setShowNotifDropdown(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -290,6 +318,70 @@ export default function Navbar() {
 
             {/* Grouped Clean Utility Icons Capsule */}
             <div className="hidden sm:flex items-center gap-0.5 bg-gradient-to-r from-slate-100 to-indigo-50/60 dark:from-zinc-900 dark:via-[#141620] dark:to-[#161925] border border-indigo-100/90 dark:border-zinc-800 rounded-full p-0.5">
+              {/* Real-Time Notification Bell */}
+              <div className="relative" ref={notifDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNotifDropdown(!showNotifDropdown);
+                    if (!showNotifDropdown && isLoggedIn) loadNotifications();
+                  }}
+                  className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  title="Real-Time Notifications"
+                  aria-label="Notifications"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadNotifs > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 px-1 bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                      {unreadNotifs > 9 ? '9+' : unreadNotifs}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifDropdown && (
+                  <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#121522] rounded-2xl shadow-2xl border border-indigo-100 dark:border-indigo-900/50 p-3 z-50 space-y-2 text-xs">
+                    <div className="flex items-center justify-between border-b border-indigo-100 dark:border-zinc-800 pb-2">
+                      <span className="font-black text-slate-900 dark:text-white">Notifications ({unreadNotifs} unread)</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await fetch('/api/notifications', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ markAllRead: true }),
+                          });
+                          loadNotifications();
+                        }}
+                        className="text-[11px] font-bold text-indigo-600 dark:text-sky-400 hover:underline cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    </div>
+                    <div className="max-h-64 overflow-y-auto space-y-1.5">
+                      {notificationsList.length === 0 ? (
+                        <p className="text-slate-500 dark:text-zinc-400 py-4 text-center">No notifications yet.</p>
+                      ) : (
+                        notificationsList.slice(0, 8).map(n => (
+                          <Link
+                            key={n.id}
+                            href={n.actionUrl || '/dashboard'}
+                            onClick={() => setShowNotifDropdown(false)}
+                            className={`block p-2.5 rounded-xl border transition-colors ${
+                              n.isRead
+                                ? 'bg-slate-50/50 dark:bg-zinc-900/40 border-transparent'
+                                : 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+                            }`}
+                          >
+                            <div className="font-bold text-slate-900 dark:text-white">{n.title}</div>
+                            <div className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5 line-clamp-2">{n.message}</div>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <Link
                 href="/chat"
                 className="relative p-1.5 rounded-full text-slate-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-white hover:bg-white dark:hover:bg-zinc-800 transition-colors"

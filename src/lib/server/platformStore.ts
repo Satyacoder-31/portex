@@ -2,10 +2,13 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import {
+  AdminVerificationLogRecord,
   AuthOtpRecord,
   BusinessAccountRecord,
   DeliveryAssignmentOffer,
+  DriverEarningRecord,
   DriverPartnerRecord,
+  DriverVehicleRecord,
   EnterpriseApiKeyRecord,
   KycDocumentRecord,
   PlatformAdminLog,
@@ -36,8 +39,81 @@ import {
   VehicleCategoryConfig,
   WithdrawalRequestRecord,
 } from './platformTypes';
+import type { DeliveryVehicleType } from '@/types';
 import { hashPassword, sha256 } from './cryptoUtils';
 import { INITIAL_LISTINGS } from '@/lib/data/mockData';
+
+export const DEFAULT_VEHICLE_DIMENSIONS_CM: Record<
+  DeliveryVehicleType,
+  { maxLengthCm: number; maxWidthCm: number; maxHeightCm: number }
+> = {
+  TWO_WHEELER: { maxLengthCm: 45, maxWidthCm: 40, maxHeightCm: 40 },
+  THREE_WHEELER_AUTO: { maxLengthCm: 168, maxWidthCm: 122, maxHeightCm: 122 },
+  ELECTRIC_CARGO: { maxLengthCm: 177, maxWidthCm: 122, maxHeightCm: 128 },
+  TATA_ACE_MINI_TRUCK: { maxLengthCm: 220, maxWidthCm: 146, maxHeightCm: 137 },
+  PICKUP_8FT: { maxLengthCm: 259, maxWidthCm: 152, maxHeightCm: 146 },
+  TEMPO_CLOSED: { maxLengthCm: 274, maxWidthCm: 158, maxHeightCm: 158 },
+  EICHER_14FT: { maxLengthCm: 427, maxWidthCm: 198, maxHeightCm: 198 },
+};
+
+export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabase {
+  const nowIso = new Date().toISOString();
+  db.driverEarnings = Array.isArray(db.driverEarnings) ? db.driverEarnings : [];
+  db.verificationLogs = Array.isArray(db.verificationLogs) ? db.verificationLogs : [];
+
+  db.vehicleCategories = (db.vehicleCategories || []).map(v => {
+    const dims = DEFAULT_VEHICLE_DIMENSIONS_CM[v.type] || { maxLengthCm: 150, maxWidthCm: 120, maxHeightCm: 120 };
+    return {
+      ...v,
+      maxLengthCm: v.maxLengthCm || dims.maxLengthCm,
+      maxWidthCm: v.maxWidthCm || dims.maxWidthCm,
+      maxHeightCm: v.maxHeightCm || dims.maxHeightCm,
+    };
+  });
+
+  db.drivers = (db.drivers || []).map(drv => {
+    const cat = db.vehicleCategories.find(c => c.type === drv.vehicleType);
+    const dims = DEFAULT_VEHICLE_DIMENSIONS_CM[drv.vehicleType] || { maxLengthCm: 150, maxWidthCm: 120, maxHeightCm: 120 };
+    const existingVehicles = Array.isArray(drv.vehicles) && drv.vehicles.length > 0
+      ? drv.vehicles
+      : [
+          {
+            id: `veh_${drv.id}_primary`,
+            driverId: drv.userId,
+            vehicleType: drv.vehicleType,
+            vehicleModel: drv.vehicleModel,
+            regNumber: drv.vehicleRegNumber,
+            maxPayloadKg: drv.maxPayloadKg,
+            maxLengthCm: cat?.maxLengthCm || dims.maxLengthCm,
+            maxWidthCm: cat?.maxWidthCm || dims.maxWidthCm,
+            maxHeightCm: cat?.maxHeightCm || dims.maxHeightCm,
+            dimensionsLabel: cat?.dimensionsLabel || `${dims.maxLengthCm} x ${dims.maxWidthCm} x ${dims.maxHeightCm} cm`,
+            vehiclePhotos: drv.vehiclePhotos || [],
+            rcNumber: drv.rcNumber,
+            insuranceNumber: drv.insuranceNumber,
+            fitnessCertNo: drv.fitnessCertNo,
+            pollutionCertNo: drv.pollutionCertNo,
+            kycStatus: drv.kycStatus,
+            reviewedAt: drv.approvedAt,
+            isActive: true,
+            createdAt: drv.updatedAt || nowIso,
+            updatedAt: drv.updatedAt || nowIso,
+          } satisfies DriverVehicleRecord,
+        ];
+    return {
+      ...drv,
+      activeVehicleId: drv.activeVehicleId || existingVehicles[0]?.id,
+      vehicles: existingVehicles,
+    };
+  });
+
+  db.orders = (db.orders || []).map(o => ({
+    ...o,
+    fulfillmentMode: o.fulfillmentMode || (o.deliveryId ? 'PORTER_DELIVERY' : 'SELF_PICKUP'),
+  }));
+
+  return db;
+}
 
 export interface PlatformDatabase {
   users: PlatformUserRecord[];
@@ -81,6 +157,9 @@ export interface PlatformDatabase {
   recurringBookings: RecurringBookingRecord[];
   enterpriseApiKeys: EnterpriseApiKeyRecord[];
   referralTransactions: ReferralTransactionRecord[];
+  driverPayouts?: PlatformPayoutRecord[];
+  driverEarnings: DriverEarningRecord[];
+  verificationLogs: AdminVerificationLogRecord[];
   withdrawalRequests: WithdrawalRequestRecord[];
 }
 
@@ -2383,6 +2462,8 @@ function createInitialDatabase(): PlatformDatabase {
     referralRewardInr: 75,
     nightSurchargePercent: 10,
     nightHoursEnabled: false,
+    driverPlatformChargeFlat: 0,
+    driverIncentivePerTrip: 0,
   };
 
   const businessAccounts: BusinessAccountRecord[] = [
@@ -2589,6 +2670,24 @@ function createInitialDatabase(): PlatformDatabase {
         createdAt: nowIso,
       },
     ],
+    driverEarnings: [
+      {
+        id: 'earn_seed_1',
+        driverId: 'usr_drv_imran',
+        deliveryId: 'del-delivered-seed-1',
+        trackingNumber: 'PRTX-88101-LKO',
+        vehicleType: 'TATA_ACE_MINI_TRUCK',
+        customerFare: 820,
+        platformCharge: 20,
+        commissionDeduction: 100,
+        incentiveBonus: 50,
+        otherDeductions: 0,
+        netEarning: 750,
+        status: 'AVAILABLE',
+        createdAt: nowIso,
+      },
+    ],
+    verificationLogs: [],
     settlements: [],
     conversations: [
       {
@@ -2722,15 +2821,16 @@ export function readPlatformDb(): PlatformDatabase {
         for (const defDel of defaults.deliveries) {
           if (!parsed.deliveries.some(d => d.id === defDel.id)) parsed.deliveries.push(defDel);
         }
-        globalThis.__portex_platform_db = parsed;
-        return parsed;
+        const normalized = normalizePlatformDatabase(parsed);
+        globalThis.__portex_platform_db = normalized;
+        return normalized;
       }
     }
   } catch (err) {
     console.error('[PORTEX DB] Failed loading persisted JSON store:', err);
   }
 
-  const fresh = createInitialDatabase();
+  const fresh = normalizePlatformDatabase(createInitialDatabase());
   globalThis.__portex_platform_db = fresh;
   writePlatformDb(fresh);
   return fresh;

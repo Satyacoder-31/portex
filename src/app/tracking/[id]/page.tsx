@@ -323,51 +323,97 @@ export default function TrackingDetailPage() {
                 </div>
               </div>
             </div>
-          ) : booking.driverName ? (
-            <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <img
-                  src={booking.driverAvatar || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80'}
-                  alt={booking.driverName}
-                  className="w-14 h-14 rounded-2xl object-cover border border-indigo-200 dark:border-slate-700"
-                />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-base text-slate-900 dark:text-white">{booking.driverName}</h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold">
-                      ★ {booking.driverRating || 4.9}
-                    </span>
+          ) : booking.driverName ? (() => {
+            const hasLiveCoords =
+              typeof booking.driverLat === 'number' && typeof booking.driverLng === 'number';
+            const distToPickupKm = hasLiveCoords
+              ? (() => {
+                  const R = 6371;
+                  const toRad = (deg: number) => (deg * Math.PI) / 180;
+                  const dLat = toRad(booking.pickup.lat - Number(booking.driverLat));
+                  const dLng = toRad(booking.pickup.lng - Number(booking.driverLng));
+                  const a =
+                    Math.sin(dLat / 2) ** 2 +
+                    Math.cos(toRad(Number(booking.driverLat))) *
+                      Math.cos(toRad(booking.pickup.lat)) *
+                      Math.sin(dLng / 2) ** 2;
+                  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+                })()
+              : null;
+            const pickupEtaMins =
+              distToPickupKm !== null ? Math.max(2, Math.round((distToPickupKm / 26) * 60)) : null;
+
+            return (
+              <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={booking.driverAvatar || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=150&q=80'}
+                      alt={booking.driverName}
+                      className="w-14 h-14 rounded-2xl object-cover border border-indigo-200 dark:border-slate-700"
+                    />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-bold text-base text-slate-900 dark:text-white">{booking.driverName}</h3>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold">
+                          ★ {booking.driverRating || 4.9}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {booking.driverVehicleModel || booking.vehicleName} ({booking.vehicleName}) &bull;{' '}
+                        <strong className="text-slate-800 dark:text-slate-200 font-mono">
+                          {booking.driverVehicleNo || booking.driverVehiclePlate || 'Verified Fleet'}
+                        </strong>
+                      </p>
+                      <div className="text-[11px] text-emerald-500 font-medium flex items-center gap-1 mt-1">
+                        <ShieldCheck className="w-3.5 h-3.5" /> Admin KYC Approved Pilot Partner
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {booking.vehicleName} &bull;{' '}
-                    <strong className="text-slate-800 dark:text-slate-200 font-mono">
-                      {booking.driverVehicleNo || booking.driverVehiclePlate || 'Verified Fleet'}
-                    </strong>
-                  </p>
-                  <div className="text-[11px] text-emerald-500 font-medium flex items-center gap-1 mt-1">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Admin KYC Approved Pilot Partner
+
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <a
+                      href={`tel:${booking.driverPhone}`}
+                      className="flex-1 sm:flex-initial px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      <span>Call Driver</span>
+                    </a>
+                    <Link
+                      href={`/chat?deliveryId=${booking.id}`}
+                      className="flex-1 sm:flex-initial px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>Chat Driver</span>
+                    </Link>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <a
-                  href={`tel:${booking.driverPhone}`}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Call Driver</span>
-                </a>
-                <Link
-                  href={`/chat?deliveryId=${booking.id}`}
-                  className="flex-1 sm:flex-initial px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Chat Driver</span>
-                </Link>
+                {hasLiveCoords && distToPickupKm !== null && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                      <span className="text-[10px] uppercase text-slate-500 block font-bold">Distance from Pickup</span>
+                      <span className="text-sm font-black text-indigo-600 dark:text-sky-400 font-mono">
+                        {distToPickupKm} km
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                      <span className="text-[10px] uppercase text-slate-500 block font-bold">Estimated Arrival</span>
+                      <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                        ~{pickupEtaMins} mins
+                      </span>
+                    </div>
+                    <div className="col-span-2 sm:col-span-1 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                      <span className="text-[10px] uppercase text-slate-500 block font-bold">Live Driver GPS</span>
+                      <span className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+                        {Number(booking.driverLat).toFixed(4)}, {Number(booking.driverLng).toFixed(4)}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          ) : null}
+            );
+          })() : null}
         </div>
 
         {/* Right Column: Customer Security OTPs, Timeline, Proof of Delivery & Rating */}

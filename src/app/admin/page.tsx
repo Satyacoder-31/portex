@@ -48,6 +48,7 @@ export default function AdminPage() {
   const [bookingSearch, setBookingSearch] = useState('');
   const [deliveryStatusFilter, setDeliveryStatusFilter] = useState('ALL');
   const [assignDriverMap, setAssignDriverMap] = useState<Record<string, string>>({});
+  const [rejectionNotes, setRejectionNotes] = useState<Record<string, string>>({});
 
   // Coupons / Service area quick forms
   const [couponCode, setCouponCode] = useState('');
@@ -145,15 +146,24 @@ export default function AdminPage() {
 
   const kpis = data?.kpis || {};
   const filteredDeliveries = deliveriesList.filter(d => {
+    const q = bookingSearch.trim().toLowerCase();
     const matchesSearch =
-      !bookingSearch.trim() ||
-      String(d.trackingNumber).toLowerCase().includes(bookingSearch.toLowerCase()) ||
-      String(d.customerName).toLowerCase().includes(bookingSearch.toLowerCase());
+      !q ||
+      String(d.trackingNumber).toLowerCase().includes(q) ||
+      String(d.customerName).toLowerCase().includes(q) ||
+      String(d.driverName || '').toLowerCase().includes(q) ||
+      String(d.vehicleType || '').toLowerCase().includes(q) ||
+      String(d.pickup?.city || '').toLowerCase().includes(q) ||
+      String(d.linkedOrderId || '').toLowerCase().includes(q);
     const matchesStatus =
       deliveryStatusFilter === 'ALL'
         ? true
         : deliveryStatusFilter === 'ACTIVE'
         ? !['DELIVERED', 'CANCELLED'].includes(d.status)
+        : deliveryStatusFilter === 'MARKETPLACE_LINKED'
+        ? Boolean(d.linkedOrderId)
+        : deliveryStatusFilter === 'PORTER_DIRECT'
+        ? !d.linkedOrderId
         : d.status === deliveryStatusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -451,6 +461,84 @@ export default function AdminPage() {
                     ))}
                   </div>
                 )}
+
+                {/* Per-Vehicle Verification & Approval Desk */}
+                {Array.isArray(drv.vehicles) && drv.vehicles.length > 0 && (
+                  <div className="pt-3 border-t border-indigo-100 dark:border-zinc-800 space-y-2">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                      Registered Driver Vehicles ({drv.vehicles.length}) — Individual Vehicle Document Approval
+                    </span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {drv.vehicles.map((veh: any) => (
+                        <div key={veh.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-indigo-100 dark:border-zinc-800 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <span className="font-black text-slate-900 dark:text-white">{veh.vehicleModel}</span>
+                              <span className="ml-2 font-mono text-[10px] text-indigo-600 dark:text-sky-400">{veh.regNumber}</span>
+                            </div>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                              veh.kycStatus === 'APPROVED'
+                                ? 'bg-emerald-500/20 text-emerald-500'
+                                : veh.kycStatus === 'REJECTED'
+                                ? 'bg-rose-500/20 text-rose-400'
+                                : 'bg-amber-500/20 text-amber-400'
+                            }`}>
+                              {veh.kycStatus}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-600 dark:text-zinc-400 font-mono">
+                            {veh.vehicleType} &bull; Max {veh.maxPayloadKg}kg &bull; RC: {veh.rcNumber} &bull; Ins: {veh.insuranceNumber} &bull; Fit: {veh.fitnessCertNo}
+                          </div>
+                          <div className="flex items-center gap-2 pt-1 flex-wrap">
+                            <input
+                              type="text"
+                              placeholder="Review note / rejection reason..."
+                              value={rejectionNotes[veh.id] || ''}
+                              onChange={e => setRejectionNotes(p => ({ ...p, [veh.id]: e.target.value }))}
+                              className="flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-white dark:bg-zinc-950 border border-indigo-200 dark:border-zinc-700 text-[11px]"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                adminAction(
+                                  {
+                                    action: 'reviewDriverVehicle',
+                                    userId: drv.userId,
+                                    vehicleId: veh.id,
+                                    decision: 'APPROVED',
+                                    notes: rejectionNotes[veh.id],
+                                  },
+                                  `Approved ${veh.vehicleModel} (${veh.regNumber})`
+                                )
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-emerald-500 text-black font-black text-[11px] cursor-pointer"
+                            >
+                              Approve Vehicle
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                adminAction(
+                                  {
+                                    action: 'reviewDriverVehicle',
+                                    userId: drv.userId,
+                                    vehicleId: veh.id,
+                                    decision: 'REJECTED',
+                                    notes: rejectionNotes[veh.id] || 'Vehicle documents incomplete/rejected',
+                                  },
+                                  `Rejected ${veh.vehicleModel} (${veh.regNumber})`
+                                )
+                              }
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 font-bold text-[11px] cursor-pointer"
+                            >
+                              Reject Vehicle
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -478,6 +566,10 @@ export default function AdminPage() {
                     loadingCharge: Number(fd.get('loadingCharge')),
                     waitingChargePerMin: Number(fd.get('waitingChargePerMin')),
                     extraWeightChargePerKg: Number(fd.get('extraWeightChargePerKg')),
+                    maxLengthCm: Number(fd.get('maxLengthCm')),
+                    maxWidthCm: Number(fd.get('maxWidthCm')),
+                    maxHeightCm: Number(fd.get('maxHeightCm')),
+                    dimensionsLabel: String(fd.get('dimensionsLabel') || ''),
                     isAvailable: fd.get('isAvailable') === 'on',
                   }),
                 });
@@ -506,7 +598,11 @@ export default function AdminPage() {
                   { name: 'minimumFare', label: 'Min Fare (₹)', val: v.minimumFare },
                   { name: 'maxPayloadKg', label: 'Max Kg', val: v.maxPayloadKg },
                   { name: 'loadingCharge', label: 'Loading (₹)', val: v.loadingCharge },
+                  { name: 'waitingChargePerMin', label: 'Wait/Min (₹)', val: v.waitingChargePerMin },
                   { name: 'extraWeightChargePerKg', label: 'Extra/Kg (₹)', val: v.extraWeightChargePerKg },
+                  { name: 'maxLengthCm', label: 'Max L (cm)', val: v.maxLengthCm || 150 },
+                  { name: 'maxWidthCm', label: 'Max W (cm)', val: v.maxWidthCm || 120 },
+                  { name: 'maxHeightCm', label: 'Max H (cm)', val: v.maxHeightCm || 120 },
                 ].map(f => (
                   <div key={f.name}>
                     <label className="block text-[10px] text-slate-600 dark:text-zinc-400 mb-1">{f.label}</label>
@@ -543,7 +639,7 @@ export default function AdminPage() {
               placeholder="Search Tracking ID or Customer..."
               className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 text-slate-900 dark:text-white"
             />
-            {['ALL', 'ACTIVE', 'SEARCHING_FOR_DRIVER', 'DELIVERED', 'CANCELLED'].map(st => (
+            {['ALL', 'ACTIVE', 'SEARCHING_FOR_DRIVER', 'PORTER_DIRECT', 'MARKETPLACE_LINKED', 'DELIVERED', 'CANCELLED'].map(st => (
               <button
                 key={st}
                 type="button"
@@ -637,9 +733,139 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* 5. MARKETPLACE & SELLERS */}
+      {/* 5. SELLER VERIFICATION, MARKETPLACE ORDERS & LISTINGS MODERATION */}
       {tab === 'marketplace' && (
-        <div className="space-y-5 text-xs">
+        <div className="space-y-6 text-xs">
+          {/* Seller KYC Verification Queue */}
+          <div className="space-y-3">
+            <h3 className="font-black text-sm text-indigo-600 dark:text-sky-400">
+              Seller Verification &amp; Onboarding Queue ({(data.sellers || []).length})
+            </h3>
+            {(data.sellers || []).map((sel: any) => (
+              <div
+                key={sel.id}
+                className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-2.5"
+              >
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-black text-sm text-slate-900 dark:text-white">{sel.storeName}</span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                          sel.kycStatus === 'APPROVED'
+                            ? 'bg-emerald-500/20 text-emerald-500'
+                            : sel.kycStatus === 'REJECTED' || sel.kycStatus === 'SUSPENDED'
+                            ? 'bg-rose-500/20 text-rose-400'
+                            : 'bg-amber-500/20 text-amber-400'
+                        }`}
+                      >
+                        {sel.kycStatus}
+                      </span>
+                    </div>
+                    <p className="text-slate-600 dark:text-zinc-400 mt-1">
+                      Owner: {sel.fullName} &bull; {sel.phone} &bull; PAN: <strong className="font-mono">{sel.panNumber}</strong>
+                      {sel.gstin ? ` • GSTIN: ${sel.gstin}` : ''} &bull; Bank A/C: ****{String(sel.bankAccountNo || '').slice(-4)} ({sel.bankIfsc || 'N/A'})
+                    </p>
+                    {sel.address && <p className="text-[11px] text-slate-500 mt-0.5">Address: {sel.address}</p>}
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <input
+                      type="text"
+                      placeholder="Review note / reason..."
+                      value={rejectionNotes[sel.id] || ''}
+                      onChange={e => setRejectionNotes(p => ({ ...p, [sel.id]: e.target.value }))}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'reviewSellerKyc', userId: sel.userId, decision: 'APPROVED', notes: rejectionNotes[sel.id] },
+                          `Approved seller ${sel.storeName}`
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-black cursor-pointer"
+                    >
+                      Approve Seller
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          {
+                            action: 'reviewSellerKyc',
+                            userId: sel.userId,
+                            decision: 'REJECTED',
+                            notes: rejectionNotes[sel.id] || 'Documents require resubmission',
+                          },
+                          `Rejected seller ${sel.storeName}`
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 font-bold cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'reviewSellerKyc', userId: sel.userId, decision: 'SUSPENDED', notes: rejectionNotes[sel.id] },
+                          `Suspended seller ${sel.storeName}`
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-300 font-bold cursor-pointer"
+                    >
+                      Suspend
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Unified Marketplace Orders (Self-Pickup + Porter Delivery) */}
+          <div className="space-y-3">
+            <h3 className="font-black text-sm text-indigo-600 dark:text-sky-400">
+              Marketplace Orders (Self-Pickup &amp; Porter Delivery) ({(data.orders || []).length})
+            </h3>
+            {(data.orders || []).length === 0 ? (
+              <p className="text-slate-500 dark:text-zinc-400">No marketplace orders placed yet.</p>
+            ) : (
+              (data.orders || []).map((ord: any) => (
+                <div
+                  key={ord.id}
+                  className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono font-black text-indigo-600 dark:text-sky-400">#{ord.orderNumber}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-sky-300 font-bold text-[10px]">
+                        {ord.fulfillmentMode || 'PORTER_DELIVERY'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px]">
+                        Escrow: {ord.escrowStatus}
+                      </span>
+                    </div>
+                    <p className="font-bold text-slate-900 dark:text-white mt-1">{ord.listingTitle}</p>
+                    <p className="text-slate-600 dark:text-zinc-400">
+                      Buyer: {ord.buyerName} &bull; Seller: {ord.sellerName} &bull; Total ₹{ord.totalAmount}
+                      {ord.linkedDelivery ? ` • Porter #${ord.linkedDelivery.trackingNumber} (${ord.linkedDelivery.status})` : ` • Self-Pickup (${ord.selfPickupStatus || 'CONFIRMED'})`}
+                    </p>
+                  </div>
+                  {ord.deliveryId && (
+                    <Link
+                      href={`/tracking/${ord.deliveryId}`}
+                      className="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs shrink-0"
+                    >
+                      Inspect Linked Delivery
+                    </Link>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+
           <div className="space-y-3">
             <h3 className="font-black text-sm text-indigo-600 dark:text-sky-400">Product Listings Moderation ({listingsList.length})</h3>
             {listingsList.map(l => (

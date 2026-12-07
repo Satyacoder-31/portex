@@ -82,6 +82,7 @@ function LoginForm() {
   const [sellerBankAcc, setSellerBankAcc] = useState('');
   const [sellerBankIfsc, setSellerBankIfsc] = useState('');
   const [driverVehicle, setDriverVehicle] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
+  const [driverVehicleModel, setDriverVehicleModel] = useState('');
   const [driverAadhaar, setDriverAadhaar] = useState('');
   const [driverPan, setDriverPan] = useState('');
   const [driverLicense, setDriverLicense] = useState('');
@@ -332,6 +333,7 @@ function LoginForm() {
           bankAccountNo: selectedRole === 'DRIVER' ? driverBankAcc : sellerBankAcc,
           bankIfsc: selectedRole === 'DRIVER' ? driverBankIfsc : sellerBankIfsc,
           vehicleType: driverVehicle,
+          vehicleModel: driverVehicleModel || undefined,
           aadhaarNumber: driverAadhaar,
           drivingLicense: driverLicense,
           rcNumber: driverRc,
@@ -1354,39 +1356,78 @@ function LoginForm() {
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Insurance / Fitness / PUC No
+                          Insurance Policy No
                         </label>
                         <input
                           type="text"
                           value={driverInsurance}
                           onChange={e => setDriverInsurance(e.target.value)}
-                          placeholder="Policy / PUC Number"
+                          placeholder="Policy Number"
                           className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
                         />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Vehicle Model &amp; Fitness/PUC No
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            value={driverVehicleModel}
+                            onChange={e => setDriverVehicleModel(e.target.value)}
+                            placeholder="Hero Electric / Ace"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          />
+                          <input
+                            type="text"
+                            value={driverFitness}
+                            onChange={e => setDriverFitness(e.target.value)}
+                            placeholder="Fitness No"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          />
+                        </div>
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
                           Bank Account &amp; IFSC
                         </label>
-                        <input
-                          type="text"
-                          value={driverBankAcc}
-                          onChange={e => setDriverBankAcc(e.target.value)}
-                          placeholder="Account Number"
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                        />
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            value={driverBankAcc}
+                            onChange={e => setDriverBankAcc(e.target.value)}
+                            placeholder="Account No"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          />
+                          <input
+                            type="text"
+                            value={driverBankIfsc}
+                            onChange={e => setDriverBankIfsc(e.target.value.toUpperCase())}
+                            placeholder="IFSC Code"
+                            className="w-full px-2 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          />
+                        </div>
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Emergency Contact &amp; Area
+                          PUC &amp; Emergency Contact
                         </label>
-                        <input
-                          type="text"
-                          value={driverEmergency}
-                          onChange={e => setDriverEmergency(e.target.value)}
-                          placeholder="+91 98... • Gomti Nagar"
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                        />
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            value={driverPuc}
+                            onChange={e => setDriverPuc(e.target.value)}
+                            placeholder="PUC No"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          />
+                          <input
+                            type="text"
+                            value={driverEmergency}
+                            onChange={e => setDriverEmergency(e.target.value)}
+                            placeholder="Emergency +91"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>

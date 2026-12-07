@@ -1444,15 +1444,9 @@ export function SellerHomeView() {
                   {/* Actions Bar */}
                   <div className="pt-3 mt-3 border-t border-indigo-100 dark:border-zinc-800/80 flex items-center gap-2">
                     {!isApproved && !isSold ? (
-                      <button
-                        type="button"
-                        onClick={() => verifyListing(item.id, 'APPROVED')}
-                        className="flex-1 py-1.5 text-center text-xs font-black text-white bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 rounded-xl transition-all shadow-sm cursor-pointer flex items-center justify-center gap-1"
-                        title="Simulate Admin instant approval"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-black" />
-                        <span>⚡ Quick-Approve</span>
-                      </button>
+                      <span className="flex-1 py-1.5 text-center text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800">
+                        Pending Admin Approval
+                      </span>
                     ) : (
                       <Link
                         href={`/listings/${item.id}`}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   X,
@@ -261,10 +262,10 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
     setStep(prev => Math.max(prev - 1, 1));
   };
 
-  const handlePublish = () => {
+  const handlePublish = async () => {
     setIsPublishing(true);
 
-    const created = addListing({
+    const payload = {
       title: title || 'Apple MacBook Pro M2 Pro 16-inch',
       description: description || 'Pristine condition with all original accessories, invoice and warranty.',
       price: Number(price) || 145000,
@@ -273,12 +274,6 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
       category,
       subCategory,
       images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1000&q=80'],
-      sellerId: currentUser?.id || 'usr_seller_02',
-      sellerName: currentUser?.name || 'Priya Patel',
-      sellerAvatar: currentUser?.avatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80',
-      sellerRating: 4.9,
-      sellerIsVerified: true,
-      sellerPhone: currentUser?.phone || '+91 97654 32109',
       location: {
         address,
         city,
@@ -289,25 +284,49 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
       },
       weightKg: Number(weightKg) || 3.0,
       dimensions: dimensions || '35 x 25 x 3 cm',
-      status: 'ACTIVE',
-      verificationStatus: 'PENDING',
-      isFeatured: true,
-    });
-
-    setPublishedListingId(created.id);
-    setIsPublishing(false);
-    try {
-      localStorage.removeItem('portex_sell_draft_v1');
-    } catch {}
+    };
 
     try {
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.6 },
+      const res = await fetch('/api/listings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
+      const data = await res.json();
+      if (res.status === 401) {
+        showToast('Please sign in with an approved Seller account to publish products.');
+        setIsPublishing(false);
+        router.push('/login?next=/sell');
+        return;
+      }
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Seller verification required before publishing products.');
+        setIsPublishing(false);
+        return;
+      }
+
+      const created = addListing({
+        ...payload,
+        sellerId: data.listing?.sellerId || currentUser?.id || 'usr_seller_02',
+        sellerName: data.listing?.sellerName || currentUser?.name || 'Priya Patel',
+        sellerAvatar: currentUser?.avatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80',
+        sellerRating: 4.9,
+        sellerIsVerified: true,
+        sellerPhone: currentUser?.phone || '+91 97654 32109',
+        status: 'ACTIVE',
+        verificationStatus: data.listing?.verificationStatus || 'PENDING',
+        isFeatured: false,
+      });
+
+      setPublishedListingId(data.listing?.id || created.id);
+      localStorage.removeItem('portex_sell_draft_v1');
+      try {
+        confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+      } catch {}
     } catch {
-      // safe fallback
+      showToast('Network error submitting listing.');
+    } finally {
+      setIsPublishing(false);
     }
   };
 
@@ -989,34 +1008,22 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (publishedListingId) {
-                        verifyListing(publishedListingId, 'APPROVED');
-                        showToast('🎉 Listing approved & live on Buyer Marketplace!');
-                        router.push(`/listings/${publishedListingId}`);
-                        if (onClose) onClose();
-                      }
-                    }}
-                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-105"
+                  <Link
+                    href={`/listings/${publishedListingId}`}
+                    onClick={() => { if (onClose) onClose(); }}
+                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4 text-black" />
-                    <span>⚡ Quick-Approve &amp; Go Live Now</span>
-                  </button>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>View Pending Submission</span>
+                  </Link>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUserRole('ADMIN');
-                      router.push('/admin');
-                      if (onClose) onClose();
-                    }}
-                    className="w-full sm:w-auto px-5 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                  <Link
+                    href="/dashboard?tab=seller"
+                    onClick={() => { if (onClose) onClose(); }}
+                    className="w-full sm:w-auto px-5 py-3 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 text-slate-900 dark:text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2"
                   >
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Open Admin Panel</span>
-                  </button>
+                    <span>Seller Hub &amp; Verification</span>
+                  </Link>
 
                   <button
                     type="button"

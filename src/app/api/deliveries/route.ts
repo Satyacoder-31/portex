@@ -1,13 +1,10 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
-import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
-import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
-import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { createPaymentOrder } from '@/lib/server/paymentService';
+import { createUnifiedDeliveryBooking } from '@/lib/server/deliveryService';
+import { findEligibleVehicleForDriver } from '@/lib/server/dispatchEngine';
 import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
-import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 import { checkRateLimit } from '@/lib/server/rateLimit';
 import type { DeliveryVehicleType } from '@/types';
@@ -28,8 +25,8 @@ export async function GET(request: Request) {
         d.customerId === viewer.id ||
         (drv &&
           drv.kycStatus === 'APPROVED' &&
-          d.packageWeightKg <= drv.maxPayloadKg &&
-          ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status))
+          ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status) &&
+          Boolean(findEligibleVehicleForDriver(drv, d)))
     );
   } else if (viewer && viewer.role !== 'ADMIN') {
     list = db.deliveries.filter(d => d.customerId === viewer.id);
@@ -61,207 +58,53 @@ export async function POST(request: Request) {
     const body = await request.json();
     const pickup = body.pickup || {};
     const drop = body.drop || {};
-    const vehicleType = (body.vehicleType || 'TATA_ACE_MINI_TRUCK') as DeliveryVehicleType;
+    const vehicleType = (body.vehicleType || undefined) as DeliveryVehicleType | undefined;
     const weightKg = Math.max(0.5, Number(body.packageWeightKg || body.weightKg) || 10);
 
-    if (!pickup.address || !drop.address) {
-      return NextResponse.json(
-        { success: false, error: 'Pickup address and drop destination are required.' },
-        { status: 400 }
-      );
-    }
-
-    const waypoints = Array.isArray(body.waypoints) ? body.waypoints : [];
-    const quote = await calculateDynamicFareQuote({
+    const unified = await createUnifiedDeliveryBooking({
+      customer: auth.user,
       pickup: {
+        address: String(pickup.address || ''),
+        city: pickup.city || 'Lucknow',
+        contactName: pickup.contactName,
+        contactPhone: pickup.contactPhone,
         lat: Number(pickup.lat) || 26.8505,
         lng: Number(pickup.lng) || 81.0065,
-        city: pickup.city || 'Lucknow',
       },
       drop: {
+        address: String(drop.address || ''),
+        city: drop.city || 'Lucknow',
+        contactName: drop.contactName,
+        contactPhone: drop.contactPhone,
         lat: Number(drop.lat) || 26.8854,
         lng: Number(drop.lng) || 80.9452,
-        city: drop.city || 'Lucknow',
       },
-      waypoints,
+      waypoints: Array.isArray(body.waypoints) ? body.waypoints : [],
       vehicleType,
       weightKg,
-      needLoadingHelper: Boolean(body.needLoadingHelper),
-      promoCode: body.promoCode ? String(body.promoCode) : undefined,
-      userId: auth.user.id,
-    });
-
-    const chosenQuote =
-      quote.quotes.find(q => q.vehicle.type === vehicleType) || quote.selectedQuote;
-
-    if (!chosenQuote.isCompatibleWeight) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Weight ${weightKg}kg exceeds ${chosenQuote.vehicle.name} max payload (${chosenQuote.vehicle.maxPayloadKg}kg).`,
-        },
-        { status: 400 }
-      );
-    }
-
-    const nowIso = new Date().toISOString();
-    const otpExpiryIso = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-    const pickupOtpPlain = generateNumericOtp(4);
-    const deliveryOtpPlain = generateNumericOtp(4);
-    const deliveryId = `del-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-    const trackingNumber = `PRTX-${Math.floor(10000 + Math.random() * 90000)}-LKO`;
-
-    const isPayLaterOrCash = body.paymentMethod === 'CASH_ON_DELIVERY';
-    const initialStatus = isPayLaterOrCash ? 'BOOKING_CREATED' : 'AWAITING_PAYMENT';
-
-    const stops = [
-      {
-        id: `stp_${Date.now()}_0`,
-        stopOrder: 0,
-        stopType: 'PICKUP' as const,
-        address: String(pickup.address),
-        lat: Number(pickup.lat) || 26.8505,
-        lng: Number(pickup.lng) || 81.0065,
-        contactName: String(pickup.contactName || auth.user.fullName),
-        contactPhone: String(pickup.contactPhone || auth.user.phone),
-      },
-      ...waypoints.map((w: any, idx: number) => ({
-        id: `stp_${Date.now()}_w_${idx}`,
-        stopOrder: idx + 1,
-        stopType: 'WAYPOINT' as const,
-        address: String(w.address || `Stop ${idx + 1}`),
-        lat: Number(w.lat),
-        lng: Number(w.lng),
-        notes: w.notes ? String(w.notes) : undefined,
-      })),
-      {
-        id: `stp_${Date.now()}_end`,
-        stopOrder: waypoints.length + 1,
-        stopType: 'DROP' as const,
-        address: String(drop.address),
-        lat: Number(drop.lat) || 26.8854,
-        lng: Number(drop.lng) || 80.9452,
-        contactName: String(drop.contactName || auth.user.fullName),
-        contactPhone: String(drop.contactPhone || auth.user.phone),
-      },
-    ];
-
-    const newBooking: PlatformDeliveryRecord = {
-      id: deliveryId,
-      trackingNumber,
-      customerId: auth.user.id,
-      customerName: auth.user.fullName,
-      customerPhone: auth.user.phone,
-      vehicleType,
-      vehicleName: chosenQuote.vehicle.name,
-      status: initialStatus,
-      pickup: {
-        address: String(pickup.address),
-        city: String(pickup.city || 'Lucknow'),
-        contactName: String(pickup.contactName || auth.user.fullName),
-        contactPhone: String(pickup.contactPhone || auth.user.phone),
-        lat: Number(pickup.lat) || 26.8505,
-        lng: Number(pickup.lng) || 81.0065,
-      },
-      drop: {
-        address: String(drop.address),
-        city: String(drop.city || 'Lucknow'),
-        contactName: String(drop.contactName || auth.user.fullName),
-        contactPhone: String(drop.contactPhone || auth.user.phone),
-        lat: Number(drop.lat) || 26.8854,
-        lng: Number(drop.lng) || 80.9452,
-      },
-      stops,
-      packageType: String(body.packageType || 'Commercial / Household Parcel'),
-      packageCategory: String(body.packageCategory || 'General Goods'),
-      packageWeightKg: weightKg,
-      packageQuantity: Math.max(1, Number(body.packageQuantity) || 1),
+      dimensions: body.dimensions,
+      items: Array.isArray(body.items) ? body.items : undefined,
+      packageType: body.packageType,
+      packageCategory: body.packageCategory,
+      packageQuantity: Number(body.packageQuantity) || 1,
       isFragile: Boolean(body.isFragile),
-      dimensions: String(body.dimensions || chosenQuote.vehicle.dimensionsLabel),
-      parcelPhotos: Array.isArray(body.parcelPhotos) ? body.parcelPhotos.slice(0, 5) : [],
+      parcelPhotos: Array.isArray(body.parcelPhotos) ? body.parcelPhotos : [],
       specialInstructions: body.specialInstructions ? String(body.specialInstructions) : undefined,
       needLoadingHelper: Boolean(body.needLoadingHelper),
       scheduledFor: body.scheduledFor ? String(body.scheduledFor) : undefined,
-      distanceKm: quote.distanceKm,
-      durationMins: chosenQuote.pricing.estimatedEtaMins,
-      routeSource: quote.routeSource,
-      pricingVersion: quote.pricingVersion,
-      pricing: chosenQuote.pricing,
-      promoCode: chosenQuote.pricing.promoDiscount > 0 ? quote.appliedPromoCode : undefined,
+      promoCode: body.promoCode ? String(body.promoCode) : undefined,
       paymentMethod: String(body.paymentMethod || 'RAZORPAY_UPI'),
-      paymentStatus: isPayLaterOrCash ? 'PENDING' : 'PENDING',
-      dispatchRadiusKm: 10,
-      dispatchAttempts: 0,
-      otps: {
-        pickup: {
-          otpType: 'PICKUP',
-          otpHash: sha256(pickupOtpPlain),
-          attempts: 0,
-          maxAttempts: 5,
-          expiresAt: otpExpiryIso,
-          customerPreviewCode: pickupOtpPlain,
-        },
-        delivery: {
-          otpType: 'DELIVERY',
-          otpHash: sha256(deliveryOtpPlain),
-          attempts: 0,
-          maxAttempts: 5,
-          expiresAt: otpExpiryIso,
-          customerPreviewCode: deliveryOtpPlain,
-        },
-      },
-      timeline: [
-        {
-          stage: initialStatus,
-          timestamp: nowIso,
-          label: isPayLaterOrCash
-            ? 'Booking Confirmed (Cash/Pay-on-Delivery)'
-            : 'Booking Created • Awaiting Payment Confirmation',
-          completed: true,
-        },
-      ],
-      locationHistory: [],
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
-
-    mutatePlatformDb(db => {
-      db.deliveries.unshift(newBooking);
-      if (newBooking.promoCode) {
-        const coupon = db.coupons.find(c => c.code === newBooking.promoCode);
-        if (coupon) coupon.usedCount = (coupon.usedCount || 0) + 1;
-      }
     });
 
-    let paymentOrder = null;
-    if (!isPayLaterOrCash) {
-      paymentOrder = await createPaymentOrder({
-        userId: auth.user.id,
-        entityType: 'DELIVERY',
-        entityId: deliveryId,
-        amountInr: chosenQuote.pricing.totalAmount,
-        method: newBooking.paymentMethod,
-      });
-    } else {
-      dispatchDeliveryToDrivers(deliveryId);
+    if (!unified.ok || !unified.delivery) {
+      return NextResponse.json({ success: false, error: unified.error }, { status: unified.status });
     }
-
-    sendPlatformNotification({
-      userId: auth.user.id,
-      title: `Booking Created #${trackingNumber}`,
-      message: `Pickup OTP: ${pickupOtpPlain} • Delivery OTP: ${deliveryOtpPlain}. Share only at handover.`,
-      type: 'DELIVERY',
-      actionUrl: `/tracking/${deliveryId}`,
-      channels: ['IN_APP', 'SMS'],
-    });
-
-    const latest = readPlatformDb().deliveries.find(d => d.id === deliveryId) || newBooking;
 
     return NextResponse.json(
       {
         success: true,
-        booking: sanitizeDeliveryForViewer(latest, auth.user),
-        paymentOrder,
+        booking: sanitizeDeliveryForViewer(unified.delivery, auth.user),
+        paymentOrder: unified.paymentOrder,
       },
       { status: 201 }
     );

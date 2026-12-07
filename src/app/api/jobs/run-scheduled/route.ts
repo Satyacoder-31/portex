@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/server/authService';
 import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
-import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
+import { dispatchDueScheduledDeliveries } from '@/lib/server/deliveryService';
+import { dispatchDeliveryToDrivers, sweepExpiredDispatchOffers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
@@ -161,9 +162,15 @@ export async function POST(request: Request) {
     executed.push({ scheduleId: sched.id, deliveryId, trackingNumber });
   }
 
+  const expiredTimedOut = sweepExpiredDispatchOffers();
+  const scheduledDispatched = dispatchDueScheduledDeliveries();
+
   return NextResponse.json({
     success: true,
     executedCount: executed.length,
     executed,
+    expiredTimedOutCount: expiredTimedOut.length,
+    scheduledDispatchedCount: scheduledDispatched,
+    timestamp: nowIso,
   });
 }

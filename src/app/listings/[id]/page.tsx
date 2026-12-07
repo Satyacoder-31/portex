@@ -39,7 +39,7 @@ export default function ListingDetailPage() {
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [showOfferModal, setShowOfferModal] = useState(false);
-  const [showDeliveryModal, setShowDeliveryModal] = useState(false);
+  const [deliveryModalMode, setDeliveryModalMode] = useState<'PORTER_DELIVERY' | 'SELF_PICKUP' | null>(null);
 
   const favorite = isFavorite(listing.id);
 
@@ -160,18 +160,7 @@ export default function ListingDetailPage() {
             </div>
           </div>
 
-          {(currentUser.id === listing.sellerId || currentUser.name === listing.sellerName) && (
-            <button
-              onClick={() => {
-                verifyListing(listing.id, 'APPROVED');
-                showToast(`Listing "${listing.title}" approved & published live!`);
-              }}
-              className="mt-2 sm:mt-0 px-4 py-2 bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs rounded-xl shadow-md flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer self-start sm:self-auto flex-shrink-0"
-            >
-              <CheckCircle2 className="w-4 h-4 text-black" />
-              <span>⚡ Quick-Approve Now</span>
-            </button>
-          )}
+              {/* Non-admin sellers must wait for Admin KYC/listing review (no client Quick-Approve bypass) */}
         </div>
       )}
 
@@ -387,13 +376,23 @@ export default function ListingDetailPage() {
                 </div>
               ) : isApproved ? (
                 <>
-                  <button
-                    onClick={() => setShowDeliveryModal(true)}
-                    className="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
-                  >
-                    <Truck className="w-4 h-4" />
-                    <span>Request Porter Delivery (Direct from Seller)</span>
-                  </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      onClick={() => setDeliveryModalMode('SELF_PICKUP')}
+                      className="w-full py-3.5 px-4 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-900 dark:text-white font-bold text-xs rounded-2xl border border-indigo-200 dark:border-zinc-700 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    >
+                      <Package className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
+                      <span>Self Pickup (Collect Myself)</span>
+                    </button>
+
+                    <button
+                      onClick={() => setDeliveryModalMode('PORTER_DELIVERY')}
+                      className="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs rounded-2xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition-all hover:scale-[1.01] cursor-pointer"
+                    >
+                      <Truck className="w-4 h-4" />
+                      <span>Porter Home Delivery</span>
+                    </button>
+                  </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
@@ -499,8 +498,12 @@ export default function ListingDetailPage() {
       {showOfferModal && (
         <MakeOfferModal listing={listing} onClose={() => setShowOfferModal(false)} />
       )}
-      {showDeliveryModal && (
-        <RequestDeliveryModal listing={listing} onClose={() => setShowDeliveryModal(false)} />
+      {deliveryModalMode && (
+        <RequestDeliveryModal
+          listing={listing}
+          initialMode={deliveryModalMode}
+          onClose={() => setDeliveryModalMode(null)}
+        />
       )}
     </div>
   );

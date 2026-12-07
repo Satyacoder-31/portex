@@ -80,24 +80,66 @@ export default function DeliverPage() {
   const [searchingPlace, setSearchingPlace] = useState(false);
   const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Cargo & Vehicle State
-  const [packageCategory, setPackageCategory] = useState('Electronics & Fragile Goods');
-  const [packageType, setPackageType] = useState('Commercial Parcel / Home Goods');
-  const [weightKg, setWeightKg] = useState<number>(25);
-  const [packageQuantity, setPackageQuantity] = useState<number>(1);
-  const [isFragile, setIsFragile] = useState<boolean>(false);
-  const [dimensions, setDimensions] = useState('90 x 60 x 50 cm');
+  // Cargo Items & Multi-Product Builder (Auto-calculates combined weight & physical dimensions)
+  const [cargoItems, setCargoItems] = useState<
+    Array<{
+      id: string;
+      name: string;
+      category: string;
+      description: string;
+      weightKg: number;
+      lengthCm: number;
+      widthCm: number;
+      heightCm: number;
+      quantity: number;
+      isFragile: boolean;
+      specialInstructions: string;
+    }>
+  >([
+    {
+      id: 'item_1',
+      name: 'Commercial Parcel / Electronics Box',
+      category: 'Electronics & Fragile Goods',
+      description: 'Packed goods ready for pickup',
+      weightKg: 12,
+      lengthCm: 40,
+      widthCm: 30,
+      heightCm: 25,
+      quantity: 1,
+      isFragile: false,
+      specialInstructions: 'Handle carefully. Call contact on arrival.',
+    },
+  ]);
   const [parcelPhotos, setParcelPhotos] = useState<string[]>([]);
-  const [specialInstructions, setSpecialInstructions] = useState('Handle carefully. Call contact on arrival.');
   const [needLoadingHelper, setNeedLoadingHelper] = useState(true);
   const [scheduleMode, setScheduleMode] = useState<'NOW' | 'LATER'>('NOW');
   const [scheduledFor, setScheduledFor] = useState('');
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromoCode, setAppliedPromoCode] = useState('');
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
+  const [noSuitableVehicle, setNoSuitableVehicle] = useState(false);
+
+  const combinedWeightKg = Math.round(
+    Math.max(0.5, cargoItems.reduce((sum, it) => sum + (Number(it.weightKg) || 0) * Math.max(1, Number(it.quantity) || 1), 0)) * 100
+  ) / 100;
+  const combinedLengthCm = Math.max(1, ...cargoItems.map(it => Math.round(Number(it.lengthCm) || 30)));
+  const combinedWidthCm = Math.max(1, ...cargoItems.map(it => Math.round(Number(it.widthCm) || 20)));
+  const combinedHeightCm = cargoItems.reduce(
+    (sum, it) => sum + Math.round(Number(it.heightCm) || 15) * Math.max(1, Number(it.quantity) || 1),
+    0
+  );
+  const dimensions = `${combinedLengthCm} x ${combinedWidthCm} x ${combinedHeightCm} cm`;
+  const totalPackageQty = cargoItems.reduce((sum, it) => sum + Math.max(1, Number(it.quantity) || 1), 0);
+  const packageCategory = cargoItems[0]?.category || 'General Goods';
+  const packageType = cargoItems.map(i => `${i.quantity}x ${i.name}`).join(', ');
+  const isFragile = cargoItems.some(i => i.isFragile);
+  const specialInstructions = cargoItems
+    .map(i => i.specialInstructions?.trim())
+    .filter(Boolean)
+    .join(' | ');
 
   // Dynamic Quotes from Backend Pricing Engine + Ola Maps
-  const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
+  const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>('TWO_WHEELER');
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -128,10 +170,10 @@ export default function DeliverPage() {
       }));
     }
     if (vType) setSelectedVehicleType(vType);
-    if (cat) setPackageCategory(cat);
+    if (cat) setCargoItems(prev => prev.map((it, idx) => (idx === 0 ? { ...it, category: cat } : it)));
     if (helper === '1') setNeedLoadingHelper(true);
   }, []);
-  const [quotes, setQuotes] = useState<VehicleFareQuoteItem[]>([]);
+  const [quotes, setQuotes] = useState<any[]>([]);
   const [distanceKm, setDistanceKm] = useState<number>(5.3);
   const [durationMins, setDurationMins] = useState<number>(20);
   const [routeSource, setRouteSource] = useState<string>('OLA_MAPS');
@@ -176,18 +218,26 @@ export default function DeliverPage() {
             drop: { lat: drop.lat, lng: drop.lng, city: drop.city },
             waypoints: waypoints.map(w => ({ lat: w.lat, lng: w.lng })),
             vehicleType: selectedVehicleType,
-            weightKg,
+            weightKg: combinedWeightKg,
+            dimensions: { lengthCm: combinedLengthCm, widthCm: combinedWidthCm, heightCm: combinedHeightCm },
+            items: cargoItems,
             needLoadingHelper,
             promoCode: appliedPromoCode || undefined,
           }),
         });
         const data = await res.json();
         if (!cancelled && data.success) {
-          setQuotes(data.quotes || []);
+          const nextQuotes = data.quotes || [];
+          setQuotes(nextQuotes);
           setDistanceKm(data.distanceKm);
           setDurationMins(data.durationMins);
           setRouteSource(data.routeSource || 'OLA_MAPS');
+          setNoSuitableVehicle(Boolean(data.noSuitableVehicle));
           setPromoMessage(data.promoError || (data.appliedPromoCode ? `Promo ${data.appliedPromoCode} applied!` : null));
+          const currentQ = nextQuotes.find((q: any) => q.vehicle.type === selectedVehicleType);
+          if ((!currentQ || !currentQ.isCompatible) && data.recommendedVehicleType) {
+            setSelectedVehicleType(data.recommendedVehicleType);
+          }
         }
       } catch {
         // Keep last quote
@@ -208,7 +258,11 @@ export default function DeliverPage() {
     drop.lng,
     drop.city,
     waypoints,
-    weightKg,
+    combinedWeightKg,
+    combinedLengthCm,
+    combinedWidthCm,
+    combinedHeightCm,
+    cargoItems,
     needLoadingHelper,
     appliedPromoCode,
     selectedVehicleType,
@@ -216,7 +270,7 @@ export default function DeliverPage() {
 
   const activeQuote =
     quotes.find(q => q.vehicle.type === selectedVehicleType) ||
-    quotes.find(q => q.isCompatibleWeight) ||
+    quotes.find(q => q.isCompatible) ||
     quotes[0];
 
   const handlePlaceSearch = (slot: string, query: string) => {
@@ -361,8 +415,12 @@ export default function DeliverPage() {
       setErrorMsg('Please enter both pickup and destination addresses.');
       return;
     }
-    if (activeQuote && !activeQuote.isCompatibleWeight) {
-      setErrorMsg(`Selected weight (${weightKg} kg) exceeds ${activeQuote.vehicle.name} max limit.`);
+    if (noSuitableVehicle) {
+      setErrorMsg(`No active fleet vehicle can accommodate ${combinedWeightKg} kg (${dimensions}). Reduce cargo or split shipments.`);
+      return;
+    }
+    if (activeQuote && !activeQuote.isCompatible) {
+      setErrorMsg(activeQuote.compatibilityReason || `Cargo (${combinedWeightKg} kg, ${dimensions}) exceeds ${activeQuote.vehicle.name} capacity.`);
       return;
     }
 
@@ -376,10 +434,11 @@ export default function DeliverPage() {
           pickup,
           drop,
           waypoints,
+          items: cargoItems,
           packageCategory,
           packageType,
-          packageWeightKg: weightKg,
-          packageQuantity,
+          packageWeightKg: combinedWeightKg,
+          packageQuantity: totalPackageQty,
           isFragile,
           dimensions,
           parcelPhotos,
@@ -780,93 +839,214 @@ export default function DeliverPage() {
             </div>
           </div>
 
-          {/* 2. PACKAGE WEIGHT, DIMENSIONS, PHOTOS & SCHEDULE */}
+          {/* 2. MULTI-PRODUCT CARGO DETAILS, WEIGHT & DIMENSIONS */}
           <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
-            <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Package className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
-              <span>2. Parcel Specs, Photos &amp; Pickup Schedule</span>
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Goods Category</label>
-                <select
-                  value={packageCategory}
-                  onChange={e => setPackageCategory(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
-                >
-                  <option>Documents &amp; Small Parcels</option>
-                  <option>Electronics &amp; Fragile Goods</option>
-                  <option>Furniture &amp; Home Appliances</option>
-                  <option>Wholesale &amp; Commercial Trade</option>
-                  <option>Hardware &amp; Timber</option>
-                  <option>FMCG &amp; Pantry Stock</option>
-                </select>
+                <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <Package className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
+                  <span>2. Goods / Cargo Details ({cargoItems.length} product{cargoItems.length > 1 ? 's' : ''})</span>
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  Combined Shipment: <strong className="text-indigo-600 dark:text-sky-400 font-mono">{combinedWeightKg} kg</strong> &bull; Bounding Size <strong className="font-mono">{dimensions}</strong> &bull; {totalPackageQty} pkg(s)
+                </p>
               </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Weight (kg) *</label>
-                <input
-                  type="number"
-                  min={0.5}
-                  max={3500}
-                  step={0.5}
-                  value={weightKg}
-                  onChange={e => setWeightKg(Math.max(0.5, Number(e.target.value) || 1))}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white font-mono"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Dimensions (L x W x H)</label>
-                <input
-                  type="text"
-                  value={dimensions}
-                  onChange={e => setDimensions(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Boxes / Quantity</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={packageQuantity}
-                  onChange={e => setPackageQuantity(Math.max(1, Number(e.target.value) || 1))}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white font-mono"
-                />
-              </div>
-              <div className="flex items-end pb-1">
-                <label className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-sky-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isFragile}
-                    onChange={e => setIsFragile(e.target.checked)}
-                    className="w-4 h-4 accent-indigo-500"
-                  />
-                  <span>Fragile / Handle With Care</span>
-                </label>
-              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setCargoItems(prev => [
+                    ...prev,
+                    {
+                      id: `item_${Date.now()}`,
+                      name: '',
+                      category: 'Electronics & Fragile Goods',
+                      description: '',
+                      weightKg: 5,
+                      lengthCm: 30,
+                      widthCm: 25,
+                      heightCm: 20,
+                      quantity: 1,
+                      isFragile: false,
+                      specialInstructions: '',
+                    },
+                  ])
+                }
+                className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-sky-300 text-xs font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Another Product
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Package Description</label>
-                <input
-                  type="text"
-                  value={packageType}
-                  onChange={e => setPackageType(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Handling Instructions</label>
-                <input
-                  type="text"
-                  value={specialInstructions}
-                  onChange={e => setSpecialInstructions(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
-                />
-              </div>
+            <div className="space-y-3">
+              {cargoItems.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/70 border border-indigo-100 dark:border-zinc-800 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase text-indigo-600 dark:text-sky-400">
+                      Product #{idx + 1}
+                    </span>
+                    {cargoItems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setCargoItems(prev => prev.filter(x => x.id !== item.id))}
+                        className="text-rose-500 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Product / Goods Name *</label>
+                      <input
+                        type="text"
+                        required
+                        value={item.name}
+                        onChange={e =>
+                          setCargoItems(prev => prev.map(x => (x.id === item.id ? { ...x, name: e.target.value } : x)))
+                        }
+                        placeholder="e.g. Dining Table, Laptop Carton, Auto Parts"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Goods Category</label>
+                      <select
+                        value={item.category}
+                        onChange={e =>
+                          setCargoItems(prev => prev.map(x => (x.id === item.id ? { ...x, category: e.target.value } : x)))
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
+                      >
+                        <option>Documents &amp; Small Parcels</option>
+                        <option>Electronics &amp; Fragile Goods</option>
+                        <option>Furniture &amp; Home Appliances</option>
+                        <option>Wholesale &amp; Commercial Trade</option>
+                        <option>Hardware &amp; Timber</option>
+                        <option>FMCG &amp; Pantry Stock</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Weight/unit (kg) *</label>
+                      <input
+                        type="number"
+                        min={0.5}
+                        max={3500}
+                        step={0.5}
+                        value={item.weightKg}
+                        onChange={e =>
+                          setCargoItems(prev =>
+                            prev.map(x => (x.id === item.id ? { ...x, weightKg: Math.max(0.5, Number(e.target.value) || 0.5) } : x))
+                          )
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Length (cm) *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={600}
+                        value={item.lengthCm}
+                        onChange={e =>
+                          setCargoItems(prev =>
+                            prev.map(x => (x.id === item.id ? { ...x, lengthCm: Math.max(1, Number(e.target.value) || 1) } : x))
+                          )
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Width (cm) *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={400}
+                        value={item.widthCm}
+                        onChange={e =>
+                          setCargoItems(prev =>
+                            prev.map(x => (x.id === item.id ? { ...x, widthCm: Math.max(1, Number(e.target.value) || 1) } : x))
+                          )
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Height (cm) *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={400}
+                        value={item.heightCm}
+                        onChange={e =>
+                          setCargoItems(prev =>
+                            prev.map(x => (x.id === item.id ? { ...x, heightCm: Math.max(1, Number(e.target.value) || 1) } : x))
+                          )
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-600 dark:text-zinc-400 mb-1">Packages Qty *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={500}
+                        value={item.quantity}
+                        onChange={e =>
+                          setCargoItems(prev =>
+                            prev.map(x => (x.id === item.id ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x))
+                          )
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={item.description}
+                      onChange={e =>
+                        setCargoItems(prev => prev.map(x => (x.id === item.id ? { ...x, description: e.target.value } : x)))
+                      }
+                      placeholder="Product description / contents..."
+                      className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
+                    />
+                    <div className="flex items-center gap-3">
+                      <label className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-sky-300 cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={item.isFragile}
+                          onChange={e =>
+                            setCargoItems(prev => prev.map(x => (x.id === item.id ? { ...x, isFragile: e.target.checked } : x)))
+                          }
+                          className="w-4 h-4 accent-indigo-500"
+                        />
+                        <span>Fragile</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={item.specialInstructions}
+                        onChange={e =>
+                          setCargoItems(prev =>
+                            prev.map(x => (x.id === item.id ? { ...x, specialInstructions: e.target.value } : x))
+                          )
+                        }
+                        placeholder="Special handling instructions..."
+                        className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Loading helper, schedule & photo upload */}
@@ -934,15 +1114,21 @@ export default function DeliverPage() {
             </div>
           </div>
 
-          {/* 3. VEHICLE SELECTION (ADMIN-CONFIGURABLE FLEET & DYNAMIC FARES) */}
+          {/* 3. INTELLIGENT VEHICLE RECOMMENDATION (WEIGHT + DIMENSIONS MATCHING) */}
           <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3 shadow-xl">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <Truck className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
-                <span>3. Select Vehicle Category ({weightKg} kg)</span>
+                <span>3. Intelligent Vehicle Match ({combinedWeightKg} kg &bull; {dimensions})</span>
               </h2>
-              {quoting && <span className="text-[11px] text-indigo-600 dark:text-sky-400 animate-pulse">Recalculating fares...</span>}
+              {quoting && <span className="text-[11px] text-indigo-600 dark:text-sky-400 animate-pulse">Calculating capacity &amp; fares...</span>}
             </div>
+
+            {noSuitableVehicle && (
+              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-500 dark:text-rose-300 font-bold">
+                Cargo ({combinedWeightKg} kg, {dimensions}) exceeds maximum configured capacity of all currently available vehicles. Please reduce weight/dimensions or split into multiple shipments.
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {quotes.map(q => {
@@ -951,13 +1137,14 @@ export default function DeliverPage() {
                   <button
                     key={q.vehicle.type}
                     type="button"
-                    onClick={() => setSelectedVehicleType(q.vehicle.type)}
-                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex gap-3 ${
+                    disabled={!q.isCompatible}
+                    onClick={() => q.isCompatible && setSelectedVehicleType(q.vehicle.type)}
+                    className={`p-3.5 rounded-2xl border text-left transition-all flex gap-3 ${
                       isSelected
-                        ? 'bg-indigo-500/15 border-sky-400 shadow-lg'
-                        : !q.isCompatibleWeight
-                        ? 'bg-slate-50/40 dark:bg-zinc-900/40 border-indigo-100 dark:border-zinc-800 opacity-50'
-                        : 'bg-slate-50/80 dark:bg-zinc-900/80 border-indigo-100 dark:border-zinc-800 hover:border-zinc-600'
+                        ? 'bg-indigo-500/15 border-sky-400 shadow-lg cursor-pointer'
+                        : !q.isCompatible
+                        ? 'bg-slate-50/40 dark:bg-zinc-900/40 border-indigo-100 dark:border-zinc-800 opacity-50 cursor-not-allowed'
+                        : 'bg-slate-50/80 dark:bg-zinc-900/80 border-indigo-100 dark:border-zinc-800 hover:border-indigo-400 cursor-pointer'
                     }`}
                   >
                     <img
@@ -967,18 +1154,25 @@ export default function DeliverPage() {
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-black text-slate-900 dark:text-white leading-tight">{q.vehicle.name}</span>
+                        <div className="min-w-0">
+                          <span className="text-xs font-black text-slate-900 dark:text-white leading-tight block truncate">{q.vehicle.name}</span>
+                          {q.isRecommended && q.isCompatible && (
+                            <span className="inline-block mt-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
+                              Recommended Best Fit
+                            </span>
+                          )}
+                        </div>
                         <span className="text-sm font-black text-indigo-600 dark:text-sky-400 shrink-0">
                           ₹{Math.round(q.pricing.totalAmount)}
                         </span>
                       </div>
-                      <p className="text-[10px] text-slate-600 dark:text-zinc-400 line-clamp-1">{q.vehicle.subtitle}</p>
-                      <div className="flex items-center justify-between text-[10px] pt-0.5">
-                        <span className={q.isCompatibleWeight ? 'text-teal-600 dark:text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                          Max {q.vehicle.maxPayloadKg} kg
+                      <p className="text-[10px] text-slate-600 dark:text-zinc-400 line-clamp-1">{q.vehicle.dimensionsLabel} &bull; {q.vehicle.subtitle}</p>
+                      <div className="flex items-center justify-between text-[10px] pt-0.5 gap-2">
+                        <span className={q.isCompatible ? 'text-teal-600 dark:text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                          {q.isCompatible ? `Max ${q.vehicle.maxPayloadKg}kg` : q.compatibilityReason}
                         </span>
-                        <span className="text-slate-700 dark:text-zinc-300">
-                          Arrives ~{q.pricing.driverArrivalMins}m &bull; ETA {q.pricing.estimatedEtaMins}m
+                        <span className="text-slate-700 dark:text-zinc-300 shrink-0">
+                          Pickup ~{q.pricing.driverArrivalMins}m &bull; {q.pricing.estimatedEtaMins}m
                         </span>
                       </div>
                     </div>
@@ -1052,7 +1246,7 @@ export default function DeliverPage() {
                 </div>
                 {activeQuote.pricing.weightSurcharge > 0 && (
                   <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                    <span>Extra Weight Surcharge ({weightKg} kg)</span>
+                    <span>Extra Weight Surcharge ({combinedWeightKg} kg)</span>
                     <span>₹{activeQuote.pricing.weightSurcharge.toFixed(2)}</span>
                   </div>
                 )}
@@ -1133,8 +1327,8 @@ export default function DeliverPage() {
 
             <button
               type="submit"
-              disabled={bookingLoading || quoting}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60"
+              disabled={bookingLoading || quoting || noSuitableVehicle || (activeQuote && !activeQuote.isCompatible)}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {bookingLoading ? (
                 <>

@@ -3,16 +3,19 @@ import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
 import type { PlatformListingRecord } from '@/lib/server/platformTypes';
+import { checkVehicleCompatibility, parseDimensionsCm } from '@/lib/server/pricingEngine';
 import type { DeliveryVehicleType } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
-function autoVehicleForWeight(weightKg: number): DeliveryVehicleType {
-  if (weightKg <= 20) return 'TWO_WHEELER';
-  if (weightKg <= 400) return 'THREE_WHEELER_AUTO';
-  if (weightKg <= 750) return 'TATA_ACE_MINI_TRUCK';
-  if (weightKg <= 1250) return 'PICKUP_8FT';
-  return 'EICHER_14FT';
+function autoVehicleForCargo(weightKg: number, dimensions: string): DeliveryVehicleType {
+  const db = readPlatformDb();
+  const dims = parseDimensionsCm(dimensions);
+  const candidates = [...db.vehicleCategories]
+    .filter(v => v.isAvailable)
+    .sort((a, b) => a.maxPayloadKg - b.maxPayloadKg);
+  const match = candidates.find(v => checkVehicleCompatibility(v, weightKg, dims).isCompatible);
+  return match?.type || 'EICHER_14FT';
 }
 
 export async function GET(request: Request) {
@@ -66,6 +69,21 @@ export async function POST(request: Request) {
     const isAdmin = auth.user.role === 'ADMIN';
     const isDraft = body.status === 'DRAFT';
 
+    if (!isAdmin && !isDraft) {
+      const dbSnap = readPlatformDb();
+      const sellerRec = dbSnap.sellers.find(s => s.userId === auth.user.id);
+      if (!sellerRec || sellerRec.kycStatus !== 'APPROVED') {
+        const statusMsg = sellerRec ? sellerRec.kycStatus : 'NOT_SUBMITTED';
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Seller verification status is ${statusMsg}. Only Admin-approved sellers can publish listings publicly.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const listing: PlatformListingRecord = {
       id: body.id || `lst-${Date.now()}`,
       title,
@@ -96,7 +114,9 @@ export async function POST(request: Request) {
       weightKg,
       dimensions: String(body.dimensions || '40 x 30 x 20 cm'),
       eligibleForDelivery: body.eligibleForDelivery !== false,
-      recommendedVehicle: body.recommendedVehicle || autoVehicleForWeight(weightKg),
+      recommendedVehicle:
+        body.recommendedVehicle ||
+        autoVehicleForCargo(weightKg, String(body.dimensions || '40 x 30 x 20 cm')),
       status: isDraft ? 'DRAFT' : isAdmin ? 'ACTIVE' : 'PENDING_APPROVAL',
       verificationStatus: isAdmin ? 'APPROVED' : 'PENDING',
       isFeatured: false,

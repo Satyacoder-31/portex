@@ -127,6 +127,36 @@ export interface KycDocumentRecord {
   createdAt: string;
 }
 
+export interface DriverVehicleRecord {
+  id: string;
+  driverId: string;
+  vehicleType: DeliveryVehicleType;
+  vehicleModel: string;
+  regNumber: string;
+  maxPayloadKg: number;
+  maxLengthCm: number;
+  maxWidthCm: number;
+  maxHeightCm: number;
+  dimensionsLabel: string;
+  vehiclePhotos: string[];
+  rcNumber: string;
+  rcDocUrl?: string;
+  insuranceNumber: string;
+  insuranceDocUrl?: string;
+  fitnessCertNo: string;
+  fitnessDocUrl?: string;
+  pollutionCertNo: string;
+  pucDocUrl?: string;
+  otherDocs?: Array<{ name: string; number?: string; fileUrl: string }>;
+  kycStatus: KycApprovalStatus;
+  reviewNotes?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface DriverPartnerRecord {
   id: string;
   userId: string;
@@ -143,10 +173,13 @@ export interface DriverPartnerRecord {
   rating: number;
   totalTrips: number;
   kycStatus: KycApprovalStatus;
+  kycReviewNotes?: string;
   vehicleType: DeliveryVehicleType;
   vehicleModel: string;
   vehicleRegNumber: string;
   maxPayloadKg: number;
+  activeVehicleId?: string;
+  vehicles?: DriverVehicleRecord[];
   aadhaarMasked: string;
   panNumber: string;
   drivingLicense: string;
@@ -175,6 +208,15 @@ export interface SellerPartnerRecord {
   storeName: string;
   badgeType: string;
   kycStatus: KycApprovalStatus;
+  address?: string;
+  profilePhotoUrl?: string;
+  identityDocType?: string;
+  identityDocNumber?: string;
+  identityDocUrl?: string;
+  businessDocUrl?: string;
+  reviewNotes?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
   panNumber: string;
   gstin?: string;
   bankAccountNo: string;
@@ -193,6 +235,9 @@ export interface VehicleCategoryConfig {
   imageUrl: string;
   suitableGoods: string[];
   maxPayloadKg: number;
+  maxLengthCm?: number;
+  maxWidthCm?: number;
+  maxHeightCm?: number;
   dimensionsLabel: string;
   baseFare: number;
   perKmRate: number;
@@ -249,6 +294,8 @@ export interface FareBreakdown {
   totalAmount: number;
   driverEarning: number;
   platformCommission: number;
+  platformCharge?: number;
+  incentiveBonus?: number;
   estimatedEtaMins: number;
   driverArrivalMins: number;
 }
@@ -285,6 +332,21 @@ export interface DeliveryLocationPing {
   recordedAt: string;
 }
 
+export interface ShipmentItemRecord {
+  id: string;
+  name: string;
+  category: string;
+  description?: string;
+  weightKg: number;
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  quantity: number;
+  isFragile: boolean;
+  specialInstructions?: string;
+  photos?: string[];
+}
+
 export interface PlatformDeliveryRecord {
   id: string;
   trackingNumber: string;
@@ -295,6 +357,8 @@ export interface PlatformDeliveryRecord {
   driverName?: string;
   driverPhone?: string;
   driverAvatar?: string;
+  driverVehicleId?: string;
+  driverVehicleModel?: string;
   driverVehicleNo?: string;
   driverRating?: number;
   driverLat?: number;
@@ -321,10 +385,14 @@ export interface PlatformDeliveryRecord {
     lng: number;
   };
   stops: DeliveryStopPoint[];
+  shipmentItems?: ShipmentItemRecord[];
   packageType: string;
   packageCategory: string;
   packageWeightKg: number;
   packageQuantity?: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
   isFragile?: boolean;
   dimensions: string;
   parcelPhotos: string[];
@@ -425,6 +493,8 @@ export interface PlatformListingRecord {
   updatedAt: string;
 }
 
+export type OrderFulfillmentMode = 'PORTER_DELIVERY' | 'SELF_PICKUP';
+
 export interface PlatformOrderRecord {
   id: string;
   orderNumber: string;
@@ -435,6 +505,14 @@ export interface PlatformOrderRecord {
   listingId: string;
   listingTitle: string;
   listingImage: string;
+  fulfillmentMode: OrderFulfillmentMode;
+  selfPickupStatus?: 'AWAITING_SELLER_CONFIRM' | 'READY_FOR_PICKUP' | 'COMPLETED';
+  handoverCodeHash?: string;
+  handoverCodePreview?: string;
+  sellerConfirmedAt?: string;
+  handoverCompletedAt?: string;
+  sellerAddress?: string;
+  sellerPhone?: string;
   productPrice: number;
   deliveryFee: number;
   platformFee: number;
@@ -450,6 +528,35 @@ export interface PlatformOrderRecord {
   disputeWindowEndsAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface DriverEarningRecord {
+  id: string;
+  driverId: string;
+  deliveryId: string;
+  trackingNumber: string;
+  vehicleType: DeliveryVehicleType;
+  customerFare: number;
+  platformCharge: number;
+  commissionDeduction: number;
+  incentiveBonus: number;
+  otherDeductions: number;
+  netEarning: number;
+  status: 'PENDING' | 'AVAILABLE' | 'SETTLED';
+  settledPayoutId?: string;
+  createdAt: string;
+}
+
+export interface AdminVerificationLogRecord {
+  id: string;
+  adminId: string;
+  adminName: string;
+  targetType: 'DRIVER' | 'DRIVER_VEHICLE' | 'SELLER' | 'LISTING';
+  targetId: string;
+  targetUserId?: string;
+  decision: KycApprovalStatus | 'APPROVED' | 'REJECTED';
+  reason?: string;
+  createdAt: string;
 }
 
 export interface PlatformPaymentRecord {
@@ -489,7 +596,7 @@ export interface PlatformPayoutRecord {
   driverName: string;
   amount: number;
   bankAccount: string;
-  status: 'PENDING' | 'PROCESSING' | 'COMPLETED';
+  status: 'PENDING' | 'PROCESSING' | 'PAID' | 'COMPLETED' | 'FAILED' | 'REVERSED';
   referenceId: string;
   createdAt: string;
 }
@@ -658,6 +765,8 @@ export interface PlatformBusinessSettings {
   referralRewardInr: number;
   nightSurchargePercent: number;
   nightHoursEnabled: boolean;
+  driverPlatformChargeFlat?: number;
+  driverIncentivePerTrip?: number;
 }
 
 export interface BusinessDockLocation {

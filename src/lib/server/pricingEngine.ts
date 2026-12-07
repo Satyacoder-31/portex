@@ -1,7 +1,156 @@
 import type { DeliveryVehicleType } from '@/types';
-import { readPlatformDb } from './platformStore';
-import type { FareBreakdown, VehicleCategoryConfig } from './platformTypes';
+import { DEFAULT_VEHICLE_DIMENSIONS_CM, readPlatformDb } from './platformStore';
+import type { FareBreakdown, PlatformCoupon, ShipmentItemRecord, VehicleCategoryConfig } from './platformTypes';
 import { getOlaDirections } from './olaMaps/routingService';
+
+export interface CargoDimensionsCm {
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+}
+
+export interface ShipmentItemInput {
+  name?: string;
+  category?: string;
+  description?: string;
+  weightKg: number;
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  quantity?: number;
+  isFragile?: boolean;
+  specialInstructions?: string;
+  photos?: string[];
+}
+
+export function parseDimensionsCm(raw?: string): CargoDimensionsCm {
+  if (!raw || typeof raw !== 'string') {
+    return { lengthCm: 30, widthCm: 25, heightCm: 20 };
+  }
+  const nums = raw.match(/\d+(?:\.\d+)?/g)?.map(Number).filter(n => Number.isFinite(n) && n > 0) || [];
+  if (nums.length < 3) {
+    return { lengthCm: 30, widthCm: 25, heightCm: 20 };
+  }
+  const isFeet = /\bft\b|feet|foot/i.test(raw);
+  const factor = isFeet ? 30.48 : 1;
+  return {
+    lengthCm: Math.round(nums[0] * factor),
+    widthCm: Math.round(nums[1] * factor),
+    heightCm: Math.round(nums[2] * factor),
+  };
+}
+
+export function computeCombinedCargoMetrics(params: {
+  items?: ShipmentItemInput[];
+  weightKg?: number;
+  dimensions?: string | CargoDimensionsCm;
+  packageQuantity?: number;
+}): {
+  combinedWeightKg: number;
+  dimensionsCm: CargoDimensionsCm;
+  dimensionsLabel: string;
+  normalizedItems: ShipmentItemRecord[];
+} {
+  const { items, weightKg, dimensions, packageQuantity } = params;
+  if (Array.isArray(items) && items.length > 0) {
+    let totalWeight = 0;
+    let maxL = 0;
+    let maxW = 0;
+    let totalStackedH = 0;
+    const normalizedItems: ShipmentItemRecord[] = items.map((item, idx) => {
+      const qty = Math.max(1, Math.round(Number(item.quantity) || 1));
+      const w = Math.max(0.1, Number(item.weightKg) || 1);
+      const l = Math.max(1, Math.round(Number(item.lengthCm) || 30));
+      const wi = Math.max(1, Math.round(Number(item.widthCm) || 20));
+      const h = Math.max(1, Math.round(Number(item.heightCm) || 15));
+      totalWeight += w * qty;
+      maxL = Math.max(maxL, l);
+      maxW = Math.max(maxW, wi);
+      totalStackedH += h * qty;
+      return {
+        id: `itm_${Date.now()}_${idx}`,
+        name: String(item.name || `Item ${idx + 1}`).trim(),
+        category: String(item.category || 'General Goods').trim(),
+        description: item.description ? String(item.description).trim() : undefined,
+        weightKg: Math.round(w * 100) / 100,
+        lengthCm: l,
+        widthCm: wi,
+        heightCm: h,
+        quantity: qty,
+        isFragile: Boolean(item.isFragile),
+        specialInstructions: item.specialInstructions ? String(item.specialInstructions).trim() : undefined,
+        photos: Array.isArray(item.photos) ? item.photos.slice(0, 4) : [],
+      };
+    });
+    const combinedWeightKg = Math.round(Math.max(0.5, totalWeight) * 100) / 100;
+    // Cap stacked height heuristically if multiple small items can sit side by side up to 2x footprint
+    const effectiveH = Math.round(totalStackedH);
+    const dims = { lengthCm: maxL, widthCm: maxW, heightCm: effectiveH };
+    return {
+      combinedWeightKg,
+      dimensionsCm: dims,
+      dimensionsLabel: `${dims.lengthCm} x ${dims.widthCm} x ${dims.heightCm} cm`,
+      normalizedItems,
+    };
+  }
+
+  const parsed = typeof dimensions === 'object' && dimensions !== null
+    ? {
+        lengthCm: Math.max(1, Math.round(dimensions.lengthCm)),
+        widthCm: Math.max(1, Math.round(dimensions.widthCm)),
+        heightCm: Math.max(1, Math.round(dimensions.heightCm)),
+      }
+    : parseDimensionsCm(typeof dimensions === 'string' ? dimensions : undefined);
+
+  const qty = Math.max(1, Math.round(Number(packageQuantity) || 1));
+  const combinedWeightKg = Math.round(Math.max(0.5, Number(weightKg) || 10) * 100) / 100;
+  const dims = qty > 1
+    ? { lengthCm: parsed.lengthCm, widthCm: parsed.widthCm, heightCm: parsed.heightCm * qty }
+    : parsed;
+
+  return {
+    combinedWeightKg,
+    dimensionsCm: dims,
+    dimensionsLabel: `${dims.lengthCm} x ${dims.widthCm} x ${dims.heightCm} cm`,
+    normalizedItems: [],
+  };
+}
+
+export function checkVehicleCompatibility(
+  vehicle: VehicleCategoryConfig,
+  weightKg: number,
+  dims: CargoDimensionsCm
+): {
+  isCompatibleWeight: boolean;
+  isCompatibleDimensions: boolean;
+  isCompatible: boolean;
+  compatibilityReason?: string;
+} {
+  const isCompatibleWeight = weightKg <= vehicle.maxPayloadKg;
+  const fallbackDims = DEFAULT_VEHICLE_DIMENSIONS_CM[vehicle.type] || {
+    maxLengthCm: 150,
+    maxWidthCm: 120,
+    maxHeightCm: 120,
+  };
+  const vSorted = [
+    vehicle.maxLengthCm || fallbackDims.maxLengthCm,
+    vehicle.maxWidthCm || fallbackDims.maxWidthCm,
+    vehicle.maxHeightCm || fallbackDims.maxHeightCm,
+  ].sort((a, b) => b - a);
+  const cSorted = [dims.lengthCm, dims.widthCm, dims.heightCm].sort((a, b) => b - a);
+
+  const isCompatibleDimensions =
+    cSorted[0] <= vSorted[0] && cSorted[1] <= vSorted[1] && cSorted[2] <= vSorted[2];
+
+  const isCompatible = isCompatibleWeight && isCompatibleDimensions;
+  let compatibilityReason: string | undefined;
+  if (!isCompatibleWeight) {
+    compatibilityReason = `Weight ${weightKg}kg exceeds ${vehicle.maxPayloadKg}kg payload limit`;
+  } else if (!isCompatibleDimensions) {
+    compatibilityReason = `Dimensions ${dims.lengthCm}x${dims.widthCm}x${dims.heightCm}cm exceed ${vSorted.join('x')}cm bay`;
+  }
+  return { isCompatibleWeight, isCompatibleDimensions, isCompatible, compatibilityReason };
+}
 
 export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
@@ -20,6 +169,9 @@ export interface FareQuoteInput {
   waypoints?: Array<{ lat: number; lng: number }>;
   vehicleType?: DeliveryVehicleType;
   weightKg: number;
+  dimensions?: string | CargoDimensionsCm;
+  items?: ShipmentItemInput[];
+  packageQuantity?: number;
   needLoadingHelper?: boolean;
   waitingMinutes?: number;
   promoCode?: string;
@@ -29,6 +181,10 @@ export interface FareQuoteInput {
 export interface VehicleFareQuoteItem {
   vehicle: VehicleCategoryConfig;
   isCompatibleWeight: boolean;
+  isCompatibleDimensions: boolean;
+  isCompatible: boolean;
+  isRecommended: boolean;
+  compatibilityReason?: string;
   pricing: FareBreakdown;
 }
 
@@ -41,6 +197,11 @@ export interface DynamicQuoteResult {
   pricingVersion: number;
   appliedPromoCode?: string;
   promoError?: string;
+  combinedWeightKg: number;
+  combinedDimensions: CargoDimensionsCm;
+  combinedDimensionsLabel: string;
+  recommendedVehicleType?: DeliveryVehicleType;
+  noSuitableVehicle: boolean;
   quotes: VehicleFareQuoteItem[];
   selectedQuote: VehicleFareQuoteItem;
 }
@@ -214,8 +375,15 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
     }
   }
 
+  const cargo = computeCombinedCargoMetrics({
+    items: input.items,
+    weightKg: input.weightKg,
+    dimensions: input.dimensions,
+    packageQuantity: input.packageQuantity,
+  });
+
   // 4. Promo coupon lookup (validating expiry, usage limit & vehicle restriction)
-  let appliedPromo: PlatformDatabaseCoupon | null = null;
+  let appliedPromo: PlatformCoupon | null = null;
   let promoError: string | undefined;
   let appliedPromoCode: string | undefined;
 
@@ -242,8 +410,11 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
       : 1;
   const effectivePeakMultiplier = round2(peakMultiplier * nightMultiplier);
 
-  const activeVehicles = db.vehicleCategories.filter(v => v.isAvailable);
-  const quotes: VehicleFareQuoteItem[] = activeVehicles.map(vehicle => {
+  const activeVehicles = db.vehicleCategories
+    .filter(v => v.isAvailable)
+    .sort((a, b) => a.maxPayloadKg - b.maxPayloadKg);
+
+  const rawQuotes = activeVehicles.map(vehicle => {
     const vDuration = routeSource === 'OLA_MAPS' ? durationMins : Math.max(6, Math.round((distanceKm / vehicle.avgSpeedKmph) * 60));
     const promoEligibleForVehicle =
       appliedPromo &&
@@ -257,7 +428,7 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
       vehicle,
       distanceKm,
       durationMins: vDuration,
-      weightKg: input.weightKg,
+      weightKg: cargo.combinedWeightKg,
       waypointCount: waypoints.length,
       needLoadingHelper: Boolean(input.needLoadingHelper),
       waitingMinutes: input.waitingMinutes || 0,
@@ -269,20 +440,28 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
       membershipDiscountPct,
       promo: promoEligibleForVehicle,
     });
+    const compat = checkVehicleCompatibility(vehicle, cargo.combinedWeightKg, cargo.dimensionsCm);
     return {
       vehicle,
-      isCompatibleWeight: input.weightKg <= vehicle.maxPayloadKg,
+      ...compat,
+      isRecommended: false,
       pricing,
     };
   });
+
+  const bestFit = rawQuotes.find(q => q.isCompatible);
+  const quotes: VehicleFareQuoteItem[] = rawQuotes.map(q => ({
+    ...q,
+    isRecommended: Boolean(bestFit && bestFit.vehicle.type === q.vehicle.type),
+  }));
 
   if (appliedPromo && quotes.length > 0 && quotes.every(q => q.pricing.promoDiscount === 0)) {
     promoError = `Promo "${appliedPromo.code}" requires minimum order ₹${appliedPromo.minOrderAmount} on eligible vehicles.`;
   }
 
   const preferred =
-    quotes.find(q => q.vehicle.type === input.vehicleType && q.isCompatibleWeight) ||
-    quotes.find(q => q.isCompatibleWeight) ||
+    quotes.find(q => q.vehicle.type === input.vehicleType && q.isCompatible) ||
+    bestFit ||
     quotes[quotes.length - 1];
 
   return {
@@ -294,6 +473,11 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
     pricingVersion: db.settings.pricingVersion || 1,
     appliedPromoCode,
     promoError,
+    combinedWeightKg: cargo.combinedWeightKg,
+    combinedDimensions: cargo.dimensionsCm,
+    combinedDimensionsLabel: cargo.dimensionsLabel,
+    recommendedVehicleType: bestFit?.vehicle.type,
+    noSuitableVehicle: !bestFit,
     quotes,
     selectedQuote: preferred,
   };

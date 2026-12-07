@@ -55,6 +55,7 @@ export default function DriverDashboardPage() {
   const [radarJobs, setRadarJobs] = useState<any[]>([]);
   const [fleetDeliveries, setFleetDeliveries] = useState<any[]>([]);
   const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
+  const [driverEarningsLedger, setDriverEarningsLedger] = useState<any[]>([]);
   const [withdrawalRequests, setWithdrawalRequests] = useState<any[]>([]);
   const [balanceSummary, setBalanceSummary] = useState<any>(null);
   const [withdrawAmount, setWithdrawAmount] = useState<number>(500);
@@ -65,6 +66,19 @@ export default function DriverDashboardPage() {
   const [resAddress, setResAddress] = useState('');
   const [serverDeliveries, setServerDeliveries] = useState<any[]>([]);
   const [podModalOpen, setPodModalOpen] = useState(false);
+
+  // Add Vehicle Modal / Form State
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [newVehType, setNewVehType] = useState('TWO_WHEELER');
+  const [newVehModel, setNewVehModel] = useState('');
+  const [newVehReg, setNewVehReg] = useState('');
+  const [newVehPayload, setNewVehPayload] = useState(20);
+  const [newVehRc, setNewVehRc] = useState('');
+  const [newVehIns, setNewVehIns] = useState('');
+  const [newVehFit, setNewVehFit] = useState('');
+  const [newVehPuc, setNewVehPuc] = useState('');
+  const [newVehPhoto, setNewVehPhoto] = useState('');
+  const [addingVehicle, setAddingVehicle] = useState(false);
 
   const loadDriverWorkspace = useCallback(async () => {
     try {
@@ -82,6 +96,7 @@ export default function DriverDashboardPage() {
           setRadarJobs(dData.openRadarJobs || []);
           setFleetDeliveries(dData.fleetDeliveries || []);
           setPayoutRecords(dData.driverPayouts || []);
+          if (Array.isArray(dData.driverEarnings)) setDriverEarningsLedger(dData.driverEarnings);
           if (dData.driver) {
             setIsDriverOnline(Boolean(dData.driver.isOnline && dData.driver.isOnDuty));
             if (dData.driver.residentialAddress) setResAddress(dData.driver.residentialAddress);
@@ -96,6 +111,7 @@ export default function DriverDashboardPage() {
         if (wData.success) {
           setBalanceSummary(wData.balanceSummary || null);
           setWithdrawalRequests(wData.withdrawalRequests || []);
+          if (Array.isArray(wData.driverEarnings)) setDriverEarningsLedger(wData.driverEarnings);
         }
       }
       if (delRes.ok) {
@@ -360,28 +376,53 @@ export default function DriverDashboardPage() {
           </div>
         </div>
 
-        {/* Vehicle Switcher & Online / Offline Switch */}
+        {/* Approved Multi-Vehicle Switcher & Online / Offline Switch */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-50 dark:bg-zinc-950 rounded-2xl border border-indigo-100 dark:border-slate-800">
-            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-2 uppercase">My Vehicle:</span>
-            {(['TWO_WHEELER', 'THREE_WHEELER_AUTO', 'TATA_ACE_MINI_TRUCK'] as const).map(vType => {
-              const isSelected = driverVehicleType === vType;
-              const label = vType === 'TWO_WHEELER' ? '🏍️ 2-Wheeler' : vType === 'THREE_WHEELER_AUTO' ? '🛺 3-Wheeler' : '🚚 Tata Ace';
-              return (
-                <button
-                  key={vType}
-                  type="button"
-                  onClick={() => setDriverVehicleType(vType)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-indigo-600 text-white shadow-sm font-black'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-white hover:bg-slate-100 dark:bg-slate-800'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-1 p-1 bg-slate-50 dark:bg-zinc-950 rounded-2xl border border-indigo-100 dark:border-slate-800 flex-wrap">
+            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-2 uppercase">Approved Vehicles:</span>
+            {serverDriver?.vehicles && serverDriver.vehicles.length > 0 ? (
+              serverDriver.vehicles.map((veh: any) => {
+                const isSelected = (serverDriver.activeVehicleId && veh.id === serverDriver.activeVehicleId) || (!serverDriver.activeVehicleId && driverVehicleType === veh.vehicleType);
+                const isApprovedVeh = veh.kycStatus === 'APPROVED';
+                return (
+                  <button
+                    key={veh.id}
+                    type="button"
+                    disabled={!isApprovedVeh}
+                    onClick={async () => {
+                      if (!isApprovedVeh) return;
+                      const res = await fetch('/api/dispatch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'toggleDuty', vehicleId: veh.id }),
+                      });
+                      const d = await res.json();
+                      if (res.ok && d.success) {
+                        setDriverVehicleType(veh.vehicleType);
+                        showToast(`Active dispatch vehicle switched to ${veh.vehicleModel} (${veh.regNumber})`);
+                        await loadDriverWorkspace();
+                      } else {
+                        showToast(d.error || 'Could not switch vehicle.');
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white shadow-sm font-black cursor-pointer'
+                        : !isApprovedVeh
+                        ? 'opacity-50 text-rose-400 cursor-not-allowed'
+                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer'
+                    }`}
+                    title={isApprovedVeh ? `Switch to ${veh.vehicleModel}` : `Status: ${veh.kycStatus} (Admin approval needed)`}
+                  >
+                    {veh.vehicleModel} {!isApprovedVeh ? `(${veh.kycStatus})` : ''}
+                  </button>
+                );
+              })
+            ) : (
+              <span className="text-xs px-2 py-1 text-slate-600 dark:text-slate-300 font-semibold">
+                {driverProfile.vehicleModel}
+              </span>
+            )}
           </div>
 
           <button
@@ -519,17 +560,17 @@ export default function DriverDashboardPage() {
         })()
       )}
 
-      {/* KPI Earnings Cards */}
+      {/* KPI Earnings Cards (Live Backend Balance + Immutable Trip Ledger) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            Today’s Earnings
+            Today&apos;s Earnings
           </span>
           <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-            ₹{driverEarnings.today.toLocaleString('en-IN')}
+            ₹{(balanceSummary?.todayEarnings ?? 0).toLocaleString('en-IN')}
           </div>
           <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1 block">
-            +₹420 incentive earned
+            +₹{(balanceSummary?.incentivesEarned ?? driverProfile.incentivesEarned ?? 0).toLocaleString('en-IN')} total incentives
           </span>
         </div>
 
@@ -538,20 +579,22 @@ export default function DriverDashboardPage() {
             This Week
           </span>
           <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-            ₹{driverEarnings.thisWeek.toLocaleString('en-IN')}
+            ₹{(balanceSummary?.weeklyEarnings ?? 0).toLocaleString('en-IN')}
           </div>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">34 trips completed</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            {balanceSummary?.totalCompletedTrips ?? driverProfile.totalTrips} completed trips
+          </span>
         </div>
 
         <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
-            Monthly Payout
+            Available Balance
           </span>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-            ₹{driverEarnings.thisMonth.toLocaleString('en-IN')}
+          <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-sky-400 mt-1">
+            ₹{(balanceSummary?.availableBalance ?? 0).toLocaleString('en-IN')}
           </div>
           <span className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold mt-1 block">
-            Direct Bank Settlement
+            Lifetime ₹{(balanceSummary?.totalEarnings ?? driverProfile.totalEarnings).toLocaleString('en-IN')}
           </span>
         </div>
 
@@ -560,10 +603,10 @@ export default function DriverDashboardPage() {
             Partner Rating
           </span>
           <div className="text-2xl sm:text-3xl font-black text-indigo-500 mt-1">
-            {driverEarnings.rating} ★
+            {driverProfile.rating} ★
           </div>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
-            {driverEarnings.completedTrips} total trips
+            Paid: ₹{(balanceSummary?.paidAmount ?? 0).toLocaleString('en-IN')}
           </span>
         </div>
       </div>
@@ -1023,8 +1066,8 @@ export default function DriverDashboardPage() {
                       <MapPin className="w-3.5 h-3.5" />
                       2. Destination (Drop Location)
                     </span>
-                    <span className="font-mono text-[11px] text-white font-black bg-indigo-600 px-2.5 py-0.5 rounded-lg">
-                      Drop OTP: {activeTrip.dropOtp || activeTrip.drop?.otp || '8302'}
+                    <span className="font-mono text-[10px] text-white font-black bg-indigo-600 px-2.5 py-0.5 rounded-lg">
+                      {activeTrip.otps?.delivery?.verifiedAt ? '✓ Drop OTP Verified' : 'Ask Receiver for 4-Digit Drop OTP'}
                     </span>
                   </div>
                   <p className="font-extrabold text-sm text-slate-900 dark:text-white">{activeTrip.drop.contactName}</p>
@@ -1045,9 +1088,8 @@ export default function DriverDashboardPage() {
               <OlaMapsNavigation
                 booking={activeTrip}
                 isDriverView={true}
-                onPickupOtpSubmit={(otp) => {
-                  handleVerifyPickup(otp);
-                  return true;
+                onPickupOtpSubmit={async (otp) => {
+                  return await handleVerifyPickup(otp);
                 }}
                 onDropOtpSubmit={() => {
                   setPodModalOpen(true);
@@ -1143,9 +1185,9 @@ export default function DriverDashboardPage() {
 
                   <div className="flex flex-col sm:items-end justify-between gap-2 flex-shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-200 dark:border-slate-700">
                     <div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block sm:text-right">Driver Payout</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block sm:text-right">Driver Net Payout</span>
                       <span className="text-lg font-black text-emerald-500 block sm:text-right">
-                        ₹{(del.fare?.total || del.pricing?.totalAmount || 380).toLocaleString('en-IN')}
+                        ₹{(del.pricing?.driverEarning ?? del.pricing?.totalAmount ?? 380).toLocaleString('en-IN')}
                       </span>
                     </div>
 
@@ -1168,32 +1210,282 @@ export default function DriverDashboardPage() {
         </div>
       )}
 
-      {/* Tab 2: Vehicle Management */}
+      {/* Tab 2: Multi-Vehicle Fleet Registration & Approvals */}
       {activeTab === 'vehicle' && (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <h3 className="font-bold text-base text-slate-900 dark:text-white">Registered Fleet Vehicle</h3>
-              <p className="text-xs text-slate-500">RC &amp; Commercial Permit Details</p>
+              <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                Registered Vehicles ({serverDriver?.vehicles?.length || 1})
+              </h3>
+              <p className="text-xs text-slate-500">
+                Register multiple vehicles. Each vehicle requires individual Admin RC, Insurance &amp; Fitness approval before receiving dispatch orders.
+              </p>
             </div>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 text-xs font-bold">
-              {driverProfile.kycStatus}
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowAddVehicle(!showAddVehicle)}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-black cursor-pointer"
+            >
+              {showAddVehicle ? 'Close Form' : '+ Register Additional Vehicle'}
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Make &amp; Model</span>
-              <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.vehicleModel}</span>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Registration Number</span>
-              <span className="font-mono font-bold text-sm text-blue-600 dark:text-blue-400">{driverProfile.vehicleNumber}</span>
-            </div>
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50">
-              <span className="text-slate-500 dark:text-slate-400 block text-[10px] uppercase">Cargo Payload Limit</span>
-              <span className="font-bold text-sm text-slate-900 dark:text-white">{driverProfile.maxPayloadKg} kg</span>
-            </div>
+          {showAddVehicle && (
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                setAddingVehicle(true);
+                try {
+                  const res = await fetch('/api/dispatch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      action: 'addVehicle',
+                      vehicleType: newVehType,
+                      vehicleModel: newVehModel,
+                      regNumber: newVehReg,
+                      maxPayloadKg: newVehPayload,
+                      rcNumber: newVehRc || newVehReg,
+                      insuranceNumber: newVehIns,
+                      fitnessCertNo: newVehFit,
+                      pollutionCertNo: newVehPuc,
+                      vehiclePhotos: newVehPhoto ? [newVehPhoto] : [],
+                    }),
+                  });
+                  const d = await res.json();
+                  if (!res.ok || !d.success) {
+                    showToast(d.error || 'Could not register vehicle.');
+                    return;
+                  }
+                  showToast('Vehicle registered and queued for Admin document verification!');
+                  setShowAddVehicle(false);
+                  setNewVehModel('');
+                  setNewVehReg('');
+                  setNewVehRc('');
+                  setNewVehIns('');
+                  setNewVehFit('');
+                  setNewVehPuc('');
+                  setNewVehPhoto('');
+                  await loadDriverWorkspace();
+                } finally {
+                  setAddingVehicle(false);
+                }
+              }}
+              className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-indigo-200 dark:border-indigo-800 space-y-3 text-xs"
+            >
+              <h4 className="font-black text-indigo-600 dark:text-sky-400 uppercase text-[11px]">
+                Add New Commercial Vehicle (Subject to Admin Approval)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">Vehicle Category *</label>
+                  <select
+                    value={newVehType}
+                    onChange={e => {
+                      const vt = e.target.value;
+                      setNewVehType(vt);
+                      const defaults: Record<string, number> = {
+                        TWO_WHEELER: 20,
+                        THREE_WHEELER_AUTO: 400,
+                        ELECTRIC_CARGO: 500,
+                        TATA_ACE_MINI_TRUCK: 750,
+                        PICKUP_8FT: 1250,
+                        TEMPO_CLOSED: 1500,
+                        EICHER_14FT: 3500,
+                      };
+                      if (defaults[vt]) setNewVehPayload(defaults[vt]);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  >
+                    <option value="TWO_WHEELER">Bike / Two-Wheeler (20kg)</option>
+                    <option value="THREE_WHEELER_AUTO">Three-Wheeler Auto (400kg)</option>
+                    <option value="ELECTRIC_CARGO">Hero / EV Cargo 3W (500kg)</option>
+                    <option value="TATA_ACE_MINI_TRUCK">Tata Ace Mini Truck (750kg)</option>
+                    <option value="PICKUP_8FT">Pickup 8ft (1250kg)</option>
+                    <option value="TEMPO_CLOSED">Closed Container 9ft (1500kg)</option>
+                    <option value="EICHER_14FT">Eicher 14ft Heavy Truck (3500kg)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">Vehicle Model *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehModel}
+                    onChange={e => setNewVehModel(e.target.value)}
+                    placeholder="e.g. Hero Nyx Cargo / Tata Ace Gold"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">Registration Number *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehReg}
+                    onChange={e => setNewVehReg(e.target.value.toUpperCase())}
+                    placeholder="UP32 XY 7890"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">Max Payload (kg) *</label>
+                  <input
+                    type="number"
+                    required
+                    value={newVehPayload}
+                    onChange={e => setNewVehPayload(Number(e.target.value) || 20)}
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">RC Document No *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newVehRc}
+                    onChange={e => setNewVehRc(e.target.value.toUpperCase())}
+                    placeholder="RC-UP32..."
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">Insurance Policy No</label>
+                  <input
+                    type="text"
+                    value={newVehIns}
+                    onChange={e => setNewVehIns(e.target.value)}
+                    placeholder="INS-2026..."
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">Fitness Certificate No</label>
+                  <input
+                    type="text"
+                    value={newVehFit}
+                    onChange={e => setNewVehFit(e.target.value)}
+                    placeholder="FIT-..."
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold mb-1">PUC Certificate No</label>
+                  <input
+                    type="text"
+                    value={newVehPuc}
+                    onChange={e => setNewVehPuc(e.target.value)}
+                    placeholder="PUC-..."
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <label className="w-full py-2 px-3 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-400/30 font-bold text-center cursor-pointer">
+                    {newVehPhoto ? '✓ Photo Attached' : 'Upload Vehicle Photo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async e => {
+                        const f = e.target.files?.[0];
+                        if (f) setNewVehPhoto(await compressImageFile(f));
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={addingVehicle}
+                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black cursor-pointer"
+              >
+                {addingVehicle ? 'Submitting Vehicle...' : 'Submit Vehicle for Admin Approval'}
+              </button>
+            </form>
+          )}
+
+          {/* Individual Registered Vehicles List */}
+          <div className="space-y-3">
+            {(serverDriver?.vehicles && serverDriver.vehicles.length > 0
+              ? serverDriver.vehicles
+              : [
+                  {
+                    id: 'primary',
+                    vehicleType: driverProfile.vehicleType,
+                    vehicleModel: driverProfile.vehicleModel,
+                    regNumber: driverProfile.vehicleNumber,
+                    maxPayloadKg: driverProfile.maxPayloadKg,
+                    dimensionsLabel: 'Standard Commercial Bay',
+                    kycStatus: driverProfile.kycStatus,
+                    rcNumber: serverDriver?.rcNumber,
+                    insuranceNumber: serverDriver?.insuranceNumber,
+                    fitnessCertNo: serverDriver?.fitnessCertNo,
+                    isActive: true,
+                  },
+                ]
+            ).map((veh: any) => (
+              <div
+                key={veh.id}
+                className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+              >
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-black text-sm text-slate-900 dark:text-white">{veh.vehicleModel}</span>
+                    <span className="font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-sky-300 font-bold text-[10px]">
+                      {veh.regNumber}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        veh.kycStatus === 'APPROVED'
+                          ? 'bg-emerald-500/20 text-emerald-500'
+                          : veh.kycStatus === 'REJECTED'
+                          ? 'bg-rose-500/20 text-rose-400'
+                          : 'bg-amber-500/20 text-amber-400'
+                      }`}
+                    >
+                      {veh.kycStatus}
+                    </span>
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-400 mt-1">
+                    Category: <strong>{veh.vehicleType}</strong> &bull; Max {veh.maxPayloadKg} kg &bull; Size: {veh.dimensionsLabel}
+                  </p>
+                  <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                    RC: {veh.rcNumber} &bull; Ins: {veh.insuranceNumber} &bull; Fitness: {veh.fitnessCertNo}
+                  </p>
+                  {veh.reviewNotes && (
+                    <p className="text-[11px] text-rose-400 font-semibold mt-1">Admin Note: {veh.reviewNotes}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {veh.kycStatus === 'APPROVED' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await fetch('/api/dispatch', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ action: 'toggleDuty', vehicleId: veh.id }),
+                        });
+                        if (res.ok) {
+                          setDriverVehicleType(veh.vehicleType);
+                          showToast(`Switched active vehicle to ${veh.vehicleModel}`);
+                          loadDriverWorkspace();
+                        }
+                      }}
+                      className={`px-3.5 py-2 rounded-xl font-black cursor-pointer ${
+                        veh.isActive || serverDriver?.activeVehicleId === veh.id
+                          ? 'bg-emerald-500 text-black'
+                          : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                      }`}
+                    >
+                      {veh.isActive || serverDriver?.activeVehicleId === veh.id ? '✓ Active Vehicle' : 'Use for Dispatch'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
@@ -1380,9 +1672,51 @@ export default function DriverDashboardPage() {
             </div>
           )}
 
+          {/* Immutable Per-Trip Driver Earnings Ledger */}
           <div className="space-y-2.5 text-xs">
+            <h4 className="font-bold text-slate-800 dark:text-slate-200">
+              Completed Trip Earnings Ledger ({driverEarningsLedger.length})
+            </h4>
+            {driverEarningsLedger.length === 0 ? (
+              <p className="text-slate-500 dark:text-slate-400">
+                Each completed delivery immediately records Customer Fare, Commission/Charges &amp; Net Driver Earnings here.
+              </p>
+            ) : (
+              driverEarningsLedger.map((er: any) => (
+                <div
+                  key={er.id}
+                  className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-indigo-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-black text-indigo-600 dark:text-sky-400">
+                        #{er.trackingNumber}
+                      </span>
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500 font-bold">
+                        {er.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Fare ₹{er.customerFare} &minus; Tax ₹{er.platformCharge} &minus; Commission ₹{er.commissionDeduction} + Incentive ₹{er.incentiveBonus}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-base font-black text-emerald-500">+₹{er.netEarning}</span>
+                    <span className="block text-[10px] text-slate-400">
+                      {new Date(er.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <h4 className="font-bold text-slate-800 dark:text-slate-200">
+              Bank Settlement &amp; Payout History ({payoutRecords.length})
+            </h4>
             {payoutRecords.length === 0 ? (
-              <p className="text-slate-500 dark:text-slate-400">Complete trips to generate bank settlement records.</p>
+              <p className="text-slate-500 dark:text-slate-400">No bank settlements processed yet.</p>
             ) : (
               payoutRecords.map(p => (
                 <div key={p.id} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950/60 border border-indigo-100 dark:border-slate-800 flex items-center justify-between">

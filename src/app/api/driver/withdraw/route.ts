@@ -25,16 +25,51 @@ export async function GET(request: Request) {
     .reduce((acc, w) => acc + w.amount, 0);
   const availableBalance = Math.max(0, Math.round((totalGross - withdrawn) * 100) / 100);
 
+  const driverEarningsList = db.driverEarnings.filter(
+    e => auth.user.role === 'ADMIN' || e.driverId === targetDriverId
+  );
+  const nowMs = Date.now();
+  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const weekAgoMs = nowMs - 7 * 86400_000;
+  const monthPrefix = todayPrefix.slice(0, 7);
+
+  const todayEarnings = Math.round(
+    driverEarningsList
+      .filter(e => e.createdAt.startsWith(todayPrefix))
+      .reduce((s, e) => s + e.netEarning, 0) * 100
+  ) / 100;
+  const weeklyEarnings = Math.round(
+    driverEarningsList
+      .filter(e => new Date(e.createdAt).getTime() >= weekAgoMs)
+      .reduce((s, e) => s + e.netEarning, 0) * 100
+  ) / 100;
+  const monthlyEarnings = Math.round(
+    driverEarningsList
+      .filter(e => e.createdAt.startsWith(monthPrefix))
+      .reduce((s, e) => s + e.netEarning, 0) * 100
+  ) / 100;
+  const paidAmount = Math.round(
+    db.payouts
+      .filter(p => (auth.user.role === 'ADMIN' || p.driverId === targetDriverId) && (p.status === 'PAID' || p.status === 'COMPLETED'))
+      .reduce((s, p) => s + p.amount, 0) * 100
+  ) / 100;
+
   return NextResponse.json({
     success: true,
     balanceSummary: {
+      totalCompletedTrips: driver?.totalTrips || 0,
+      todayEarnings,
+      weeklyEarnings,
+      monthlyEarnings,
       totalEarnings: driver?.totalEarnings || 0,
       incentivesEarned: driver?.incentivesEarned || 0,
       commissionPaid: driver?.commissionPaid || 0,
       withdrawnAmount: withdrawn,
       pendingWithdrawal,
+      paidAmount,
       availableBalance,
     },
+    driverEarnings: driverEarningsList,
     withdrawalRequests: db.withdrawalRequests.filter(
       w => auth.user.role === 'ADMIN' || w.driverId === targetDriverId
     ),

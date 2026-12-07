@@ -123,6 +123,52 @@ function DashboardContent() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
 
+  // Seller Verification & Incoming Orders Hub state
+  const [sellerData, setSellerData] = useState<any>(null);
+  const [sellerKycForm, setSellerKycForm] = useState({
+    storeName: '',
+    address: '',
+    identityDocType: 'AADHAAR',
+    identityDocNumber: '',
+    panNumber: '',
+    gstin: '',
+    bankAccountNo: '',
+    bankIfsc: '',
+    upiId: '',
+    identityDocUrl: '',
+  });
+  const [submittingSellerKyc, setSubmittingSellerKyc] = useState(false);
+  const [handoverInputs, setHandoverInputs] = useState<Record<string, string>>({});
+
+  const loadSellerHub = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/seller', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.success) {
+          setSellerData(d);
+          if (d.sellerProfile) {
+            setSellerKycForm(prev => ({
+              ...prev,
+              storeName: prev.storeName || d.sellerProfile.storeName || '',
+              address: prev.address || d.sellerProfile.address || '',
+              identityDocNumber: prev.identityDocNumber || d.sellerProfile.identityDocNumber || '',
+              panNumber: prev.panNumber || d.sellerProfile.panNumber || '',
+              gstin: prev.gstin || d.sellerProfile.gstin || '',
+              bankAccountNo: prev.bankAccountNo || d.sellerProfile.bankAccountNo || '',
+              bankIfsc: prev.bankIfsc || d.sellerProfile.bankIfsc || '',
+              upiId: prev.upiId || d.sellerProfile.upiId || '',
+            }));
+          }
+        }
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (isLoggedIn) loadSellerHub();
+  }, [isLoggedIn, loadSellerHub]);
+
   // Sync state when currentUser updates
   useEffect(() => {
     setName(currentUser.name || '');
@@ -254,6 +300,7 @@ function DashboardContent() {
         ];
       case 'SELLER':
         return [
+          { id: 'seller', label: `Seller KYC & Orders (${sellerData?.incomingOrders?.length || 0})` },
           { id: 'listings', label: `Store Catalog (${myListings.length})` },
           { id: 'deliveries', label: `Dispatched & Sold Orders (${deliveries.length})` },
           { id: 'offers', label: `Buyer Price Offers (${myListings.length > 0 ? 1 : 0})` },
@@ -271,6 +318,7 @@ function DashboardContent() {
       default:
         return [
           { id: 'deliveries', label: `My Orders & Deliveries (${deliveries.length})` },
+          { id: 'seller', label: 'Become Verified Seller (KYC)' },
           { id: 'wishlist', label: `Saved Wishlist (${favoriteListings.length})` },
           { id: 'addresses', label: 'Delivery Addresses (2)' },
           { id: 'profile', label: 'Account Profile & Settings' },
@@ -743,8 +791,24 @@ function DashboardContent() {
                 100% Escrow Protected: Funds credited automatically upon buyer delivery
               </p>
             </div>
-            <span className="text-base font-black text-emerald-600">₹24,500.00 Ready</span>
+            <span className="text-base font-black text-emerald-600">
+              ₹{Number(sellerData?.sellerProfile?.totalRevenue ?? 0).toLocaleString('en-IN')} Total Settled
+            </span>
           </div>
+
+          {(sellerData?.settlements || []).length > 0 && (
+            <div className="space-y-2 text-xs">
+              {(sellerData.settlements || []).map((st: any) => (
+                <div key={st.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                  <div>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{st.referenceId}</span>
+                    <span className="block text-[11px] text-slate-500">Order {st.orderId} &bull; Net: ₹{st.netAmount} (Fee ₹{st.feeAmount})</span>
+                  </div>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">{st.status}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="p-4 bg-emerald-50 dark:bg-emerald-950/20 rounded-2xl border border-emerald-500/30 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -761,6 +825,270 @@ function DashboardContent() {
             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500 text-white">
               Instant Credit
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          SELLER KYC VERIFICATION & INCOMING ORDERS (SELF-PICKUP & PORTER)
+         ======================================================== */}
+      {activeTab === 'seller' && (
+        <div className="space-y-6">
+          <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div>
+                <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-sky-400" />
+                  <span>Marketplace Seller KYC &amp; Bank Verification</span>
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Only Admin-approved verified sellers may publish public products on PORTEX TradeSquare.
+                </p>
+              </div>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-black ${
+                  sellerData?.sellerProfile?.kycStatus === 'APPROVED'
+                    ? 'bg-emerald-500/20 text-emerald-500'
+                    : sellerData?.sellerProfile?.kycStatus === 'REJECTED' || sellerData?.sellerProfile?.kycStatus === 'SUSPENDED'
+                    ? 'bg-rose-500/20 text-rose-400'
+                    : 'bg-amber-500/20 text-amber-500'
+                }`}
+              >
+                Status: {sellerData?.sellerProfile?.kycStatus || 'NOT_SUBMITTED'}
+              </span>
+            </div>
+
+            {sellerData?.sellerProfile?.reviewNotes && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-400 font-semibold">
+                Admin Review Note: {sellerData.sellerProfile.reviewNotes} — Update details below and resubmit.
+              </div>
+            )}
+
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                setSubmittingSellerKyc(true);
+                try {
+                  const res = await fetch('/api/seller', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(sellerKycForm),
+                  });
+                  const d = await res.json();
+                  if (!res.ok || !d.success) {
+                    showToast(d.error || 'Could not submit Seller KYC.');
+                    return;
+                  }
+                  showToast('Seller KYC documents submitted for Admin verification!');
+                  await loadSellerHub();
+                } finally {
+                  setSubmittingSellerKyc(false);
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"
+            >
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Store / Legal Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={sellerKycForm.storeName}
+                  onChange={e => setSellerKycForm(f => ({ ...f, storeName: e.target.value }))}
+                  placeholder="e.g. Sharma Electronics"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Business / Pickup Address *</label>
+                <input
+                  type="text"
+                  required
+                  value={sellerKycForm.address}
+                  onChange={e => setSellerKycForm(f => ({ ...f, address: e.target.value }))}
+                  placeholder="Full street address, City, PIN"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Identity Doc (Aadhaar / Voter / Passport) *</label>
+                <input
+                  type="text"
+                  required
+                  value={sellerKycForm.identityDocNumber}
+                  onChange={e => setSellerKycForm(f => ({ ...f, identityDocNumber: e.target.value }))}
+                  placeholder="Document Number"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">PAN Card Number *</label>
+                <input
+                  type="text"
+                  required
+                  value={sellerKycForm.panNumber}
+                  onChange={e => setSellerKycForm(f => ({ ...f, panNumber: e.target.value.toUpperCase() }))}
+                  placeholder="ABCDE1234F"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Bank Account Number *</label>
+                <input
+                  type="text"
+                  required
+                  value={sellerKycForm.bankAccountNo}
+                  onChange={e => setSellerKycForm(f => ({ ...f, bankAccountNo: e.target.value }))}
+                  placeholder="Settlement A/C No"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Bank IFSC &amp; UPI ID *</label>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input
+                    type="text"
+                    required
+                    value={sellerKycForm.bankIfsc}
+                    onChange={e => setSellerKycForm(f => ({ ...f, bankIfsc: e.target.value.toUpperCase() }))}
+                    placeholder="IFSC"
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+                  />
+                  <input
+                    type="text"
+                    value={sellerKycForm.upiId}
+                    onChange={e => setSellerKycForm(f => ({ ...f, upiId: e.target.value }))}
+                    placeholder="seller@upi"
+                    className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-dashed border-indigo-300 dark:border-slate-600 font-bold cursor-pointer">
+                  {sellerKycForm.identityDocUrl ? '✓ Identity Doc Attached' : 'Upload Identity Document Photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async e => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        const url = await compressImageFile(f);
+                        setSellerKycForm(prev => ({ ...prev, identityDocUrl: url }));
+                      }
+                    }}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={submittingSellerKyc}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer"
+                >
+                  {submittingSellerKyc ? 'Submitting...' : 'Submit / Resubmit Seller KYC'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Incoming Seller Orders (Self-Pickup Handover + Porter Home Delivery) */}
+          <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 className="font-black text-base text-slate-900 dark:text-white">
+              Incoming Marketplace Orders ({sellerData?.incomingOrders?.length || 0})
+            </h3>
+            {(sellerData?.incomingOrders || []).length === 0 ? (
+              <p className="text-xs text-slate-500">No incoming orders received yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {(sellerData.incomingOrders || []).map((ord: any) => (
+                  <div
+                    key={ord.id}
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-black text-indigo-600 dark:text-sky-400">#{ord.orderNumber}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-sky-300 font-bold text-[10px]">
+                          {ord.fulfillmentMode || 'PORTER_DELIVERY'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px]">
+                          {ord.selfPickupStatus || ord.delivery?.status || ord.escrowStatus}
+                        </span>
+                      </div>
+                      <p className="font-bold text-slate-900 dark:text-white">{ord.listingTitle}</p>
+                      <p className="text-slate-500">
+                        Buyer: {ord.buyerName} &bull; Amount ₹{ord.productPrice}
+                        {ord.delivery?.pickupOtp ? ` • Driver Pickup OTP: ${ord.delivery.pickupOtp}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {ord.fulfillmentMode === 'SELF_PICKUP' && ord.selfPickupStatus === 'AWAITING_SELLER_CONFIRM' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await fetch('/api/orders', {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ orderId: ord.id, action: 'confirmAvailability' }),
+                            });
+                            if (res.ok) {
+                              showToast('Confirmed availability! Buyer notified.');
+                              loadSellerHub();
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                        >
+                          Confirm Availability
+                        </button>
+                      )}
+                      {ord.fulfillmentMode === 'SELF_PICKUP' && ord.selfPickupStatus === 'READY_FOR_PICKUP' && (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            maxLength={4}
+                            placeholder="Handover Code"
+                            value={handoverInputs[ord.id] || ''}
+                            onChange={e => setHandoverInputs(p => ({ ...p, [ord.id]: e.target.value }))}
+                            className="w-28 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch('/api/orders', {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  orderId: ord.id,
+                                  action: 'completeSelfPickup',
+                                  handoverCode: handoverInputs[ord.id] || '',
+                                }),
+                              });
+                              const d = await res.json();
+                              if (!res.ok || !d.success) {
+                                showToast(d.error || 'Invalid handover code');
+                                return;
+                              }
+                              showToast('Self-pickup handover completed & escrow settled!');
+                              loadSellerHub();
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-black cursor-pointer"
+                          >
+                            Complete Handover
+                          </button>
+                        </div>
+                      )}
+                      {ord.deliveryId && (
+                        <Link
+                          href={`/tracking/${ord.deliveryId}`}
+                          className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-bold"
+                        >
+                          Track Driver &rarr;
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -842,13 +1170,9 @@ function DashboardContent() {
                       </button>
 
                       {!isApproved && !isSold ? (
-                        <button
-                          type="button"
-                          onClick={() => verifyListing(item.id, 'APPROVED')}
-                          className="flex-1 py-1.5 text-center text-[11px] font-black text-white bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 rounded-lg transition-all shadow-xs cursor-pointer"
-                        >
-                          ⚡ Quick-Approve
-                        </button>
+                        <span className="flex-1 py-1.5 text-center text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
+                          Awaiting Admin Approval
+                        </span>
                       ) : (
                         <Link
                           href={`/listings/${item.id}`}

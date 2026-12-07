@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
-import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
+import { createUnifiedDeliveryBooking } from '@/lib/server/deliveryService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import {
   captureAndReconcilePayment,
@@ -10,11 +10,7 @@ import {
   releaseOrderEscrowSettlement,
 } from '@/lib/server/paymentService';
 import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
-import type {
-  PlatformDeliveryRecord,
-  PlatformOrderRecord,
-} from '@/lib/server/platformTypes';
-import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
+import type { OrderFulfillmentMode, PlatformOrderRecord } from '@/lib/server/platformTypes';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,9 +20,19 @@ export async function GET(request: Request) {
 
   const db = readPlatformDb();
   const isAdmin = auth.user.role === 'ADMIN';
-  const orders = isAdmin
+  const orders = (isAdmin
     ? db.orders
-    : db.orders.filter(o => o.buyerId === auth.user.id || o.sellerId === auth.user.id);
+    : db.orders.filter(o => o.buyerId === auth.user.id || o.sellerId === auth.user.id)
+  ).map(o => {
+    const linkedDelivery = o.deliveryId ? db.deliveries.find(d => d.id === o.deliveryId) : undefined;
+    const isBuyer = o.buyerId === auth.user.id;
+    return {
+      ...o,
+      // Only show buyer handover code to buyer/seller/admin cleanly
+      handoverCodePreview: isBuyer || isAdmin ? o.handoverCodePreview : undefined,
+      delivery: linkedDelivery ? sanitizeDeliveryForViewer(linkedDelivery, auth.user) : undefined,
+    };
+  });
 
   return NextResponse.json({ success: true, orders });
 }
@@ -38,14 +44,19 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const listingId = String(body.listingId || '');
+    const fulfillmentMode: OrderFulfillmentMode =
+      body.fulfillmentMode === 'SELF_PICKUP' ? 'SELF_PICKUP' : 'PORTER_DELIVERY';
     const dropAddress = String(body.dropAddress || '').trim();
     const dropLat = Number(body.dropLat) || 26.8854;
     const dropLng = Number(body.dropLng) || 80.9452;
     const paymentMethod = String(body.paymentMethod || 'RAZORPAY_UPI');
 
-    if (!listingId || !dropAddress) {
+    if (!listingId) {
+      return NextResponse.json({ success: false, error: 'listingId is required.' }, { status: 400 });
+    }
+    if (fulfillmentMode === 'PORTER_DELIVERY' && !dropAddress) {
       return NextResponse.json(
-        { success: false, error: 'listingId and delivery dropAddress are required.' },
+        { success: false, error: 'Delivery address is required for Porter Home Delivery.' },
         { status: 400 }
       );
     }
@@ -58,66 +69,119 @@ export async function POST(request: Request) {
     if (listing.status !== 'ACTIVE' && listing.status !== 'RESERVED') {
       return NextResponse.json({ success: false, error: 'Listing is no longer available.' }, { status: 409 });
     }
+    if (listing.sellerId === auth.user.id) {
+      return NextResponse.json(
+        { success: false, error: 'You cannot purchase your own listing.' },
+        { status: 400 }
+      );
+    }
 
-    const vehicleType = body.vehicleType || listing.recommendedVehicle || 'TATA_ACE_MINI_TRUCK';
-    const quote = await calculateDynamicFareQuote({
-      pickup: {
-        lat: listing.location.lat,
-        lng: listing.location.lng,
-        city: listing.location.city,
-      },
-      drop: { lat: dropLat, lng: dropLng, city: listing.location.city },
-      vehicleType,
-      weightKg: listing.weightKg || 10,
-      needLoadingHelper: Boolean(body.needLoadingHelper),
-      userId: auth.user.id,
-    });
+    // Honor any verified ACCEPTED offer from this buyer on this listing
+    const acceptedOffer = dbSnap.conversations
+      .filter(c => c.listingId === listingId && (c.participant1Id === auth.user.id || c.participant2Id === auth.user.id))
+      .flatMap(c => dbSnap.messages[c.id] || [])
+      .find(m => m.offerAmount && m.offerStatus === 'ACCEPTED');
 
-    const deliveryFee = quote.selectedQuote.pricing.totalAmount;
-    const platformFee = Math.round(listing.price * (dbSnap.settings.platformFeePercent / 100) * 100) / 100;
-    const totalAmount = Math.round((listing.price + deliveryFee + platformFee) * 100) / 100;
-
+    const productPrice = acceptedOffer?.offerAmount || (body.offerPrice ? Number(body.offerPrice) : listing.price);
+    const platformFee = Math.round(productPrice * (dbSnap.settings.platformFeePercent / 100) * 100) / 100;
     const nowIso = new Date().toISOString();
-    const otpExp = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
-    const pickupOtp = generateNumericOtp(4);
-    const deliveryOtp = generateNumericOtp(4);
+    const orderId = `ord_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    const orderNumber = `MKT-${Math.floor(100000 + Math.random() * 899999)}`;
 
-    const orderId = `ord_${Date.now()}`;
-    const deliveryId = `del_ord_${Date.now()}`;
-    const trackingNumber = `PRTX-${Math.floor(10000 + Math.random() * 90000)}-MKT`;
+    // OPTION A: SELF PICKUP (NO Porter driver assigned)
+    if (fulfillmentMode === 'SELF_PICKUP') {
+      const handoverOtp = generateNumericOtp(4);
+      const totalAmount = Math.round((productPrice + platformFee) * 100) / 100;
 
-    const order: PlatformOrderRecord = {
-      id: orderId,
-      orderNumber: `MKT-${Math.floor(100000 + Math.random() * 899999)}`,
-      buyerId: auth.user.id,
-      buyerName: auth.user.fullName,
-      sellerId: listing.sellerId,
-      sellerName: listing.sellerName,
-      listingId: listing.id,
-      listingTitle: listing.title,
-      listingImage: listing.images[0] || '',
-      productPrice: listing.price,
-      deliveryFee,
-      platformFee,
-      taxAmount: quote.selectedQuote.pricing.gstAmount,
-      totalAmount,
-      paymentMethod,
-      paymentStatus: 'PENDING',
-      escrowStatus: 'NONE',
-      deliveryId,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
+      const order: PlatformOrderRecord = {
+        id: orderId,
+        orderNumber,
+        buyerId: auth.user.id,
+        buyerName: auth.user.fullName,
+        sellerId: listing.sellerId,
+        sellerName: listing.sellerName,
+        listingId: listing.id,
+        listingTitle: listing.title,
+        listingImage: listing.images[0] || '',
+        fulfillmentMode: 'SELF_PICKUP',
+        selfPickupStatus: 'AWAITING_SELLER_CONFIRM',
+        handoverCodeHash: sha256(handoverOtp),
+        handoverCodePreview: handoverOtp,
+        productPrice,
+        deliveryFee: 0,
+        platformFee,
+        taxAmount: 0,
+        totalAmount,
+        paymentMethod,
+        paymentStatus: 'PENDING',
+        escrowStatus: 'NONE',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
 
-    const linkedDelivery: PlatformDeliveryRecord = {
-      id: deliveryId,
-      trackingNumber,
-      customerId: auth.user.id,
-      customerName: auth.user.fullName,
-      customerPhone: auth.user.phone,
-      vehicleType,
-      vehicleName: quote.selectedQuote.vehicle.name,
-      status: 'SEARCHING_FOR_DRIVER',
+      mutatePlatformDb(db => {
+        db.orders.unshift(order);
+        const l = db.listings.find(x => x.id === listingId);
+        if (l) {
+          l.status = 'RESERVED';
+          l.updatedAt = nowIso;
+        }
+      });
+
+      const payOrder = await createPaymentOrder({
+        userId: auth.user.id,
+        entityType: 'ORDER',
+        entityId: orderId,
+        amountInr: totalAmount,
+        method: paymentMethod,
+      });
+
+      if (body.confirmSandboxImmediate !== false) {
+        captureAndReconcilePayment({
+          providerOrderId: payOrder.payment.providerOrderId,
+          isSandboxConfirm: true,
+        });
+      }
+
+      sendPlatformNotification({
+        userId: listing.sellerId,
+        title: `New Self-Pickup Order #${orderNumber}`,
+        message: `${auth.user.fullName} selected Self-Pickup for "${listing.title}". Confirm item availability to share pickup details.`,
+        type: 'ORDER',
+        actionUrl: `/dashboard?tab=seller`,
+        channels: ['IN_APP', 'EMAIL', 'SMS'],
+      });
+
+      sendPlatformNotification({
+        userId: auth.user.id,
+        title: `Self-Pickup Order Placed #${orderNumber}`,
+        message: `Handover confirmation code: ${handoverOtp}. Show this to the seller when collecting your item.`,
+        type: 'ORDER',
+        actionUrl: `/dashboard?tab=orders`,
+        channels: ['IN_APP', 'SMS'],
+      });
+
+      const latestOrder = readPlatformDb().orders.find(o => o.id === orderId) || order;
+      return NextResponse.json(
+        {
+          success: true,
+          fulfillmentMode: 'SELF_PICKUP',
+          order: latestOrder,
+          sellerPickupDetails: {
+            sellerName: listing.sellerName,
+            sellerPhone: listing.sellerPhone,
+            address: listing.location.address,
+            city: listing.location.city,
+          },
+          paymentOrder: payOrder,
+        },
+        { status: 201 }
+      );
+    }
+
+    // OPTION B: PORTER HOME DELIVERY (Unified Delivery Service -> Auto-recommend + Dispatch + Track)
+    const unifiedDelivery = await createUnifiedDeliveryBooking({
+      customer: auth.user,
       pickup: {
         address: listing.location.address,
         city: listing.location.city,
@@ -129,83 +193,64 @@ export async function POST(request: Request) {
       drop: {
         address: dropAddress,
         city: String(body.dropCity || listing.location.city),
-        contactName: auth.user.fullName,
-        contactPhone: auth.user.phone,
+        contactName: String(body.dropContactName || auth.user.fullName),
+        contactPhone: String(body.dropContactPhone || auth.user.phone),
         lat: dropLat,
         lng: dropLng,
       },
-      stops: [
-        {
-          id: `stp_${Date.now()}_0`,
-          stopOrder: 0,
-          stopType: 'PICKUP',
-          address: listing.location.address,
-          lat: listing.location.lat,
-          lng: listing.location.lng,
-          contactName: listing.sellerName,
-          contactPhone: listing.sellerPhone,
-        },
-        {
-          id: `stp_${Date.now()}_1`,
-          stopOrder: 1,
-          stopType: 'DROP',
-          address: dropAddress,
-          lat: dropLat,
-          lng: dropLng,
-          contactName: auth.user.fullName,
-          contactPhone: auth.user.phone,
-        },
-      ],
+      vehicleType: body.vehicleType || listing.recommendedVehicle,
+      weightKg: listing.weightKg || 10,
+      dimensions: listing.dimensions || '40 x 30 x 20 cm',
       packageType: `Marketplace Order: ${listing.title}`,
       packageCategory: listing.category,
-      packageWeightKg: listing.weightKg || 10,
-      dimensions: listing.dimensions || quote.selectedQuote.vehicle.dimensionsLabel,
       parcelPhotos: listing.images.slice(0, 2),
-      specialInstructions: `Seller pickup for Order #${order.orderNumber}. Escrow protected handover.`,
+      specialInstructions: String(
+        body.specialInstructions || `Seller pickup for Order #${orderNumber}. Escrow protected handover.`
+      ),
       needLoadingHelper: Boolean(body.needLoadingHelper),
-      distanceKm: quote.distanceKm,
-      durationMins: quote.selectedQuote.pricing.estimatedEtaMins,
-      routeSource: quote.routeSource,
-      pricing: quote.selectedQuote.pricing,
       paymentMethod,
-      paymentStatus: 'PAID',
-      dispatchRadiusKm: 12,
-      dispatchAttempts: 0,
-      otps: {
-        pickup: {
-          otpType: 'PICKUP',
-          otpHash: sha256(pickupOtp),
-          attempts: 0,
-          maxAttempts: 5,
-          expiresAt: otpExp,
-          customerPreviewCode: pickupOtp,
-        },
-        delivery: {
-          otpType: 'DELIVERY',
-          otpHash: sha256(deliveryOtp),
-          attempts: 0,
-          maxAttempts: 5,
-          expiresAt: otpExp,
-          customerPreviewCode: deliveryOtp,
-        },
-      },
-      timeline: [
-        {
-          stage: 'BOOKING_CREATED',
-          timestamp: nowIso,
-          label: `Order #${order.orderNumber} Confirmed & Auto-Logistics Dispatched`,
-          completed: true,
-        },
-      ],
-      locationHistory: [],
       linkedOrderId: orderId,
+      forceImmediatePaid: true,
+      createPayment: false,
+    });
+
+    if (!unifiedDelivery.ok || !unifiedDelivery.delivery) {
+      return NextResponse.json(
+        { success: false, error: unifiedDelivery.error || 'Could not schedule Porter delivery.' },
+        { status: unifiedDelivery.status }
+      );
+    }
+
+    const linkedDelivery = unifiedDelivery.delivery;
+    const deliveryFee = linkedDelivery.pricing.totalAmount;
+    const totalAmount = Math.round((productPrice + deliveryFee + platformFee) * 100) / 100;
+
+    const order: PlatformOrderRecord = {
+      id: orderId,
+      orderNumber,
+      buyerId: auth.user.id,
+      buyerName: auth.user.fullName,
+      sellerId: listing.sellerId,
+      sellerName: listing.sellerName,
+      listingId: listing.id,
+      listingTitle: listing.title,
+      listingImage: listing.images[0] || '',
+      fulfillmentMode: 'PORTER_DELIVERY',
+      productPrice,
+      deliveryFee,
+      platformFee,
+      taxAmount: linkedDelivery.pricing.gstAmount,
+      totalAmount,
+      paymentMethod,
+      paymentStatus: 'PENDING',
+      escrowStatus: 'NONE',
+      deliveryId: linkedDelivery.id,
       createdAt: nowIso,
       updatedAt: nowIso,
     };
 
     mutatePlatformDb(db => {
       db.orders.unshift(order);
-      db.deliveries.unshift(linkedDelivery);
       const l = db.listings.find(x => x.id === listingId);
       if (l) {
         l.status = 'SOLD';
@@ -221,40 +266,43 @@ export async function POST(request: Request) {
       method: paymentMethod,
     });
 
-    if (body.confirmSandboxImmediate) {
+    if (body.confirmSandboxImmediate !== false) {
       captureAndReconcilePayment({
         providerOrderId: payOrder.payment.providerOrderId,
         isSandboxConfirm: true,
       });
     }
 
-    dispatchDeliveryToDrivers(deliveryId);
+    const pickupOtp = linkedDelivery.otps.pickup.customerPreviewCode;
+    const deliveryOtp = linkedDelivery.otps.delivery.customerPreviewCode;
 
     sendPlatformNotification({
       userId: listing.sellerId,
-      title: `New Escrow Order #${order.orderNumber}`,
-      message: `${auth.user.fullName} purchased "${listing.title}". Pickup OTP for driver handover: ${pickupOtp}`,
+      title: `New Porter Delivery Order #${orderNumber}`,
+      message: `${auth.user.fullName} purchased "${listing.title}" with Home Delivery. Share Pickup OTP ${pickupOtp} with assigned driver.`,
       type: 'ORDER',
-      actionUrl: `/tracking/${deliveryId}`,
+      actionUrl: `/tracking/${linkedDelivery.id}`,
       channels: ['IN_APP', 'EMAIL', 'SMS'],
     });
 
     sendPlatformNotification({
       userId: auth.user.id,
-      title: `Order Confirmed #${order.orderNumber}`,
-      message: `Delivery #${trackingNumber} dispatched. Delivery OTP: ${deliveryOtp}`,
+      title: `Order Confirmed #${orderNumber}`,
+      message: `Delivery #${linkedDelivery.trackingNumber} dispatched (${linkedDelivery.vehicleName}). Delivery OTP: ${deliveryOtp}`,
       type: 'ORDER',
-      actionUrl: `/tracking/${deliveryId}`,
+      actionUrl: `/tracking/${linkedDelivery.id}`,
       channels: ['IN_APP', 'SMS'],
     });
 
     const latestOrder = readPlatformDb().orders.find(o => o.id === orderId) || order;
+    const latestDel = readPlatformDb().deliveries.find(d => d.id === linkedDelivery.id) || linkedDelivery;
 
     return NextResponse.json(
       {
         success: true,
+        fulfillmentMode: 'PORTER_DELIVERY',
         order: latestOrder,
-        delivery: sanitizeDeliveryForViewer(linkedDelivery, auth.user),
+        delivery: sanitizeDeliveryForViewer(latestDel, auth.user),
         paymentOrder: payOrder,
       },
       { status: 201 }
@@ -272,17 +320,92 @@ export async function PATCH(request: Request) {
     const body = await request.json();
     const orderId = String(body.orderId || '');
     const action = body.action;
+    const nowIso = new Date().toISOString();
 
     const order = readPlatformDb().orders.find(o => o.id === orderId);
     if (!order) {
       return NextResponse.json({ success: false, error: 'Order not found.' }, { status: 404 });
     }
 
-    if (order.buyerId !== auth.user.id && auth.user.role !== 'ADMIN') {
+    const isBuyer = order.buyerId === auth.user.id;
+    const isSeller = order.sellerId === auth.user.id;
+    const isAdmin = auth.user.role === 'ADMIN';
+
+    if (!isBuyer && !isSeller && !isAdmin) {
       return NextResponse.json({ success: false, error: 'Forbidden.' }, { status: 403 });
     }
 
+    // Seller confirms item availability for Self-Pickup order
+    if (action === 'confirmAvailability') {
+      if (!isSeller && !isAdmin) {
+        return NextResponse.json({ success: false, error: 'Only seller or admin can confirm availability.' }, { status: 403 });
+      }
+      if (order.fulfillmentMode !== 'SELF_PICKUP') {
+        return NextResponse.json({ success: false, error: 'Not a self-pickup order.' }, { status: 400 });
+      }
+      const updated = mutatePlatformDb(db => {
+        const target = db.orders.find(o => o.id === orderId)!;
+        target.selfPickupStatus = 'READY_FOR_PICKUP';
+        target.sellerConfirmedAt = nowIso;
+        target.updatedAt = nowIso;
+        return target;
+      });
+      sendPlatformNotification({
+        userId: updated.buyerId,
+        title: `Ready for Self-Pickup #${updated.orderNumber}`,
+        message: `${updated.sellerName} confirmed availability. Visit pickup location with code ${updated.handoverCodePreview || ''}.`,
+        type: 'ORDER',
+        actionUrl: `/dashboard?tab=orders`,
+        channels: ['IN_APP', 'SMS'],
+      });
+      return NextResponse.json({ success: true, order: updated });
+    }
+
+    // Complete Self-Pickup handover (verify buyer handover code or mutual confirmation)
+    if (action === 'completeSelfPickup') {
+      if (order.fulfillmentMode !== 'SELF_PICKUP') {
+        return NextResponse.json({ success: false, error: 'Not a self-pickup order.' }, { status: 400 });
+      }
+      const submittedCode = String(body.handoverCode || '').trim();
+      if (!isAdmin && order.handoverCodeHash && submittedCode) {
+        if (sha256(submittedCode) !== order.handoverCodeHash) {
+          return NextResponse.json({ success: false, error: 'Invalid self-pickup handover code.' }, { status: 400 });
+        }
+      } else if (!isAdmin && !isBuyer && isSeller && !submittedCode) {
+        return NextResponse.json(
+          { success: false, error: 'Enter the buyer’s 4-digit handover code to complete self-pickup.' },
+          { status: 400 }
+        );
+      }
+
+      mutatePlatformDb(db => {
+        const target = db.orders.find(o => o.id === orderId)!;
+        target.selfPickupStatus = 'COMPLETED';
+        target.handoverCompletedAt = nowIso;
+        target.escrowStatus = 'RELEASE_ELIGIBLE';
+        target.updatedAt = nowIso;
+        const l = db.listings.find(x => x.id === target.listingId);
+        if (l) {
+          l.status = 'SOLD';
+          l.updatedAt = nowIso;
+        }
+      });
+
+      const settled = releaseOrderEscrowSettlement(orderId);
+      const snap = readPlatformDb();
+      const refreshed = snap.orders.find(o => o.id === orderId);
+      const settlement = snap.settlements.find(s => s.orderId === orderId);
+      return NextResponse.json({
+        success: true,
+        order: refreshed,
+        settlement: settled.success ? settlement : undefined,
+      });
+    }
+
     if (action === 'confirmReceipt') {
+      if (!isBuyer && !isAdmin) {
+        return NextResponse.json({ success: false, error: 'Only buyer or admin can confirm receipt.' }, { status: 403 });
+      }
       const settled = releaseOrderEscrowSettlement(orderId);
       if (!settled.success) {
         return NextResponse.json({ success: false, error: settled.error }, { status: 400 });
@@ -294,7 +417,6 @@ export async function PATCH(request: Request) {
     }
 
     if (action === 'raiseDispute') {
-      const nowIso = new Date().toISOString();
       const dispute = mutatePlatformDb(db => {
         const target = db.orders.find(o => o.id === orderId);
         if (target) {

@@ -273,8 +273,8 @@ model Driver {
   preferredArea    String?
   kycStatus        KycStatus         @default(PENDING_REVIEW)
   approvedAt       DateTime?
-  assignedVehicle  Vehicle?
   deliveries       Delivery[]        @relation("DriverDeliveries")
+  vehicles         Vehicle[]
   assignments      DeliveryAssignment[]
   locationHistory  DriverLocation[]
   payouts          DriverPayout[]
@@ -305,6 +305,9 @@ model VehicleCategory {
   imageUrl              String
   suitableGoods         String[]
   maxPayloadKg          Int
+  maxLengthCm           Int                 @default(150)
+  maxWidthCm            Int                 @default(120)
+  maxHeightCm           Int                 @default(120)
   dimensionsLabel       String
   baseFare              Decimal             @db.Decimal(10, 2)
   perKmRate             Decimal             @db.Decimal(10, 2)
@@ -320,15 +323,33 @@ model VehicleCategory {
 }
 
 model Vehicle {
-  id           String              @id @default(uuid())
-  driverId     String              @unique
-  driver       Driver              @relation(fields: [driverId], references: [id], onDelete: Cascade)
-  type         DeliveryVehicleType
-  makeModel    String
-  regNumber    String              @unique
-  maxPayloadKg Int
-  dimensions   String
-  isVerified   Boolean             @default(false)
+  id              String              @id @default(uuid())
+  driverId        String
+  driver          Driver              @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  type            DeliveryVehicleType
+  makeModel       String
+  regNumber       String              @unique
+  maxPayloadKg    Int
+  maxLengthCm     Int                 @default(150)
+  maxWidthCm      Int                 @default(120)
+  maxHeightCm     Int                 @default(120)
+  dimensions      String
+  rcNumber        String?
+  rcDocUrl        String?
+  insuranceNumber String?
+  insuranceDocUrl String?
+  fitnessCertNo   String?
+  fitnessDocUrl   String?
+  pollutionCertNo String?
+  pollutionDocUrl String?
+  photos          String[]
+  status          KycStatus           @default(PENDING_REVIEW)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  isVerified      Boolean             @default(false)
+  createdAt       DateTime            @default(now())
+
+  @@index([driverId, status])
 }
 
 model ServiceArea {
@@ -593,11 +614,16 @@ model Order {
   taxAmount     Decimal       @db.Decimal(10, 2) @default(0)
   totalAmount   Decimal       @db.Decimal(12, 2)
   paymentMethod String        @default("RAZORPAY_ESCROW")
-  paymentStatus PaymentStatus @default(PENDING)
-  escrowStatus  EscrowStatus  @default(NONE)
-  deliveryId    String?       @unique
-  escrowRecord  EscrowRecord?
-  buyerConfirmedAt DateTime?
+  paymentStatus       PaymentStatus @default(PENDING)
+  escrowStatus        EscrowStatus  @default(NONE)
+  fulfillmentType     String        @default("PORTER_DELIVERY")
+  selfPickupState     String?
+  handoverCode        String?
+  sellerConfirmedAt   DateTime?
+  handoverCompletedAt DateTime?
+  deliveryId          String?       @unique
+  escrowRecord        EscrowRecord?
+  buyerConfirmedAt    DateTime?
   disputeWindowEndsAt DateTime?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt

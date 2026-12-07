@@ -49,6 +49,7 @@ interface RealMapCanvasProps {
   pickupLabel?: string;
   dropLabel?: string;
   progress?: number; // 0..1
+  liveVehiclePoint?: [number, number] | null; // Explicit live GPS [lng, lat] when streaming
   isRideActive?: boolean;
   olaMapsKey?: string;
   useOlaTiles?: boolean;
@@ -120,6 +121,7 @@ export default function RealMapCanvas({
   pickupLabel = '1. PICKUP POINT',
   dropLabel = '2. DROP DESTINATION',
   progress = 0,
+  liveVehiclePoint = null,
   isRideActive = false,
   olaMapsKey = '',
   useOlaTiles = false,
@@ -145,7 +147,11 @@ export default function RealMapCanvas({
   const [mapReady, setMapReady] = useState(false);
 
   const activeCoords = coordinates.length >= 2 ? coordinates : [origin, destination];
-  const { point: vehiclePoint, traveledCoords, bearing } = interpolateAlongRoute(activeCoords, progress);
+  const { point: interpolatedPoint, traveledCoords, bearing } = interpolateAlongRoute(activeCoords, progress);
+  const vehiclePoint: [number, number] =
+    liveVehiclePoint && Number.isFinite(liveVehiclePoint[0]) && Number.isFinite(liveVehiclePoint[1])
+      ? liveVehiclePoint
+      : interpolatedPoint;
 
   // Refs to keep event listeners (load / style.load) synchronized with latest route state
   const latestRouteRef = useRef({
@@ -456,7 +462,7 @@ export default function RealMapCanvas({
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progress, followDriver, isRideActive]);
+  }, [progress, liveVehiclePoint?.[0], liveVehiclePoint?.[1], followDriver, isRideActive]);
 
   // Upgrade map style to Ola Maps vector tiles once key arrives on whitelisted domain
   useEffect(() => {

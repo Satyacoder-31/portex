@@ -43,6 +43,15 @@ export async function PATCH(request: Request) {
       if (typeof body.name === 'string') cat.name = body.name;
       if (typeof body.subtitle === 'string') cat.subtitle = body.subtitle;
       if (typeof body.maxPayloadKg === 'number') cat.maxPayloadKg = Math.max(1, body.maxPayloadKg);
+      if (typeof body.maxLengthCm === 'number') cat.maxLengthCm = Math.max(10, Math.round(body.maxLengthCm));
+      if (typeof body.maxWidthCm === 'number') cat.maxWidthCm = Math.max(10, Math.round(body.maxWidthCm));
+      if (typeof body.maxHeightCm === 'number') cat.maxHeightCm = Math.max(10, Math.round(body.maxHeightCm));
+      if (typeof body.dimensionsLabel === 'string' && body.dimensionsLabel.trim()) {
+        cat.dimensionsLabel = body.dimensionsLabel.trim();
+      }
+      if (Array.isArray(body.suitableGoods)) {
+        cat.suitableGoods = body.suitableGoods.map((g: unknown) => String(g).trim()).filter(Boolean);
+      }
       if (typeof body.baseFare === 'number') cat.baseFare = Math.max(0, body.baseFare);
       if (typeof body.perKmRate === 'number') cat.perKmRate = Math.max(0, body.perKmRate);
       if (typeof body.minimumFare === 'number') cat.minimumFare = Math.max(0, body.minimumFare);

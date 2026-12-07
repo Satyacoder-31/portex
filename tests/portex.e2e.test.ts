@@ -9,7 +9,16 @@ import {
   verifyOtpCode,
 } from '@/lib/server/authService';
 import { generateNumericOtp, sha256, verifyPassword, verifySessionToken } from '@/lib/server/cryptoUtils';
-import { dispatchDeliveryToDrivers, respondToDeliveryOffer } from '@/lib/server/dispatchEngine';
+import {
+  createUnifiedDeliveryBooking,
+  verifyDeliveryHandoverOtp,
+} from '@/lib/server/deliveryService';
+import {
+  dispatchDeliveryToDrivers,
+  findEligibleDriversForDelivery,
+  findEligibleVehicleForDriver,
+  respondToDeliveryOffer,
+} from '@/lib/server/dispatchEngine';
 import {
   captureAndReconcilePayment,
   createPaymentOrder,
@@ -267,6 +276,7 @@ test('Payments idempotency, webhook deduplication, escrow release & refunds', as
       listingId: 'lst-101',
       listingTitle: 'Test Item',
       listingImage: '',
+      fulfillmentMode: 'PORTER_DELIVERY',
       productPrice: 1000,
       deliveryFee: 100,
       platformFee: 20,
@@ -381,4 +391,383 @@ test('Rate limiter, coupon expiry/usage cap, enterprise seeds & city service fil
   );
   const lucknow = db.serviceAreas.find(a => a.city === 'Lucknow');
   assert.ok((lucknow?.enabledServices?.length || 0) >= 9, 'All 9 logistics services enabled for Lucknow');
+});
+
+test('Scenario 1 & 2: Weight + Dimensions recommendation, strict driver vehicle filtering, OTP sequencing & Earnings ledger', async () => {
+  const db = readPlatformDb();
+  const buyer = db.users.find(u => u.id === 'usr_buyer_99')!;
+
+  // Scenario 1: 5kg compact parcel -> Recommends TWO_WHEELER
+  const smallQuote = await calculateDynamicFareQuote({
+    pickup: { lat: 26.8467, lng: 80.9462, city: 'Lucknow' },
+    drop: { lat: 26.8854, lng: 80.9452, city: 'Lucknow' },
+    weightKg: 5,
+    dimensions: { lengthCm: 25, widthCm: 20, heightCm: 15 },
+    userId: buyer.id,
+  });
+  assert.equal(smallQuote.recommendedVehicleType, 'TWO_WHEELER');
+
+  const smallBookingRes = await createUnifiedDeliveryBooking({
+    customer: buyer,
+    pickup: { address: 'Hazratganj, Lucknow', lat: 26.8467, lng: 80.9462 },
+    drop: { address: 'Aliganj, Lucknow', lat: 26.8854, lng: 80.9452 },
+    weightKg: 5,
+    dimensions: { lengthCm: 25, widthCm: 20, heightCm: 15 },
+    paymentMethod: 'CASH_ON_DELIVERY',
+  });
+  assert.equal(smallBookingRes.ok, true);
+  const smallDel = smallBookingRes.delivery!;
+  assert.equal(smallDel.vehicleType, 'TWO_WHEELER');
+
+  // Strict matching: ONLY approved available bike drivers match; Tata Ace-only drivers MUST NOT receive bike request
+  const bikeMatches = findEligibleDriversForDelivery(smallDel, 25);
+  assert.ok(bikeMatches.some(m => m.vehicle.vehicleType === 'TWO_WHEELER'));
+  assert.ok(!bikeMatches.some(m => m.driver.userId === 'usr_drv_imran'), 'Tata Ace-only driver must NOT receive bike order');
+  const assignedBikeUserId = bikeMatches[0].driver.userId;
+
+  // Delivery OTP BEFORE Pickup OTP must be rejected strictly
+  const earlyDrop = verifyDeliveryHandoverOtp({
+    deliveryId: smallDel.id,
+    actor: { ...db.users.find(u => u.id === 'usr_drv_bike')!, id: assignedBikeUserId },
+    otpType: 'DELIVERY',
+    otp: smallDel.otps.delivery.customerPreviewCode!,
+  });
+  assert.equal(earlyDrop.ok, false);
+
+  // Driver accepts -> Pickup OTP -> Delivery OTP -> Immutable DriverEarningRecord credited
+  const acceptBike = respondToDeliveryOffer({
+    deliveryId: smallDel.id,
+    driverUserId: assignedBikeUserId,
+    decision: 'ACCEPT',
+  });
+  assert.equal(acceptBike.success, true);
+
+  const drvUser =
+    readPlatformDb().users.find(u => u.id === assignedBikeUserId) ||
+    { ...readPlatformDb().users.find(u => u.id === 'usr_drv_bike')!, id: assignedBikeUserId };
+  const earnBefore = readPlatformDb().drivers.find(d => d.userId === assignedBikeUserId)!.totalEarnings;
+
+  const pickRes = verifyDeliveryHandoverOtp({
+    deliveryId: smallDel.id,
+    actor: drvUser,
+    otpType: 'PICKUP',
+    otp: smallDel.otps.pickup.customerPreviewCode!,
+  });
+  assert.equal(pickRes.ok, true);
+  assert.equal(pickRes.delivery?.status, 'ITEM_PICKED_UP');
+
+  const dropRes = verifyDeliveryHandoverOtp({
+    deliveryId: smallDel.id,
+    actor: drvUser,
+    otpType: 'DELIVERY',
+    otp: smallDel.otps.delivery.customerPreviewCode!,
+    receiverName: 'Krishna Verma',
+  });
+  assert.equal(dropRes.ok, true);
+  assert.equal(dropRes.delivery?.status, 'DELIVERED');
+
+  const earnAfter = readPlatformDb().drivers.find(d => d.userId === assignedBikeUserId)!.totalEarnings;
+  assert.equal(Math.round((earnAfter - earnBefore) * 100) / 100, smallDel.pricing.driverEarning);
+  assert.ok(readPlatformDb().driverEarnings.some(e => e.deliveryId === smallDel.id && e.status === 'AVAILABLE'));
+
+  // Scenario 2: Lightweight 15kg BUT large 180x80x80cm sofa -> Must NOT recommend bike/3W, must reject bike drivers!
+  const oversizeQuote = await calculateDynamicFareQuote({
+    pickup: { lat: 26.8467, lng: 80.9462, city: 'Lucknow' },
+    drop: { lat: 26.8854, lng: 80.9452, city: 'Lucknow' },
+    weightKg: 15,
+    dimensions: { lengthCm: 180, widthCm: 80, heightCm: 80 },
+  });
+  const bikeQ = oversizeQuote.quotes.find(q => q.vehicle.type === 'TWO_WHEELER')!;
+  assert.equal(bikeQ.isCompatibleDimensions, false, 'Weight + dimensions logic rejects oversized parcel for 2-wheeler');
+  assert.equal(oversizeQuote.recommendedVehicleType, 'TATA_ACE_MINI_TRUCK');
+
+  // Attempting to force TWO_WHEELER on oversized cargo must be rejected
+  const rejectedOversize = await createUnifiedDeliveryBooking({
+    customer: buyer,
+    pickup: { address: 'Hazratganj', lat: 26.8467, lng: 80.9462 },
+    drop: { address: 'Aliganj', lat: 26.8854, lng: 80.9452 },
+    vehicleType: 'TWO_WHEELER',
+    weightKg: 15,
+    dimensions: { lengthCm: 180, widthCm: 80, heightCm: 80 },
+    paymentMethod: 'CASH_ON_DELIVERY',
+  });
+  assert.equal(rejectedOversize.ok, false);
+  assert.equal(rejectedOversize.status, 400);
+});
+
+test('Scenario 5: Admin multi-vehicle partial approval (Bike approved, Tata Ace rejected)', () => {
+  const nowIso = new Date().toISOString();
+  const drvUserId = `usr_drv_multi_${Date.now()}`;
+
+  mutatePlatformDb(db => {
+    db.users.push({
+      id: drvUserId,
+      email: `multi_${Date.now()}@portex.test`,
+      phone: `+91 91111 ${Math.floor(10000 + Math.random() * 89999)}`,
+      fullName: 'Multi Vehicle Pilot',
+      passwordHash: sha256('pass'),
+      avatarUrl: '',
+      role: 'DRIVER',
+      city: 'Lucknow',
+      isVerified: true,
+      phoneVerified: true,
+      emailVerified: true,
+      tokenVersion: 1,
+      twoFactorEnabled: false,
+      walletBalance: 0,
+      loyaltyPoints: 0,
+      referralCode: 'MLT01',
+      isSuspended: false,
+      notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+      createdAt: nowIso,
+    });
+    db.drivers.push({
+      id: `drv_multi_${Date.now()}`,
+      userId: drvUserId,
+      fullName: 'Multi Vehicle Pilot',
+      phone: '+91 91111 00001',
+      email: 'multi@portex.test',
+      avatarUrl: '',
+      isOnline: true,
+      isOnDuty: true,
+      currentLat: 26.85,
+      currentLng: 80.95,
+      currentHeading: 0,
+      currentSpeedKmph: 0,
+      rating: 4.9,
+      totalTrips: 5,
+      kycStatus: 'APPROVED',
+      vehicleType: 'TWO_WHEELER',
+      vehicleModel: 'Hero Electric Optima',
+      vehicleRegNumber: 'UP32 MV 1001',
+      maxPayloadKg: 20,
+      activeVehicleId: 'veh_multi_bike',
+      vehicles: [
+        {
+          id: 'veh_multi_bike',
+          driverId: drvUserId,
+          vehicleType: 'TWO_WHEELER',
+          vehicleModel: 'Hero Electric Optima',
+          regNumber: 'UP32 MV 1001',
+          maxPayloadKg: 20,
+          maxLengthCm: 45,
+          maxWidthCm: 40,
+          maxHeightCm: 40,
+          dimensionsLabel: '45 x 40 x 40 cm',
+          vehiclePhotos: [],
+          rcNumber: 'RC-BIKE-1',
+          insuranceNumber: 'INS-1',
+          fitnessCertNo: 'FIT-1',
+          pollutionCertNo: 'PUC-1',
+          kycStatus: 'APPROVED',
+          isActive: true,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+        {
+          id: 'veh_multi_ace',
+          driverId: drvUserId,
+          vehicleType: 'TATA_ACE_MINI_TRUCK',
+          vehicleModel: 'Tata Ace Rejected Docs',
+          regNumber: 'UP32 MV 2002',
+          maxPayloadKg: 750,
+          maxLengthCm: 220,
+          maxWidthCm: 146,
+          maxHeightCm: 137,
+          dimensionsLabel: '220 x 146 x 137 cm',
+          vehiclePhotos: [],
+          rcNumber: 'RC-ACE-2',
+          insuranceNumber: 'EXPIRED',
+          fitnessCertNo: 'FIT-2',
+          pollutionCertNo: 'PUC-2',
+          kycStatus: 'REJECTED',
+          reviewNotes: 'Insurance document expired',
+          isActive: false,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+      ],
+      aadhaarMasked: 'XXXX-XXXX-1111',
+      panNumber: 'AAAAA1111A',
+      drivingLicense: 'DL-MULTI',
+      rcNumber: 'RC-BIKE-1',
+      insuranceNumber: 'INS-1',
+      fitnessCertNo: 'FIT-1',
+      pollutionCertNo: 'PUC-1',
+      bankAccountNo: '1111',
+      bankIfsc: 'SBIN0001111',
+      emergencyContact: '+91 90000 00000',
+      preferredArea: 'Lucknow',
+      totalEarnings: 0,
+      incentivesEarned: 0,
+      commissionPaid: 0,
+      updatedAt: nowIso,
+    });
+  });
+
+  const multiDriver = readPlatformDb().drivers.find(d => d.userId === drvUserId)!;
+  const baseDel = readPlatformDb().deliveries[0];
+
+  const matchedBike = findEligibleVehicleForDriver(multiDriver, {
+    ...baseDel,
+    vehicleType: 'TWO_WHEELER',
+    packageWeightKg: 8,
+    lengthCm: 30,
+    widthCm: 25,
+    heightCm: 20,
+  });
+  assert.ok(matchedBike && matchedBike.id === 'veh_multi_bike', 'Driver IS eligible for approved Bike');
+
+  const matchedAce = findEligibleVehicleForDriver(multiDriver, {
+    ...baseDel,
+    vehicleType: 'TATA_ACE_MINI_TRUCK',
+    packageWeightKg: 400,
+    lengthCm: 150,
+    widthCm: 100,
+    heightCm: 100,
+  });
+  assert.equal(matchedAce, null, 'Driver must NOT receive Tata Ace requests when Tata Ace is REJECTED');
+});
+
+test('Scenario 3 & 4: Marketplace Self-Pickup (zero drivers), Porter Home Delivery via Unified Service & Seller KYC Gate', async () => {
+  const { POST: listingsPost } = await import('@/app/api/listings/route');
+  const { POST: ordersPost, PATCH: ordersPatch } = await import('@/app/api/orders/route');
+  const db = readPlatformDb();
+  const buyer = db.users.find(u => u.id === 'usr_buyer_99')!;
+  const approvedSeller = db.users.find(u => u.id === 'usr_seller_02')!;
+  const { signedToken: buyerToken } = createSessionForUser(buyer);
+  const { signedToken: sellerToken } = createSessionForUser(approvedSeller);
+
+  // Unapproved buyer without seller KYC cannot publish public marketplace listing (403)
+  const unapprovedRes = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${buyerToken}`,
+      },
+      body: JSON.stringify({ title: 'Unauthorized Item', price: 5000 }),
+    })
+  );
+  assert.equal(unapprovedRes.status, 403);
+
+  // Approved seller can publish two listings (one for Self-Pickup, one for Porter Home Delivery)
+  const makeListing = async (title: string, weightKg: number, dimensions: string) => {
+    const r = await listingsPost(
+      new Request('http://localhost/api/listings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: `portex_session=${sellerToken}`,
+        },
+        body: JSON.stringify({
+          title,
+          price: 12000,
+          category: 'Electronics',
+          weightKg,
+          dimensions,
+          location: {
+            address: 'Gomti Nagar, Lucknow',
+            city: 'Lucknow',
+            state: 'UP',
+            pincode: '226010',
+            lat: 26.8467,
+            lng: 80.9462,
+          },
+        }),
+      })
+    );
+    assert.equal(r.status, 201);
+    const body = await r.json();
+    mutatePlatformDb(m => {
+      const l = m.listings.find(x => x.id === body.listing.id);
+      if (l) {
+        l.status = 'ACTIVE';
+        l.verificationStatus = 'APPROVED';
+      }
+    });
+    return body.listing;
+  };
+
+  const selfPickupItem = await makeListing('Desk Lamp Self Pickup', 2, '25 x 20 x 20 cm');
+  const porterDeliveryItem = await makeListing('Office Chair Porter Delivery', 18, '65 x 60 x 110 cm');
+
+  // Scenario 3: Option A SELF_PICKUP -> Zero driver assignment, Mutual Handover settles Escrow
+  const spRes = await ordersPost(
+    new Request('http://localhost/api/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${buyerToken}`,
+      },
+      body: JSON.stringify({
+        listingId: selfPickupItem.id,
+        fulfillmentMode: 'SELF_PICKUP',
+        paymentMethod: 'RAZORPAY_UPI',
+        confirmSandboxImmediate: true,
+      }),
+    })
+  );
+  assert.equal(spRes.status, 201);
+  const spData = await spRes.json();
+  assert.equal(spData.fulfillmentMode, 'SELF_PICKUP');
+  assert.equal(spData.order.deliveryId, undefined, 'Self-pickup MUST NOT assign any Porter driver');
+  const handoverCode = spData.order.handoverCodePreview;
+  assert.ok(handoverCode);
+
+  const confirmAvail = await ordersPatch(
+    new Request('http://localhost/api/orders', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({ orderId: spData.order.id, action: 'confirmAvailability' }),
+    })
+  );
+  assert.equal(confirmAvail.status, 200);
+
+  const completeSp = await ordersPatch(
+    new Request('http://localhost/api/orders', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({
+        orderId: spData.order.id,
+        action: 'completeSelfPickup',
+        handoverCode,
+      }),
+    })
+  );
+  assert.equal(completeSp.status, 200);
+  const completeSpJson = await completeSp.json();
+  assert.equal(completeSpJson.order.selfPickupStatus, 'COMPLETED');
+  assert.equal(completeSpJson.order.escrowStatus, 'SETTLED');
+
+  // Scenario 4: Option B PORTER_DELIVERY -> Uses unified delivery engine + OTPs + driver earnings
+  const pdRes = await ordersPost(
+    new Request('http://localhost/api/orders', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${buyerToken}`,
+      },
+      body: JSON.stringify({
+        listingId: porterDeliveryItem.id,
+        fulfillmentMode: 'PORTER_DELIVERY',
+        dropAddress: 'Aliganj Sector I, Lucknow',
+        dropLat: 26.8854,
+        dropLng: 80.9452,
+        paymentMethod: 'RAZORPAY_UPI',
+        confirmSandboxImmediate: true,
+      }),
+    })
+  );
+  assert.equal(pdRes.status, 201);
+  const pdData = await pdRes.json();
+  assert.equal(pdData.fulfillmentMode, 'PORTER_DELIVERY');
+  assert.ok(pdData.delivery?.id, 'Marketplace Porter Delivery links to unified Delivery ID');
+  assert.equal(pdData.order.deliveryId, pdData.delivery.id);
 });

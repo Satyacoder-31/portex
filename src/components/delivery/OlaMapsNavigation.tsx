@@ -33,11 +33,29 @@ import LocationPermissionModal, {
 import type { RouteDirectionStep } from '@/app/api/maps/directions/route';
 
 interface OlaMapsNavigationProps {
-  booking: DeliveryBooking;
+  booking: DeliveryBooking & {
+    driverLat?: number;
+    driverLng?: number;
+    driverHeading?: number;
+    driverSpeedKmph?: number;
+    stops?: Array<{ lat: number; lng: number; address?: string; stopType?: string }>;
+    pricing?: any;
+  };
   isDriverView?: boolean;
-  onPickupOtpSubmit?: (otp: string) => boolean;
-  onDropOtpSubmit?: (otp: string) => boolean;
+  onPickupOtpSubmit?: (otp: string) => Promise<boolean> | boolean;
+  onDropOtpSubmit?: (otp: string) => Promise<boolean> | boolean;
   onArrivedAtDrop?: () => void;
+}
+
+function haversineDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function renderManeuverIcon(maneuver: RouteDirectionStep['maneuver'], className = 'w-5 h-5') {
@@ -107,6 +125,9 @@ export default function OlaMapsNavigation({
   const [permErrorMsg, setPermErrorMsg] = useState<string | null>(null);
   const [driverGpsPoint, setDriverGpsPoint] = useState<[number, number] | null>(null);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+  const [routeDeviationMeters, setRouteDeviationMeters] = useState<number | null>(null);
+  const [reroutingNotice, setReroutingNotice] = useState<string | null>(null);
+  const lastRerouteAtRef = React.useRef<number>(0);
 
   const requestDriverGps = (showErrorModal = true) => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
@@ -228,34 +249,59 @@ export default function OlaMapsNavigation({
     },
   ]);
 
+  const statusStr = String(booking.status || '');
+  const isPrePickup =
+    statusStr === 'DRIVER_ASSIGNED' ||
+    statusStr === 'DRIVER_ARRIVING_PICKUP' ||
+    statusStr === 'DRIVER_ARRIVED_PICKUP' ||
+    statusStr === 'PICKUP_OTP_VERIFIED';
+
   const isRideActive =
-    booking.status === 'ITEM_PICKED_UP' ||
-    booking.status === 'IN_TRANSIT' ||
-    booking.status === 'NEAR_DESTINATION';
+    statusStr === 'ITEM_PICKED_UP' ||
+    statusStr === 'IN_TRANSIT' ||
+    statusStr === 'NEAR_DESTINATION';
 
-  const isDropReady = booking.status === 'OUT_FOR_DELIVERY';
-  const isDelivered = booking.status === 'DELIVERED';
+  const isDropReady = statusStr === 'OUT_FOR_DELIVERY' || statusStr === 'REACHED_DESTINATION';
+  const isDelivered = statusStr === 'DELIVERED';
 
-  // Fetch real route polyline + turn-by-turn directions from /api/maps/directions
-  useEffect(() => {
-    let isCancelled = false;
-    async function loadDirections() {
+  const waypointsKey = (booking.stops || [])
+    .filter((s: any) => s.stopType === 'WAYPOINT')
+    .map((s: any) => `${s.lat},${s.lng}`)
+    .join('|');
+
+  const fetchRouteFromCoords = React.useCallback(
+    async (
+      startLat: number,
+      startLng: number,
+      endLat: number,
+      endLng: number,
+      startAddr: string,
+      endAddr: string,
+      includeWaypoints = true
+    ) => {
       setRouteLoading(true);
       try {
+        const stopWaypoints = includeWaypoints
+          ? (booking.stops || [])
+              .filter((s: any) => s.stopType === 'WAYPOINT' && Number.isFinite(s.lat) && Number.isFinite(s.lng))
+              .map((s: any) => ({ lat: s.lat, lng: s.lng }))
+          : [];
+
         const res = await fetch('/api/maps/directions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            originLat: booking.pickup.lat,
-            originLng: booking.pickup.lng,
-            destLat: booking.drop.lat,
-            destLng: booking.drop.lng,
-            originAddress: booking.pickup.address,
-            destAddress: booking.drop.address,
+            originLat: startLat,
+            originLng: startLng,
+            destLat: endLat,
+            destLng: endLng,
+            waypoints: stopWaypoints,
+            originAddress: startAddr,
+            destAddress: endAddr,
           }),
         });
 
-        if (res.ok && !isCancelled) {
+        if (res.ok) {
           const data = await res.json();
           if (data.success) {
             if (Array.isArray(data.origin)) setOriginCoord(data.origin);
@@ -273,19 +319,52 @@ export default function OlaMapsNavigation({
           }
         }
       } catch {
-        // Keep initial safe fallback route
+        // Keep current fallback route
       } finally {
-        if (!isCancelled) setRouteLoading(false);
+        setRouteLoading(false);
       }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [waypointsKey]
+  );
+
+  // Fetch real route polyline + turn-by-turn directions from /api/maps/directions
+  useEffect(() => {
+    if (isDriverView && isPrePickup && driverGpsPoint) {
+      fetchRouteFromCoords(
+        driverGpsPoint[1],
+        driverGpsPoint[0],
+        booking.pickup.lat,
+        booking.pickup.lng,
+        'Driver Location',
+        booking.pickup.address,
+        false
+      );
+      return;
     }
+    fetchRouteFromCoords(
+      booking.pickup.lat,
+      booking.pickup.lng,
+      booking.drop.lat,
+      booking.drop.lng,
+      booking.pickup.address,
+      booking.drop.address,
+      true
+    );
+  }, [
+    isDriverView,
+    isPrePickup,
+    booking.pickup.lat,
+    booking.pickup.lng,
+    booking.drop.lat,
+    booking.drop.lng,
+    booking.pickup.address,
+    booking.drop.address,
+    fetchRouteFromCoords,
+    isRideActive,
+  ]);
 
-    loadDirections();
-    return () => {
-      isCancelled = true;
-    };
-  }, [booking.pickup.lat, booking.pickup.lng, booking.drop.lat, booking.drop.lng, booking.pickup.address, booking.drop.address]);
-
-  // Keep progress anchored cleanly to booking stage (never auto-advance status or complete trip on a timer)
+  // Keep progress synced cleanly: Customer view projects live SSE driver coordinates onto route!
   useEffect(() => {
     if (isDelivered) {
       setProgress(1.0);
@@ -295,16 +374,32 @@ export default function OlaMapsNavigation({
       setProgress(0.98);
       setSpeed(0);
       setIsSimulating(false);
+    } else if (!isDriverView && typeof booking.driverLat === 'number' && typeof booking.driverLng === 'number') {
+      if (typeof booking.driverSpeedKmph === 'number') setSpeed(booking.driverSpeedKmph);
+      if (isRideActive && routeCoordinates.length >= 2) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < routeCoordinates.length; i++) {
+          const d = haversineDistanceKm(booking.driverLat, booking.driverLng, routeCoordinates[i][1], routeCoordinates[i][0]);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        if (bestDist < 25) {
+          setProgress(Number((bestIdx / Math.max(routeCoordinates.length - 1, 1)).toFixed(3)));
+        }
+      }
     } else if (!isRideActive) {
       setProgress(0.0);
       setSpeed(0);
       setIsSimulating(false);
     }
-  }, [isRideActive, isDropReady, isDelivered]);
+  }, [isRideActive, isDropReady, isDelivered, isDriverView, booking.driverLat, booking.driverLng, booking.driverSpeedKmph, routeCoordinates]);
 
-  // Real Device GPS Listener when Ride is Active (only moves when physical device GPS changes)
+  // Real Device GPS Listener whenever driver is Assigned/Pre-Pickup OR Ride is Active + Route Deviation Auto-Rerouting
   useEffect(() => {
-    if (!isRideActive || typeof window === 'undefined' || !('geolocation' in navigator)) return;
+    if ((!isRideActive && !(isDriverView && isPrePickup)) || typeof window === 'undefined' || !('geolocation' in navigator)) return;
 
     const watchId = navigator.geolocation.watchPosition(
       pos => {
@@ -330,30 +425,55 @@ export default function OlaMapsNavigation({
           }).catch(() => {});
         }
 
-        // Only project GPS onto route if driver is within reasonable range (~25km) of route
+        // Compute nearest point on polyline for progress & route deviation detection
         if (routeCoordinates.length >= 2) {
           let bestIdx = 0;
-          let bestDist = Infinity;
+          let bestDistKm = Infinity;
           for (let i = 0; i < routeCoordinates.length; i++) {
-            const d = Math.hypot(routeCoordinates[i][0] - longitude, routeCoordinates[i][1] - latitude);
-            if (d < bestDist) {
-              bestDist = d;
+            const dKm = haversineDistanceKm(latitude, longitude, routeCoordinates[i][1], routeCoordinates[i][0]);
+            if (dKm < bestDistKm) {
+              bestDistKm = dKm;
               bestIdx = i;
             }
           }
-          if (bestDist < 0.25) {
+          if (bestDistKm < 25) {
             setProgress(Number((bestIdx / Math.max(routeCoordinates.length - 1, 1)).toFixed(3)));
+          }
+
+          // Off-route deviation threshold: >150m from mapped polyline triggers Ola Maps auto-reroute (throttled 15s)
+          const devMeters = Math.round(bestDistKm * 1000);
+          if (bestDistKm > 0.15 && bestDistKm < 50) {
+            setRouteDeviationMeters(devMeters);
+            const now = Date.now();
+            if (isDriverView && now - lastRerouteAtRef.current > 15000) {
+              lastRerouteAtRef.current = now;
+              setReroutingNotice(`Off-route (${devMeters}m deviation) • Recalculating via Ola Maps...`);
+              const targetLat = isPrePickup ? booking.pickup.lat : booking.drop.lat;
+              const targetLng = isPrePickup ? booking.pickup.lng : booking.drop.lng;
+              const targetAddr = isPrePickup ? booking.pickup.address : booking.drop.address;
+              fetchRouteFromCoords(
+                latitude,
+                longitude,
+                targetLat,
+                targetLng,
+                'Current Driver GPS',
+                targetAddr,
+                !isPrePickup
+              ).finally(() => {
+                setTimeout(() => setReroutingNotice(null), 5000);
+              });
+            }
+          } else {
+            setRouteDeviationMeters(null);
           }
         }
       },
-      () => {
-        // Permission denied or GPS unavailable — stay stationary unless user triggers test preview
-      },
+      () => {},
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
     );
 
     return () => navigator.geolocation.clearWatch(watchId);
-  }, [isRideActive, routeCoordinates]);
+  }, [isRideActive, isDriverView, isPrePickup, booking.id, booking.pickup.lat, booking.pickup.lng, booking.pickup.address, booking.drop.lat, booking.drop.lng, booking.drop.address, routeCoordinates, fetchRouteFromCoords]);
 
   // Optional Manual Demo Preview (strictly OFF by default; NEVER auto-arrives or completes ride)
   useEffect(() => {
@@ -430,10 +550,10 @@ export default function OlaMapsNavigation({
       ? 'LIVE ROAD ROUTING (OLA KEY 401 FALLBACK)'
       : 'OLA MAPS + LIVE ROAD ENGINE';
 
-  const handleVerifyPickup = () => {
+  const handleVerifyPickup = async () => {
     if (!pickupOtp || pickupOtp.length !== 4) return;
     if (onPickupOtpSubmit) {
-      const ok = onPickupOtpSubmit(pickupOtp);
+      const ok = await onPickupOtpSubmit(pickupOtp);
       if (ok) {
         setPickupOtp('');
         confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
@@ -441,16 +561,23 @@ export default function OlaMapsNavigation({
     }
   };
 
-  const handleVerifyDrop = () => {
+  const handleVerifyDrop = async () => {
     if (!dropOtp || dropOtp.length !== 4) return;
     if (onDropOtpSubmit) {
-      const ok = onDropOtpSubmit(dropOtp);
+      const ok = await onDropOtpSubmit(dropOtp);
       if (ok) {
         setDropOtp('');
         confetti({ particleCount: 100, spread: 90, origin: { y: 0.6 } });
       }
     }
   };
+
+  const liveDriverPoint: [number, number] | null =
+    isDriverView && driverGpsPoint
+      ? driverGpsPoint
+      : typeof booking.driverLat === 'number' && typeof booking.driverLng === 'number'
+      ? [booking.driverLng, booking.driverLat]
+      : null;
 
   return (
     <div className="space-y-4 w-full max-w-full">
@@ -622,15 +749,47 @@ export default function OlaMapsNavigation({
         </div>
       </div>
 
+      {/* Route Deviation Alert & Automatic Rerouting Banner */}
+      {(reroutingNotice || routeDeviationMeters) && (
+        <div className="px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2 text-xs text-amber-200">
+          <span className="font-bold">
+            {reroutingNotice || `Off mapped corridor (~${routeDeviationMeters}m) • Tap Reroute if needed`}
+          </span>
+          {driverGpsPoint && isDriverView && (
+            <button
+              type="button"
+              onClick={() => {
+                const targetLat = isPrePickup ? booking.pickup.lat : booking.drop.lat;
+                const targetLng = isPrePickup ? booking.pickup.lng : booking.drop.lng;
+                const targetAddr = isPrePickup ? booking.pickup.address : booking.drop.address;
+                fetchRouteFromCoords(
+                  driverGpsPoint[1],
+                  driverGpsPoint[0],
+                  targetLat,
+                  targetLng,
+                  'Current Driver GPS',
+                  targetAddr,
+                  !isPrePickup
+                );
+              }}
+              className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-black text-[11px] cursor-pointer"
+            >
+              Recalculate Now
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 2. REAL INTERACTIVE STREET MAP WITH GLOWING ROAD ROUTE */}
       <RealMapCanvas
         coordinates={routeCoordinates}
         origin={originCoord}
         destination={destCoord}
-        pickupLabel={`1. ${booking.pickup.address.split(',')[0]}`}
-        dropLabel={`2. ${booking.drop.address.split(',')[0]}`}
+        pickupLabel={isDriverView && isPrePickup ? 'DRIVER LOCATION' : `1. ${booking.pickup.address.split(',')[0]}`}
+        dropLabel={isDriverView && isPrePickup ? `PICKUP: ${booking.pickup.address.split(',')[0]}` : `2. ${booking.drop.address.split(',')[0]}`}
         progress={progress}
-        isRideActive={isRideActive}
+        liveVehiclePoint={liveDriverPoint}
+        isRideActive={isRideActive || (Boolean(liveDriverPoint) && isPrePickup)}
         olaMapsKey={tileApiKey}
         useOlaTiles={routeProvider === 'OLA_MAPS'}
         focusPoint={focusPoint}
@@ -894,7 +1053,7 @@ export default function OlaMapsNavigation({
               <p className="text-xs text-zinc-300 max-w-md mx-auto">
                 Pickup and Drop OTPs verified along mapped route. Earnings of{' '}
                 <strong className="text-sky-400 font-mono font-black">
-                  ₹{booking.pricing?.totalAmount || 380}
+                  ₹{booking.pricing?.driverEarning ?? booking.pricing?.totalAmount ?? 380}
                 </strong>{' '}
                 have been deposited into your Driver Wallet.
               </p>

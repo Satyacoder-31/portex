@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser, sanitizeUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { isRazorpayConfigured } from '@/lib/server/paymentService';
+import { isRazorpayConfigured, processRefund, releaseOrderEscrowSettlement } from '@/lib/server/paymentService';
 import { isPostgresConfigured } from '@/lib/server/prismaClient';
 import { getOlaCredentials } from '@/lib/server/olaMapsClient';
 import { mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
@@ -68,8 +68,20 @@ export async function GET(request: Request) {
   }
 
   const totalCustomers = db.users.filter(u => u.role === 'BUYER' || u.role === 'ENTERPRISE').length;
-  const pendingDriverKyc = db.drivers.filter(d => d.kycStatus === 'PENDING_REVIEW').length;
-  const pendingSellerKyc = db.sellers.filter(s => s.kycStatus === 'PENDING_REVIEW').length;
+  const pendingDriverKyc = db.drivers.filter(
+    d => d.kycStatus === 'PENDING_REVIEW' || d.kycStatus === 'UNDER_REVIEW'
+  ).length;
+  const pendingSellerKyc = db.sellers.filter(
+    s => s.kycStatus === 'PENDING_REVIEW' || s.kycStatus === 'UNDER_REVIEW'
+  ).length;
+  const pendingVehicleApprovals = db.drivers.reduce(
+    (sum, d) =>
+      sum +
+      (d.vehicles || []).filter(
+        v => v.kycStatus === 'PENDING_REVIEW' || v.kycStatus === 'UNDER_REVIEW'
+      ).length,
+    0
+  );
   const activeDeliveries = db.deliveries.filter(
     d => !['DELIVERED', 'CANCELLED', 'DRAFT'].includes(d.status)
   ).length;
@@ -115,6 +127,7 @@ export async function GET(request: Request) {
       totalSellers: db.sellers.length,
       pendingDriverKyc,
       pendingSellerKyc,
+      pendingVehicleApprovals,
       activeDeliveries,
       completedDeliveries,
       cancelledDeliveries,
@@ -135,9 +148,29 @@ export async function GET(request: Request) {
     },
     users: db.users.map(sanitizeUser),
     drivers: db.drivers,
-    sellers: db.sellers,
+    sellers: db.sellers.map(s => {
+      const usr = db.users.find(u => u.id === s.userId);
+      const sellerDocs = db.kycDocuments.filter(
+        k => k.userId === s.userId && k.docType.startsWith('SELLER_')
+      );
+      return {
+        ...s,
+        fullName: usr?.fullName || s.storeName,
+        email: usr?.email || '',
+        phone: usr?.phone || '',
+        avatarUrl: s.profilePhotoUrl || usr?.avatarUrl || '',
+        documents: sellerDocs,
+      };
+    }),
+    orders: db.orders.map(o => ({
+      ...o,
+      linkedDelivery: o.deliveryId ? db.deliveries.find(d => d.id === o.deliveryId) || null : null,
+    })),
+    listings: db.listings,
     deliveries: db.deliveries,
     kycDocuments: db.kycDocuments,
+    driverEarnings: db.driverEarnings,
+    verificationLogs: db.verificationLogs.slice(0, 100),
     vehicleCategories: db.vehicleCategories,
     serviceAreas: db.serviceAreas,
     coupons: db.coupons,
@@ -183,10 +216,22 @@ export async function POST(request: Request) {
         const target = db.drivers.find(d => d.userId === driverUserId || d.id === driverUserId);
         if (!target) return null;
         target.kycStatus = decision;
+        target.kycReviewNotes = body.notes ? String(body.notes) : undefined;
         if (decision === 'APPROVED') {
           target.approvedAt = nowIso;
-          target.isOnline = true;
-          target.isOnDuty = true;
+          // If driver only has their primary registered vehicle still PENDING_REVIEW and this was a bulk driver approve, leave explicit vehicle status OR allow explicit vehicle approval below
+          if (body.approvePrimaryVehicle !== false && target.vehicles && target.vehicles.length === 1 && target.vehicles[0].kycStatus === 'PENDING_REVIEW') {
+            target.vehicles[0].kycStatus = 'APPROVED';
+            target.vehicles[0].reviewedAt = nowIso;
+            target.vehicles[0].reviewedBy = auth.user.fullName;
+            target.vehicles[0].isActive = true;
+            target.activeVehicleId = target.vehicles[0].id;
+          }
+          const hasApprovedVehicle = (target.vehicles || []).some(v => v.kycStatus === 'APPROVED');
+          if (hasApprovedVehicle) {
+            target.isOnline = true;
+            target.isOnDuty = true;
+          }
         } else {
           target.isOnline = false;
           target.isOnDuty = false;
@@ -199,11 +244,22 @@ export async function POST(request: Request) {
           usr.isSuspended = decision === 'SUSPENDED';
         }
         db.kycDocuments.forEach(doc => {
-          if (doc.userId === target.userId) {
+          if (doc.userId === target.userId && !doc.docType.startsWith('SELLER_')) {
             doc.status = decision;
             doc.reviewedAt = nowIso;
             doc.reviewNotes = body.notes ? String(body.notes) : undefined;
           }
+        });
+        db.verificationLogs.unshift({
+          id: `vlog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          targetType: 'DRIVER',
+          targetId: target.id,
+          targetUserId: target.userId,
+          decision,
+          reason: body.notes ? String(body.notes) : undefined,
+          createdAt: nowIso,
         });
         db.adminLogs.unshift({
           id: `alog_${Date.now()}`,
@@ -224,8 +280,8 @@ export async function POST(request: Request) {
         title: `Driver KYC ${decision}`,
         message:
           decision === 'APPROVED'
-            ? 'Your documents & vehicle passed verification. You can go On-Duty now!'
-            : `Your KYC status changed to ${decision}. Check review notes in Driver portal.`,
+            ? 'Your identity & verified vehicles passed verification. You can go On-Duty now!'
+            : `Your KYC status changed to ${decision}. ${body.notes ? `Note: ${body.notes}` : 'Check Driver portal.'}`,
         type: 'KYC',
         actionUrl: '/driver',
         channels: ['IN_APP', 'SMS', 'EMAIL'],
@@ -234,31 +290,228 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, driver: drv });
     }
 
+    if (action === 'reviewDriverVehicle') {
+      const driverUserId = String(body.userId || body.driverId || '');
+      const vehicleId = String(body.vehicleId || '');
+      const decision = body.decision as 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+      const notes = body.notes ? String(body.notes) : undefined;
+
+      const res = mutatePlatformDb<{ ok: boolean; driver?: any; vehicle?: any }>(db => {
+        const drv = db.drivers.find(d => d.userId === driverUserId || d.id === driverUserId);
+        if (!drv) return { ok: false };
+        const veh = (drv.vehicles || []).find(v => v.id === vehicleId);
+        if (!veh) return { ok: false };
+
+        veh.kycStatus = decision;
+        veh.reviewNotes = notes;
+        veh.reviewedAt = nowIso;
+        veh.reviewedBy = auth.user.fullName;
+        veh.updatedAt = nowIso;
+
+        if (decision === 'APPROVED') {
+          const currentActiveApproved = (drv.vehicles || []).some(
+            v => v.id === drv.activeVehicleId && v.kycStatus === 'APPROVED'
+          );
+          if (!currentActiveApproved) {
+            drv.activeVehicleId = veh.id;
+            drv.vehicleType = veh.vehicleType;
+            drv.vehicleModel = veh.vehicleModel;
+            drv.vehicleRegNumber = veh.regNumber;
+            drv.maxPayloadKg = veh.maxPayloadKg;
+            veh.isActive = true;
+          }
+        } else {
+          veh.isActive = false;
+          if (drv.activeVehicleId === veh.id) {
+            const fallback = (drv.vehicles || []).find(v => v.kycStatus === 'APPROVED');
+            if (fallback) {
+              drv.activeVehicleId = fallback.id;
+              drv.vehicleType = fallback.vehicleType;
+              drv.vehicleModel = fallback.vehicleModel;
+              drv.vehicleRegNumber = fallback.regNumber;
+              drv.maxPayloadKg = fallback.maxPayloadKg;
+              fallback.isActive = true;
+            } else {
+              drv.activeVehicleId = undefined;
+              drv.isOnline = false;
+              drv.isOnDuty = false;
+            }
+          }
+        }
+
+        drv.updatedAt = nowIso;
+        db.verificationLogs.unshift({
+          id: `vlog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          targetType: 'DRIVER_VEHICLE',
+          targetId: veh.id,
+          targetUserId: drv.userId,
+          decision,
+          reason: notes,
+          createdAt: nowIso,
+        });
+        db.adminLogs.unshift({
+          id: `alog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          action: `DRIVER_VEHICLE_${decision}`,
+          module: 'DRIVERS',
+          details: `Vehicle ${veh.vehicleModel} (${veh.regNumber}) for ${drv.fullName} marked ${decision}${notes ? `: ${notes}` : ''}.`,
+          createdAt: nowIso,
+        });
+        return { ok: true, driver: drv, vehicle: veh };
+      });
+
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: 'Driver or vehicle not found.' }, { status: 404 });
+      }
+
+      sendPlatformNotification({
+        userId: res.driver.userId,
+        title: `Vehicle ${decision}: ${res.vehicle.vehicleModel} (${res.vehicle.regNumber})`,
+        message:
+          decision === 'APPROVED'
+            ? `Your ${res.vehicle.vehicleModel} is approved for ${res.vehicle.vehicleType} dispatch orders.`
+            : `Vehicle ${res.vehicle.regNumber} was marked ${decision}${notes ? `: ${notes}` : ''}.`,
+        type: 'KYC',
+        actionUrl: '/driver',
+        channels: ['IN_APP', 'SMS'],
+      });
+
+      return NextResponse.json({ success: true, driver: res.driver, vehicle: res.vehicle });
+    }
+
     if (action === 'reviewSellerKyc') {
       const sellerUserId = String(body.userId || '');
       const decision = body.decision as 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+      const notes = body.notes ? String(body.notes) : undefined;
 
       const sel = mutatePlatformDb(db => {
         const target = db.sellers.find(s => s.userId === sellerUserId || s.id === sellerUserId);
         if (!target) return null;
         target.kycStatus = decision;
+        target.reviewNotes = notes;
+        target.reviewedAt = nowIso;
+        target.reviewedBy = auth.user.fullName;
         target.badgeType = decision === 'APPROVED' ? 'VERIFIED_STORE' : decision;
         const usr = db.users.find(u => u.id === target.userId);
-        if (usr) usr.isVerified = decision === 'APPROVED';
+        if (usr) {
+          usr.isVerified = decision === 'APPROVED';
+          usr.isSuspended = decision === 'SUSPENDED';
+        }
+        db.kycDocuments.forEach(doc => {
+          if (doc.userId === target.userId && doc.docType.startsWith('SELLER_')) {
+            doc.status = decision;
+            doc.reviewedAt = nowIso;
+            doc.reviewNotes = notes;
+          }
+        });
+        db.verificationLogs.unshift({
+          id: `vlog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          targetType: 'SELLER',
+          targetId: target.id,
+          targetUserId: target.userId,
+          decision,
+          reason: notes,
+          createdAt: nowIso,
+        });
         db.adminLogs.unshift({
           id: `alog_${Date.now()}`,
           adminId: auth.user.id,
           adminName: auth.user.fullName,
           action: `SELLER_KYC_${decision}`,
           module: 'MARKETPLACE',
-          details: `Seller ${target.storeName} marked ${decision}.`,
+          details: `Seller ${target.storeName} marked ${decision}${notes ? `: ${notes}` : ''}.`,
           createdAt: nowIso,
         });
         return target;
       });
 
       if (!sel) return NextResponse.json({ success: false, error: 'Seller not found.' }, { status: 404 });
+
+      sendPlatformNotification({
+        userId: sel.userId,
+        title: `Seller Verification ${decision}`,
+        message:
+          decision === 'APPROVED'
+            ? `Your store "${sel.storeName}" is now KYC Verified! You can publish Marketplace listings.`
+            : `Seller verification status: ${decision}${notes ? ` (${notes})` : ''}.`,
+        type: 'KYC',
+        actionUrl: '/dashboard?tab=seller',
+        channels: ['IN_APP', 'EMAIL'],
+      });
+
       return NextResponse.json({ success: true, seller: sel });
+    }
+
+    if (action === 'resolveDispute') {
+      const disputeId = String(body.disputeId || '');
+      const resolutionStatus = body.status as 'RESOLVED_REFUND' | 'RESOLVED_RELEASE' | 'REJECTED';
+      const resolutionNote = String(body.resolution || 'Resolved by Operations Admin');
+
+      const dispute = readPlatformDb().disputes.find(d => d.id === disputeId);
+      if (!dispute) {
+        return NextResponse.json({ success: false, error: 'Dispute not found.' }, { status: 404 });
+      }
+
+      if (resolutionStatus === 'RESOLVED_RELEASE' && dispute.orderId) {
+        releaseOrderEscrowSettlement(dispute.orderId);
+      } else if (resolutionStatus === 'RESOLVED_REFUND') {
+        const pay = readPlatformDb().payments.find(
+          p =>
+            (p.entityId === dispute.orderId || p.entityId === dispute.deliveryId) &&
+            p.status === 'CAPTURED'
+        );
+        if (pay) {
+          processRefund({ paymentId: pay.id, reason: resolutionNote });
+        }
+      }
+
+      const updatedDispute = mutatePlatformDb(db => {
+        const target = db.disputes.find(d => d.id === disputeId)!;
+        target.status = resolutionStatus;
+        target.resolution = resolutionNote;
+        target.updatedAt = nowIso;
+        db.adminLogs.unshift({
+          id: `alog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          action: `RESOLVE_DISPUTE_${resolutionStatus}`,
+          module: 'DISPUTES',
+          details: `Dispute ${target.title}: ${resolutionNote}`,
+          createdAt: nowIso,
+        });
+        return target;
+      });
+
+      return NextResponse.json({ success: true, dispute: updatedDispute });
+    }
+
+    if (action === 'adjustDeliveryCharges') {
+      const deliveryId = String(body.deliveryId || '');
+      const newAdjustment = Number(body.adjustmentAmount) || 0;
+      const reason = String(body.reason || 'Admin fare adjustment');
+      const updated = mutatePlatformDb(db => {
+        const del = db.deliveries.find(d => d.id === deliveryId);
+        if (!del) return null;
+        del.pricing.totalAmount = Math.max(0, Math.round((del.pricing.totalAmount + newAdjustment) * 100) / 100);
+        del.updatedAt = nowIso;
+        db.adminLogs.unshift({
+          id: `alog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          action: 'ADJUST_DELIVERY_CHARGES',
+          module: 'FINANCE',
+          details: `Adjusted #${del.trackingNumber} by ₹${newAdjustment} (${reason}). New total: ₹${del.pricing.totalAmount}`,
+          createdAt: nowIso,
+        });
+        return del;
+      });
+      if (!updated) return NextResponse.json({ success: false, error: 'Delivery not found.' }, { status: 404 });
+      return NextResponse.json({ success: true, delivery: updated });
     }
 
     if (action === 'completeDriverPayout') {
