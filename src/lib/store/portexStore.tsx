@@ -63,7 +63,7 @@ interface PortexStoreContextType {
   createDeliveryBooking: (
     booking: Omit<DeliveryBooking, 'id' | 'trackingNumber' | 'timeline' | 'createdAt' | 'status'>
   ) => DeliveryBooking;
-  updateDeliveryStatus: (id: string, newStage: DeliveryStatusStage) => void;
+  updateDeliveryStatus: (id: string, newStage: DeliveryStatusStage, skipServerSync?: boolean) => void;
   updateDeliveryVehicle: (id: string, vehicleType: DeliveryVehicleType) => void;
   acceptDeliveryJob: (deliveryId: string, driver?: Partial<User>) => boolean;
   verifyPickupOtp: (deliveryId: string, enteredOtp: string) => boolean;
@@ -1386,7 +1386,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const updateDeliveryStatus = (id: string, newStage: DeliveryStatusStage) => {
+  const updateDeliveryStatus = (id: string, newStage: DeliveryStatusStage, skipServerSync = false) => {
     setDeliveries(prev => {
       const updated = prev.map(item => {
         if (item.id !== id) return item;
@@ -1456,7 +1456,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
 
       broadcastSync('STAGE_UPDATED', { id, stage: newStage });
 
-      if (typeof window !== 'undefined') {
+      if (typeof window !== 'undefined' && !skipServerSync) {
         try {
           fetch('/api/deliveries', {
             method: 'PATCH',

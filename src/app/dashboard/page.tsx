@@ -93,7 +93,7 @@ function DashboardContent() {
         showToast(data.error || 'Cannot cancel ride.');
         return;
       }
-      updateDeliveryStatus(deliveryId, 'CANCELLED');
+      updateDeliveryStatus(deliveryId, 'CANCELLED', true);
       showToast('Ride cancelled successfully.');
     } catch {
       showToast('Network error while cancelling ride.');

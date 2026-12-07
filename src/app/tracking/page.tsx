@@ -51,7 +51,7 @@ export default function TrackingIndexPage() {
         showToast(data.error || 'Cannot cancel this ride.');
         return;
       }
-      updateDeliveryStatus(id, 'CANCELLED');
+      updateDeliveryStatus(id, 'CANCELLED', true);
       showToast('Ride cancelled successfully.');
       await loadServerDeliveries();
     } catch {

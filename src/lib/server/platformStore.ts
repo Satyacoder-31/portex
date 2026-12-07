@@ -113,6 +113,20 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
     fulfillmentMode: o.fulfillmentMode || (o.deliveryId ? 'PORTER_DELIVERY' : 'SELF_PICKUP'),
   }));
 
+  const dedupeById = <T extends { id: string }>(arr: T[]): T[] => {
+    const seen = new Set<string>();
+    const out: T[] = [];
+    for (const item of arr) {
+      if (!item?.id || seen.has(item.id)) continue;
+      seen.add(item.id);
+      out.push(item);
+    }
+    return out;
+  };
+  db.users = dedupeById(db.users || []);
+  db.drivers = dedupeById(db.drivers || []);
+  db.deliveries = dedupeById(db.deliveries || []);
+
   return db;
 }
 
@@ -2827,8 +2841,25 @@ function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
   for (const defDel of defaults.deliveries) {
     if (!parsed.deliveries.some(d => d.id === defDel.id)) parsed.deliveries.push(defDel);
   }
+
+  const dedupeById = <T extends { id: string }>(arr: T[]): T[] => {
+    const seen = new Set<string>();
+    const out: T[] = [];
+    for (const item of arr) {
+      if (!item?.id || seen.has(item.id)) continue;
+      seen.add(item.id);
+      out.push(item);
+    }
+    return out;
+  };
+  parsed.users = dedupeById(parsed.users);
+  parsed.drivers = dedupeById(parsed.drivers);
+  parsed.deliveries = dedupeById(parsed.deliveries);
+
   return normalizePlatformDatabase(parsed);
 }
+
+const waitMs = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDatabase> {
   if (!isVercelBlobEnabled()) {
@@ -2846,38 +2877,44 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
   }
 
   const run = (async () => {
-    try {
-      const res = await blobGet(BLOB_DB_PATHNAME, {
-        access: 'private',
-        useCache: false,
-        ifNoneMatch: !force ? globalThis.__portex_blob_etag : undefined,
-      });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await blobGet(BLOB_DB_PATHNAME, {
+          access: 'private',
+          useCache: false,
+          ifNoneMatch: !force && attempt === 0 ? globalThis.__portex_blob_etag : undefined,
+        });
 
-      if (!res) {
-        const fresh = readPlatformDb();
-        await flushPlatformDbToCloud(fresh);
-        return fresh;
-      }
+        if (!res) {
+          const fresh = readPlatformDb();
+          await flushPlatformDbToCloud(fresh);
+          return fresh;
+        }
 
-      if (res.statusCode === 304 && globalThis.__portex_platform_db) {
-        return globalThis.__portex_platform_db;
-      }
+        if (res.statusCode === 304 && globalThis.__portex_platform_db) {
+          return globalThis.__portex_platform_db;
+        }
 
-      if (res.statusCode === 200 && res.stream) {
-        const rawText = await new Response(res.stream).text();
-        const parsed = JSON.parse(rawText) as PlatformDatabase;
-        if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
-          const normalized = hydrateParsedDatabase(parsed);
-          globalThis.__portex_platform_db = normalized;
-          globalThis.__portex_blob_etag = res.blob.etag;
-          try {
-            fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
-          } catch {}
-          return normalized;
+        if (res.statusCode === 200 && res.stream) {
+          const rawText = await new Response(res.stream).text();
+          const parsed = JSON.parse(rawText) as PlatformDatabase;
+          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
+            const normalized = hydrateParsedDatabase(parsed);
+            globalThis.__portex_platform_db = normalized;
+            globalThis.__portex_blob_etag = res.blob.etag;
+            try {
+              fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
+            } catch {}
+            return normalized;
+          }
+        }
+      } catch (err) {
+        if (attempt === 2) {
+          console.error('[PORTEX BLOB] Sync read fallback after 3 attempts:', err);
+        } else {
+          await waitMs(150 * (attempt + 1));
         }
       }
-    } catch (err) {
-      console.error('[PORTEX BLOB] Sync read fallback:', err);
     }
     return readPlatformDb();
   })();
@@ -2894,30 +2931,44 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
 
 export async function flushPlatformDbToCloud(explicitDb?: PlatformDatabase): Promise<void> {
   if (!isVercelBlobEnabled()) return;
-  if (globalThis.__portex_pending_flush && !explicitDb) {
-    await globalThis.__portex_pending_flush;
-    return;
-  }
-  const dbToWrite = explicitDb || readPlatformDb();
-  const job = blobPut(BLOB_DB_PATHNAME, JSON.stringify(dbToWrite), {
-    access: 'private',
-    allowOverwrite: true,
-    addRandomSuffix: false,
-    contentType: 'application/json',
-  })
-    .then(res => {
-      globalThis.__portex_blob_etag = res.etag;
-    })
-    .catch(err => {
-      console.error('[PORTEX BLOB] Failed persisting platform DB to Vercel Blob:', err);
-    })
-    .finally(() => {
-      if (globalThis.__portex_pending_flush === job) {
-        globalThis.__portex_pending_flush = null;
+
+  const previous = globalThis.__portex_pending_flush;
+  const run = (async () => {
+    if (previous) {
+      try {
+        await previous;
+      } catch {}
+    }
+
+    const dbToWrite = explicitDb || readPlatformDb();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await blobPut(BLOB_DB_PATHNAME, JSON.stringify(dbToWrite), {
+          access: 'private',
+          allowOverwrite: true,
+          addRandomSuffix: false,
+          contentType: 'application/json',
+        });
+        globalThis.__portex_blob_etag = res.etag;
+        return;
+      } catch (err) {
+        if (attempt === 2) {
+          console.error('[PORTEX BLOB] Failed persisting platform DB to Vercel Blob after 3 attempts:', err);
+        } else {
+          await waitMs(200 * (attempt + 1));
+        }
       }
-    });
-  globalThis.__portex_pending_flush = job;
-  await job;
+    }
+  })();
+
+  globalThis.__portex_pending_flush = run;
+  try {
+    await run;
+  } finally {
+    if (globalThis.__portex_pending_flush === run) {
+      globalThis.__portex_pending_flush = null;
+    }
+  }
 }
 
 export function readPlatformDb(): PlatformDatabase {
@@ -2941,7 +2992,9 @@ export function readPlatformDb(): PlatformDatabase {
 
   const fresh = normalizePlatformDatabase(createInitialDatabase());
   globalThis.__portex_platform_db = fresh;
-  writePlatformDb(fresh);
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(fresh, null, 2), 'utf-8');
+  } catch {}
   return fresh;
 }
 
@@ -2952,26 +3005,6 @@ export function writePlatformDb(db: PlatformDatabase): void {
     fs.writeFileSync(filePath, JSON.stringify(db, null, 2), 'utf-8');
   } catch (err) {
     console.error('[PORTEX DB] Failed writing persisted JSON store:', err);
-  }
-  if (isVercelBlobEnabled()) {
-    const job = blobPut(BLOB_DB_PATHNAME, JSON.stringify(db), {
-      access: 'private',
-      allowOverwrite: true,
-      addRandomSuffix: false,
-      contentType: 'application/json',
-    })
-      .then(res => {
-        globalThis.__portex_blob_etag = res.etag;
-      })
-      .catch(err => {
-        console.error('[PORTEX BLOB] Background flush error:', err);
-      })
-      .finally(() => {
-        if (globalThis.__portex_pending_flush === job) {
-          globalThis.__portex_pending_flush = null;
-        }
-      });
-    globalThis.__portex_pending_flush = job;
   }
 }
 

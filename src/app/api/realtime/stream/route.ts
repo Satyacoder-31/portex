@@ -25,6 +25,10 @@ export async function GET(request: Request) {
         }
       };
 
+      try {
+        controller.enqueue(encoder.encode('retry: 2500\n\n'));
+      } catch {}
+
       send('connected', {
         ok: true,
         userId: viewerId || null,
@@ -54,8 +58,16 @@ export async function GET(request: Request) {
         send('ping', { ts: Date.now() });
       }, 20000);
 
+      const closeTimer = setTimeout(() => {
+        cleanup?.();
+        try {
+          controller.close();
+        } catch {}
+      }, 45000);
+
       cleanup = () => {
         clearInterval(heartbeat);
+        clearTimeout(closeTimer);
         hub.off('event', onEvent);
       };
     },
