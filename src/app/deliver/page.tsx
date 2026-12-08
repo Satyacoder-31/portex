@@ -183,27 +183,42 @@ export default function DeliverPage() {
   // Payment & Checkout State
   const [paymentMethod, setPaymentMethod] = useState<'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'CASH_ON_DELIVERY'>('RAZORPAY_UPI');
   const [bookingLoading, setBookingLoading] = useState(false);
+  const [serverAuthed, setServerAuthed] = useState(false);
   const [paymentModalData, setPaymentModalData] = useState<{
     deliveryId: string;
     trackingNumber: string;
     providerOrderId: string;
     providerMode: string;
     amount: number;
+    signedOrderProof?: string;
+    bookingSnapshot?: any;
   } | null>(null);
   const [confirmingPay, setConfirmingPay] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Load saved addresses if signed in
+  const canBook = isLoggedIn || serverAuthed;
+
+  // Load saved addresses & real auth session if signed in
   useEffect(() => {
     fetch('/api/auth/me', { cache: 'no-store' })
       .then(r => r.json())
       .then(d => {
+        if (d.authenticated && d.user) {
+          setServerAuthed(true);
+          setPickup(p => ({
+            ...p,
+            contactName: d.user.fullName || p.contactName,
+            contactPhone: d.user.phone || p.contactPhone,
+          }));
+        } else {
+          setServerAuthed(false);
+        }
         if (d.success && Array.isArray(d.addresses)) {
           setSavedAddresses(d.addresses);
         }
       })
       .catch(() => {});
-  }, []);
+  }, [isLoggedIn]);
 
   // Recompute real dynamic fare quote from backend Pricing Engine + Ola Maps on any route/weight/promo change
   useEffect(() => {
@@ -412,6 +427,12 @@ export default function DeliverPage() {
     e.preventDefault();
     setErrorMsg(null);
 
+    if (!canBook) {
+      showToast('Sign in required — bookings can only be placed when logged in.');
+      router.push('/login?next=/deliver');
+      return;
+    }
+
     if (!pickup.address.trim() || !drop.address.trim()) {
       setErrorMsg('Please enter both pickup and destination addresses.');
       return;
@@ -464,6 +485,9 @@ export default function DeliverPage() {
       }
 
       if (paymentMethod === 'CASH_ON_DELIVERY' || !data.paymentOrder) {
+        try {
+          localStorage.setItem(`portex_booking_cache_${data.booking.id}`, JSON.stringify(data.booking));
+        } catch {}
         showToast(`Booking ${data.booking.trackingNumber} confirmed! Searching drivers...`);
         router.push(`/tracking/${data.booking.id}`);
         return;
@@ -476,6 +500,8 @@ export default function DeliverPage() {
         providerOrderId: data.paymentOrder.payment.providerOrderId,
         providerMode: data.paymentOrder.providerMode,
         amount: data.paymentOrder.payment.amount,
+        signedOrderProof: data.paymentOrder.signedOrderProof,
+        bookingSnapshot: data.booking,
       });
     } catch {
       setErrorMsg('Network error creating delivery booking.');
@@ -494,6 +520,8 @@ export default function DeliverPage() {
         body: JSON.stringify({
           action: 'verify',
           providerOrderId: paymentModalData.providerOrderId,
+          signedOrderProof: paymentModalData.signedOrderProof,
+          bookingSnapshot: paymentModalData.bookingSnapshot,
           isSandboxConfirm: true,
         }),
       });
@@ -502,6 +530,18 @@ export default function DeliverPage() {
         setErrorMsg(data.error || 'Payment verification failed.');
         return;
       }
+      try {
+        if (paymentModalData.bookingSnapshot) {
+          localStorage.setItem(
+            `portex_booking_cache_${paymentModalData.deliveryId}`,
+            JSON.stringify({
+              ...paymentModalData.bookingSnapshot,
+              paymentStatus: 'PAID',
+              status: 'CONFIRMED',
+            })
+          );
+        }
+      } catch {}
       showToast(`Payment verified! Dispatching ${paymentModalData.trackingNumber} to nearby drivers.`);
       router.push(`/tracking/${paymentModalData.deliveryId}`);
     } catch {
@@ -1328,6 +1368,18 @@ export default function DeliverPage() {
               </div>
             </div>
 
+            {!canBook && (
+              <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
+                <span className="font-semibold">Login required to book a vehicle.</span>
+                <Link
+                  href="/login?next=/deliver"
+                  className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-black shrink-0"
+                >
+                  Sign In
+                </Link>
+              </div>
+            )}
+
             {errorMsg && !paymentModalData && (
               <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
@@ -1337,10 +1389,18 @@ export default function DeliverPage() {
 
             <button
               type="submit"
-              disabled={bookingLoading || quoting || noSuitableVehicle || (activeQuote && !activeQuote.isCompatible)}
+              disabled={Boolean(
+                canBook &&
+                  (bookingLoading || quoting || noSuitableVehicle || (activeQuote && !activeQuote.isCompatible))
+              )}
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {bookingLoading ? (
+              {!canBook ? (
+                <>
+                  <span>Sign In to Confirm Booking</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              ) : bookingLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Creating Booking &amp; Dispatching...</span>

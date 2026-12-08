@@ -1,4 +1,4 @@
-import { verifyHmacSha256 } from './cryptoUtils';
+import { signSignedBlob, verifyHmacSha256 } from './cryptoUtils';
 import { mutatePlatformDb, readPlatformDb } from './platformStore';
 import type { PlatformPaymentRecord, PlatformRefundRecord } from './platformTypes';
 import { sendPlatformNotification } from './notificationService';
@@ -20,8 +20,23 @@ export async function createPaymentOrder(params: {
   payment: PlatformPaymentRecord;
   providerMode: 'RAZORPAY_LIVE' | 'RAZORPAY_SANDBOX';
   razorpayKeyId?: string;
+  signedOrderProof: string;
 }> {
   const idemKey = params.idempotencyKey || `${params.entityType}_${params.entityId}_${Math.round(params.amountInr * 100)}`;
+
+  const signProof = (p: PlatformPaymentRecord) =>
+    signSignedBlob({
+      pid: p.id,
+      poid: p.providerOrderId,
+      uid: p.userId,
+      et: p.entityType,
+      eid: p.entityId,
+      amt: p.amount,
+      m: p.method,
+      ik: p.idempotencyKey,
+      prov: p.provider,
+      exp: Date.now() + 3600 * 1000,
+    });
 
   // Idempotency guard: return existing pending/captured payment for same idempotencyKey
   const existing = readPlatformDb().payments.find(p => p.idempotencyKey === idemKey);
@@ -30,6 +45,7 @@ export async function createPaymentOrder(params: {
       payment: existing,
       providerMode: isRazorpayConfigured() ? 'RAZORPAY_LIVE' : 'RAZORPAY_SANDBOX',
       razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+      signedOrderProof: signProof(existing),
     };
   }
 
@@ -87,6 +103,7 @@ export async function createPaymentOrder(params: {
     payment,
     providerMode: configured ? 'RAZORPAY_LIVE' : 'RAZORPAY_SANDBOX',
     razorpayKeyId: process.env.RAZORPAY_KEY_ID,
+    signedOrderProof: signProof(payment),
   };
 }
 

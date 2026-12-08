@@ -3,10 +3,11 @@ import {
   attachSessionCookies,
   createSessionForUser,
   issueOtpCode,
+  OTP_CHALLENGE_COOKIE_NAME,
   sanitizeUser,
   verifyOtpCode,
 } from '@/lib/server/authService';
-import { verifyPassword } from '@/lib/server/cryptoUtils';
+import { sha256, verifyPassword, verifySignedBlob } from '@/lib/server/cryptoUtils';
 import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
@@ -50,7 +51,27 @@ export async function POST(request: Request) {
     }
 
     if (method === 'otp') {
-      const check = verifyOtpCode(identifier, 'LOGIN', otp);
+      let check = verifyOtpCode(identifier, 'LOGIN', otp);
+      if (!check.valid && check.error.includes('No active OTP found')) {
+        const cookieHeader = request.headers.get('cookie') || '';
+        const match = cookieHeader
+          .split(';')
+          .map(s => s.trim())
+          .find(s => s.startsWith(`${OTP_CHALLENGE_COOKIE_NAME}=`));
+        const rawCookie = match ? decodeURIComponent(match.split('=').slice(1).join('=')) : undefined;
+        const challenge = rawCookie
+          ? verifySignedBlob<{ identifier: string; digits: string; purpose: string; otpHash: string; exp: number }>(rawCookie)
+          : null;
+        if (
+          challenge &&
+          challenge.purpose === 'LOGIN' &&
+          (challenge.identifier === identifier.trim().toLowerCase() ||
+            (challenge.digits.length >= 10 && challenge.digits === identifier.replace(/\D/g, '').slice(-10))) &&
+          sha256(otp.trim()) === challenge.otpHash
+        ) {
+          check = { valid: true };
+        }
+      }
       if (!check.valid) {
         return NextResponse.json({ success: false, error: check.error }, { status: 401 });
       }

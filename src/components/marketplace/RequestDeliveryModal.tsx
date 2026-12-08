@@ -41,7 +41,7 @@ export default function RequestDeliveryModal({
   onClose,
 }: RequestDeliveryModalProps) {
   const router = useRouter();
-  const { currentUser, showToast } = usePortex();
+  const { currentUser, isLoggedIn, showToast } = usePortex();
 
   const [fulfillmentMode, setFulfillmentMode] = useState<'PORTER_DELIVERY' | 'SELF_PICKUP'>(initialMode);
   const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>(
@@ -192,6 +192,13 @@ export default function RequestDeliveryModal({
   const grandTotal = Math.round((effectiveProductPrice + deliveryFee + platformEscrowFee) * 100) / 100;
 
   const handleConfirm = async () => {
+    if (!isLoggedIn) {
+      showToast('Please sign in first to place an order or book delivery.');
+      onClose();
+      router.push(`/login?next=/listings/${listing.id}`);
+      return;
+    }
+
     if (fulfillmentMode === 'PORTER_DELIVERY' && activeQuote && !activeQuote.isCompatible) {
       showToast(activeQuote.compatibilityReason || 'Selected vehicle cannot carry this product weight/size.');
       return;
@@ -558,7 +565,9 @@ export default function RequestDeliveryModal({
               className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white text-xs font-black rounded-xl shadow-lg shadow-indigo-500/30 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-60"
             >
               <span>
-                {isSubmitting
+                {!isLoggedIn
+                  ? 'Sign In to Confirm Order'
+                  : isSubmitting
                   ? 'Confirming Order...'
                   : fulfillmentMode === 'SELF_PICKUP'
                   ? 'Confirm Self-Pickup Order'

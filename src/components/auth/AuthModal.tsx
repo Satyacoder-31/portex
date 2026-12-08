@@ -50,9 +50,11 @@ export default function AuthModal({
     setAuthModalTab,
     authInitialIntent,
     loginUser,
+    registerUser,
     currentUser,
     openGoogleChooser,
     googleAccounts,
+    showToast,
   } = usePortex();
 
   const showModal = isOpen !== undefined ? isOpen : isAuthModalOpen;
@@ -75,15 +77,20 @@ export default function AuthModal({
   }, [authInitialIntent]);
 
   // Login Form State
-  const [loginPhoneOrEmail, setLoginPhoneOrEmail] = useState('+91 98765 43210');
+  const [loginPhoneOrEmail, setLoginPhoneOrEmail] = useState('krishna.verma@example.com');
+  const [loginPassword, setLoginPassword] = useState('password123');
+  const [loginMode, setLoginMode] = useState<'password' | 'otp'>('password');
   const [otpSent, setOtpSent] = useState(false);
   const [enteredOtp, setEnteredOtp] = useState('');
+  const [sandboxOtpPreview, setSandboxOtpPreview] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Register Form State - Common
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('+91 ');
   const [email, setEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
   const [city, setCity] = useState('Lucknow');
 
   // Register Form State - Porter Parcel Details
@@ -113,39 +120,117 @@ export default function AuthModal({
 
   if (!showModal) return null;
 
-  // Handle Quick Demo Login
-  const handleQuickLogin = (demoKey: 'PORTER_PARCEL' | 'MARKETPLACE_SELLER' | 'ALL_IN_ONE') => {
+  const mapServerUser = (su: any, fallbackRole?: UserRole): User => ({
+    id: su.id,
+    name: su.fullName || su.name || 'Portex Member',
+    email: su.email,
+    phone: su.phone || '+91 98000 00000',
+    role: su.role || fallbackRole || 'BUYER',
+    avatar:
+      su.avatarUrl ||
+      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80',
+    city: su.city || 'Lucknow',
+    isVerified: Boolean(su.isVerified),
+    rating: 4.9,
+    totalDeals: 10,
+    userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+  });
+
+  // Handle Quick Demo Login against real server API
+  const handleQuickLogin = async (demoKey: 'PORTER_PARCEL' | 'MARKETPLACE_SELLER' | 'ALL_IN_ONE') => {
     const demoUser = DEMO_USERS[demoKey];
-    if (demoUser) {
-      loginUser(demoUser);
+    if (!demoUser) return;
+    setModalError(null);
+    setLoginLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: demoUser.email,
+          password: 'password123',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setModalError(data.error || 'Demo sign in failed.');
+        return;
+      }
+      loginUser(mapServerUser(data.user));
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       handleClose();
+    } catch {
+      setModalError('Network error during sign in.');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
-  // Handle Custom Login Submit
-  const handleLoginSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginLoading(true);
-
-    setTimeout(() => {
-      setLoginLoading(false);
-      // Construct or match user
-      const matchedUser: User = {
-        ...currentUser,
-        phone: loginPhoneOrEmail.startsWith('+91') ? loginPhoneOrEmail : `+91 ${loginPhoneOrEmail}`,
-        email: loginPhoneOrEmail.includes('@') ? loginPhoneOrEmail : currentUser.email,
-        name: currentUser.name || 'Verified Portex Member',
-      };
-      loginUser(matchedUser);
-      confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
-      handleClose();
-    }, 600);
+  const handleSendOtp = async () => {
+    setModalError(null);
+    try {
+      const res = await fetch('/api/auth/otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', identifier: loginPhoneOrEmail.trim(), purpose: 'LOGIN' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setModalError(data.error || 'Failed to send OTP.');
+        return;
+      }
+      setOtpSent(true);
+      if (data.sandboxOtpPreview) {
+        setSandboxOtpPreview(data.sandboxOtpPreview);
+        showToast(`Sandbox OTP: ${data.sandboxOtpPreview}`);
+      } else {
+        showToast(`OTP dispatched to ${loginPhoneOrEmail}`);
+      }
+    } catch {
+      setModalError('Failed to send OTP.');
+    }
   };
 
-  // Handle Custom Registration Submit
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  // Handle Real Login Submit (Password or OTP)
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setModalError(null);
+    setLoginLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          loginMode === 'otp'
+            ? { method: 'otp', identifier: loginPhoneOrEmail.trim(), otp: enteredOtp.trim() }
+            : { method: 'password', identifier: loginPhoneOrEmail.trim(), password: loginPassword }
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setModalError(data.error || 'Sign in failed. Check your credentials.');
+        return;
+      }
+      loginUser(mapServerUser(data.user));
+      confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
+      handleClose();
+    } catch {
+      setModalError('Network error signing in.');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  // Handle Real Account Creation + Auto-Login
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setModalError(null);
+
+    if (regPassword.length < 6) {
+      setModalError('Password must be at least 6 characters.');
+      return;
+    }
 
     let computedRole: UserRole = 'BUYER';
     if (selectedIntent === 'PORTER_PARCEL') {
@@ -153,54 +238,75 @@ export default function AuthModal({
     } else if (selectedIntent === 'MARKETPLACE') {
       computedRole = 'SELLER';
     } else {
-      computedRole = 'SELLER';
+      computedRole = porterUserType === 'BUSINESS' ? 'ENTERPRISE' : 'BUYER';
     }
 
-    const newUser: User = {
-      id: `usr_${Date.now()}`,
-      name: fullName.trim() || 'Portex Member',
-      phone: phone.trim() || '+91 98765 00000',
-      email: email.trim() || `${fullName.toLowerCase().replace(/\s+/g, '')}@portex.in`,
-      role: computedRole,
-      avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80`,
-      city: city || 'Lucknow',
-      isVerified: true,
-      rating: 5.0,
-      totalDeals: 1,
-      userIntent: selectedIntent,
-      porterProfile: {
-        userType: porterUserType,
-        businessName: businessName || undefined,
-        gstin: gstin || undefined,
-        defaultPickupAddress: pickupAddress || `${city}, Uttar Pradesh`,
-        pickupPincode,
-        pickupFloor,
-        hasLift,
-        frequentCargoType,
-        preferredVehicle,
-        needHelper,
-        alternatePhone: alternatePhone || undefined,
-      },
-      marketplaceProfile: {
-        canSell: selectedIntent !== 'PORTER_PARCEL',
-        canBuy: true,
-        sellerType: porterUserType === 'BUSINESS' ? 'VERIFIED_STORE' : 'INDIVIDUAL',
-        shopOrDisplayName: sellerDisplayName || `${fullName}'s Store`,
-        payoutUpiId: payoutUpiId || `${fullName.toLowerCase().replace(/\s+/g, '')}@upi`,
-        bankAccountNumber: bankAccount || undefined,
-        bankIfsc: bankIfsc || undefined,
-        sellerPickupAddress: sellerPickupAddress || pickupAddress || `${city}, UP`,
-        sellerPickupPincode: sellerPickupPincode || pickupPincode,
-        buyerDeliveryAddress: buyerDeliveryAddress || pickupAddress || `${city}, UP`,
-        deliveryPincode,
-        preferredPayment,
-        kycVerified,
-      },
-    };
-
-    loginUser(newUser);
-    confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
-    handleClose();
+    setLoginLoading(true);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role: computedRole,
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim().toLowerCase(),
+          password: regPassword,
+          city: city || 'Lucknow',
+          businessName: businessName || undefined,
+          gstin: gstin || undefined,
+          storeName: sellerDisplayName || undefined,
+          upiId: payoutUpiId || undefined,
+          panNumber: undefined,
+          bankAccountNo: bankAccount || undefined,
+          bankIfsc: bankIfsc || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setModalError(data.error || 'Could not create account.');
+        return;
+      }
+      const mapped = mapServerUser(data.user, computedRole);
+      registerUser({
+        ...mapped,
+        userIntent: selectedIntent,
+        porterProfile: {
+          userType: porterUserType,
+          businessName: businessName || undefined,
+          gstin: gstin || undefined,
+          defaultPickupAddress: pickupAddress || `${city}, Uttar Pradesh`,
+          pickupPincode,
+          pickupFloor,
+          hasLift,
+          frequentCargoType,
+          preferredVehicle,
+          needHelper,
+          alternatePhone: alternatePhone || undefined,
+        },
+        marketplaceProfile: {
+          canSell: selectedIntent !== 'PORTER_PARCEL',
+          canBuy: true,
+          sellerType: porterUserType === 'BUSINESS' ? 'VERIFIED_STORE' : 'INDIVIDUAL',
+          shopOrDisplayName: sellerDisplayName || `${fullName}'s Store`,
+          payoutUpiId: payoutUpiId || `${fullName.toLowerCase().replace(/\s+/g, '')}@upi`,
+          bankAccountNumber: bankAccount || undefined,
+          bankIfsc: bankIfsc || undefined,
+          sellerPickupAddress: sellerPickupAddress || pickupAddress || `${city}, UP`,
+          sellerPickupPincode: sellerPickupPincode || pickupPincode,
+          buyerDeliveryAddress: buyerDeliveryAddress || pickupAddress || `${city}, UP`,
+          deliveryPincode,
+          preferredPayment,
+          kycVerified,
+        },
+      });
+      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+      handleClose();
+    } catch {
+      setModalError('Network error creating account.');
+    } finally {
+      setLoginLoading(false);
+    }
   };
 
   return (
@@ -290,8 +396,39 @@ export default function AuthModal({
               <div className="relative flex items-center justify-center py-1">
                 <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
                 <span className="bg-white dark:bg-slate-900 px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 absolute">
-                  or with mobile &amp; otp
+                  or with credentials / otp
                 </span>
+              </div>
+
+              {modalError && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-400 font-semibold">
+                  {modalError}
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setLoginMode('password'); setModalError(null); }}
+                  className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                    loginMode === 'password'
+                      ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-400'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                  }`}
+                >
+                  Password Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setLoginMode('otp'); setModalError(null); }}
+                  className={`flex-1 py-1.5 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                    loginMode === 'otp'
+                      ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-400'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-500'
+                  }`}
+                >
+                  Mobile OTP Sign In
+                </button>
               </div>
 
               <form onSubmit={handleLoginSubmit} className="space-y-4">
@@ -306,43 +443,64 @@ export default function AuthModal({
                     required
                     value={loginPhoneOrEmail}
                     onChange={e => setLoginPhoneOrEmail(e.target.value)}
-                    placeholder="+91 98765 43210 or yourname@example.com"
+                    placeholder="krishna.verma@example.com or +91 98765 43210"
                     className="w-full pl-9 pr-24 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setOtpSent(true)}
-                    className="absolute right-1.5 top-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg shadow-sm"
-                  >
-                    {otpSent ? 'Resend OTP' : 'Send OTP'}
-                  </button>
+                  {loginMode === 'otp' && (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      className="absolute right-1.5 top-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg shadow-sm cursor-pointer"
+                    >
+                      {otpSent ? 'Resend OTP' : 'Send OTP'}
+                    </button>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Works for Porter parcel shippers, marketplace sellers, and verified buyers.
+                  Works for Porter parcel shippers, marketplace sellers, drivers, and buyers.
                 </p>
               </div>
 
-              {otpSent && (
+              {loginMode === 'password' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={e => setLoginPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full px-3 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
+
+              {loginMode === 'otp' && otpSent && (
                 <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-500/30 animate-in fade-in duration-200 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                       OTP Sent to {loginPhoneOrEmail}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => setEnteredOtp('4829')}
-                      className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 underline cursor-pointer"
-                    >
-                      Auto-fill: 4829
-                    </button>
+                    {sandboxOtpPreview && (
+                      <button
+                        type="button"
+                        onClick={() => setEnteredOtp(sandboxOtpPreview)}
+                        className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 underline cursor-pointer"
+                      >
+                        Auto-fill: {sandboxOtpPreview}
+                      </button>
+                    )}
                   </div>
                   <input
                     type="text"
                     maxLength={4}
+                    required
                     value={enteredOtp}
                     onChange={e => setEnteredOtp(e.target.value)}
-                    placeholder="Enter 4-digit code (e.g. 4829)"
+                    placeholder="Enter 4-digit code"
                     className="w-full px-3 py-2 text-center text-sm font-mono tracking-widest font-bold rounded-xl bg-white dark:bg-slate-900 border border-emerald-400 dark:border-emerald-600 text-slate-900 dark:text-white focus:outline-none"
                   />
                 </div>
@@ -512,6 +670,21 @@ export default function AuthModal({
                       placeholder="ramesh@example.com"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Account Password * (Min 6 chars)
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      placeholder="Minimum 6 characters"
+                      value={regPassword}
+                      onChange={e => setRegPassword(e.target.value)}
                       className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                     />
                   </div>
@@ -849,13 +1022,20 @@ export default function AuthModal({
                 </div>
               )}
 
+              {modalError && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-400 font-semibold">
+                  {modalError}
+                </div>
+              )}
+
               {/* Submit Button */}
               <button
                 type="submit"
-                className="w-full py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                disabled={loginLoading}
+                className="w-full py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01] disabled:opacity-60"
               >
                 <Check className="w-4 h-4" />
-                <span>Complete Registration &amp; Access PORTEX</span>
+                <span>{loginLoading ? 'Creating Account & Signing In...' : 'Complete Registration & Sign In'}</span>
               </button>
 
               <div className="text-center pt-1">

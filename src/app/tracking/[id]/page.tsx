@@ -83,7 +83,16 @@ export default function TrackingDetailPage() {
   }, [trackingId, loadDelivery]);
 
   const fallbackLocal = deliveries.find(d => d.id === trackingId || d.trackingNumber === trackingId);
-  const booking = serverDelivery || fallbackLocal;
+  const cachedSnapshot = (() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(`portex_booking_cache_${trackingId}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const booking = serverDelivery || fallbackLocal || cachedSnapshot;
 
   if (!booking) {
     return (

@@ -41,9 +41,14 @@ export interface SessionTokenPayload {
   role: string;
   tv: number;
   exp: number;
+  email?: string;
+  fullName?: string;
+  phone?: string;
+  city?: string;
+  isVerified?: boolean;
 }
 
-export function signSessionToken(payload: SessionTokenPayload): string {
+export function signSignedBlob<T>(payload: T): string {
   const body = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSigningSecret())
@@ -52,7 +57,7 @@ export function signSessionToken(payload: SessionTokenPayload): string {
   return `${body}.${sig}`;
 }
 
-export function verifySessionToken(token: string): SessionTokenPayload | null {
+export function verifySignedBlob<T>(token: string): T | null {
   try {
     const [body, sig] = token.split('.');
     if (!body || !sig) return null;
@@ -63,12 +68,22 @@ export function verifySessionToken(token: string): SessionTokenPayload | null {
     const a = Buffer.from(sig);
     const b = Buffer.from(expected);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8')) as SessionTokenPayload;
-    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8')) as T & { exp?: number };
+    if (parsed.exp && Date.now() > parsed.exp) return null;
     return parsed;
   } catch {
     return null;
   }
+}
+
+export function signSessionToken(payload: SessionTokenPayload): string {
+  return signSignedBlob(payload);
+}
+
+export function verifySessionToken(token: string): SessionTokenPayload | null {
+  const parsed = verifySignedBlob<SessionTokenPayload>(token);
+  if (!parsed || !parsed.exp || Date.now() > parsed.exp) return null;
+  return parsed;
 }
 
 export function verifyHmacSha256(payload: string, signature: string, secret: string): boolean {

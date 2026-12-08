@@ -32,13 +32,15 @@ export async function POST(request: Request) {
 
     const fullName = String(body.fullName || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
-    const phone = String(body.phone || '').trim();
+    const rawPhone = String(body.phone || '').trim();
+    const phoneDigits = rawPhone.replace(/\D/g, '');
+    const phone = rawPhone.startsWith('+') ? rawPhone : phoneDigits.length === 10 ? `+91 ${phoneDigits}` : rawPhone;
     const password = String(body.password || '');
     const city = String(body.city || 'Lucknow').trim();
 
-    if (!fullName || !email || !phone || password.length < 6) {
+    if (!fullName || !email || phoneDigits.length < 10 || password.length < 6) {
       return NextResponse.json(
-        { success: false, error: 'Full name, email, phone, and password (min 6 chars) are required.' },
+        { success: false, error: 'Full name, email, valid 10-digit mobile number, and password (min 6 chars) are required.' },
         { status: 400 }
       );
     }
@@ -50,7 +52,8 @@ export async function POST(request: Request) {
         { status: 409 }
       );
     }
-    if (existingDb.users.some(u => u.phone === phone)) {
+    const last10 = phoneDigits.slice(-10);
+    if (existingDb.users.some(u => u.phone.replace(/\D/g, '').slice(-10) === last10)) {
       return NextResponse.json(
         { success: false, error: 'An account with this phone number already exists.' },
         { status: 409 }

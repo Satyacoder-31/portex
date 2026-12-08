@@ -62,16 +62,29 @@ export default function GoogleAccountChooserModal() {
 
   if (!isGoogleChooserOpen) return null;
 
-  const handleSelectAccount = (account: User) => {
+  const handleSelectAccount = async (account: User) => {
     setSelectedLoadingId(account.id);
-    setTimeout(() => {
-      switchGoogleAccount(account.id);
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: account.email,
+          name: account.name,
+          role: account.role,
+          avatar: account.avatar,
+        }),
+      });
+      if (res.ok) {
+        switchGoogleAccount(account.id);
+        confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
+      }
+    } catch {} finally {
       setSelectedLoadingId(null);
-      confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } });
-    }, 450);
+    }
   };
 
-  const handleCreateNewGoogleAccount = (e: React.FormEvent) => {
+  const handleCreateNewGoogleAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmail.trim()) return;
 
@@ -82,27 +95,41 @@ export default function GoogleAccountChooserModal() {
 
     const formattedName = newName.trim() || formattedEmail.split('@')[0];
 
-    setTimeout(() => {
-      addAndLoginGoogleAccount({
-        name: formattedName,
-        email: formattedEmail,
-        role: newRole,
-        city: newCity,
-        userIntent:
-          newRole === 'ENTERPRISE'
-            ? 'PORTER_PARCEL'
-            : newRole === 'SELLER'
-            ? 'MARKETPLACE'
-            : 'ALL_IN_ONE',
-        avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80`,
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: formattedEmail,
+          name: formattedName,
+          role: newRole,
+        }),
       });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        addAndLoginGoogleAccount({
+          id: data.user?.id,
+          name: data.user?.fullName || formattedName,
+          email: data.user?.email || formattedEmail,
+          role: data.user?.role || newRole,
+          city: data.user?.city || newCity,
+          userIntent:
+            newRole === 'ENTERPRISE'
+              ? 'PORTER_PARCEL'
+              : newRole === 'SELLER'
+              ? 'MARKETPLACE'
+              : 'ALL_IN_ONE',
+          avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80`,
+        });
 
+        setIsAddingNew(false);
+        setNewName('');
+        setNewEmail('');
+        confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+      }
+    } catch {} finally {
       setSelectedLoadingId(null);
-      setIsAddingNew(false);
-      setNewName('');
-      setNewEmail('');
-      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
-    }, 500);
+    }
   };
 
   const getRoleBadge = (role: UserRole) => {

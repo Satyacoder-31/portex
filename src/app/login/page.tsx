@@ -182,12 +182,20 @@ function LoginForm() {
     setLoading(true);
     setErrorMessage(null);
     try {
+      const targetEmail =
+        activeTab === 'register' && regEmail.trim().includes('@')
+          ? regEmail.trim().toLowerCase()
+          : 'krishna.verma@example.com';
+      const targetName =
+        activeTab === 'register' && fullName.trim().length >= 2
+          ? fullName.trim()
+          : 'Krishna Verma';
       const res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: 'krishna.verma@example.com',
-          name: 'Krishna Verma',
+          email: targetEmail,
+          name: targetName,
           role: activeTab === 'register' ? selectedRole : 'BUYER',
         }),
       });
@@ -310,6 +318,22 @@ function LoginForm() {
 
     if (!agreedTerms) {
       setErrorMessage('Please agree to the Terms of Service to continue.');
+      return;
+    }
+    if (fullName.trim().length < 2) {
+      setErrorMessage('Please enter your full name.');
+      return;
+    }
+    if (regPhone.replace(/\D/g, '').length < 10) {
+      setErrorMessage('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (!regEmail.trim().includes('@')) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setErrorMessage('Password must be at least 6 characters.');
       return;
     }
 
@@ -935,6 +959,11 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
+                    onClick={() => {
+                      if (!otpSent) {
+                        setErrorMessage('Click "Send OTP" first to receive your 4-digit login code.');
+                      }
+                    }}
                     className="w-full py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
@@ -1008,6 +1037,11 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
+                    onClick={() => {
+                      if (!otpSent) {
+                        setErrorMessage('Click "Send OTP" first to receive your 4-digit login code.');
+                      }
+                    }}
                     className="w-full py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
@@ -1529,6 +1563,13 @@ function LoginForm() {
                     </Link>
                   </span>
                 </label>
+
+                {errorMessage && (
+                  <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 rounded-xl flex items-center gap-2 text-xs text-rose-700 dark:text-rose-300">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
+                    <span className="font-medium">{errorMessage}</span>
+                  </div>
+                )}
 
                 <button
                   type="submit"

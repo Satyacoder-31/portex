@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
+import { verifySignedBlob } from '@/lib/server/cryptoUtils';
 import {
   captureAndReconcilePayment,
   createPaymentOrder,
@@ -64,12 +65,87 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: false, error: 'providerOrderId is required.' }, { status: 400 });
       }
 
-      const result = captureAndReconcilePayment({
+      let result = captureAndReconcilePayment({
         providerOrderId,
         providerPaymentId: body.providerPaymentId ? String(body.providerPaymentId) : undefined,
         signature: body.signature ? String(body.signature) : undefined,
         isSandboxConfirm: Boolean(body.isSandboxConfirm),
       });
+
+      if (!result.success && result.error === 'Payment order not found.' && body.signedOrderProof) {
+        const proof = verifySignedBlob<{
+          pid: string;
+          poid: string;
+          uid: string;
+          et: 'DELIVERY' | 'ORDER' | 'SUBSCRIPTION';
+          eid: string;
+          amt: number;
+          m: string;
+          ik: string;
+          prov: 'RAZORPAY' | 'SANDBOX_UPI';
+          exp: number;
+        }>(String(body.signedOrderProof));
+
+        if (proof && proof.uid === auth.user.id && proof.poid === providerOrderId) {
+          const nowIso = new Date().toISOString();
+          mutatePlatformDb(db => {
+            if (!db.payments.some(p => p.providerOrderId === providerOrderId)) {
+              db.payments.unshift({
+                id: proof.pid,
+                userId: proof.uid,
+                entityType: proof.et,
+                entityId: proof.eid,
+                provider: proof.prov || 'SANDBOX_UPI',
+                providerOrderId: proof.poid,
+                idempotencyKey: proof.ik,
+                method: proof.m || 'UPI',
+                amount: proof.amt,
+                currency: 'INR',
+                status: 'PENDING',
+                webhookVerified: false,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              });
+            }
+            if (
+              proof.et === 'DELIVERY' &&
+              body.bookingSnapshot &&
+              body.bookingSnapshot.id === proof.eid &&
+              !db.deliveries.some(d => d.id === proof.eid)
+            ) {
+              db.deliveries.unshift({
+                ...body.bookingSnapshot,
+                customerId: auth.user.id,
+                otps: body.bookingSnapshot.otps || {
+                  pickup: {
+                    hash: '',
+                    customerPreviewCode: body.bookingSnapshot.pickupOtp || '1234',
+                    attempts: 0,
+                    maxAttempts: 5,
+                    expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
+                  },
+                  delivery: {
+                    hash: '',
+                    customerPreviewCode: body.bookingSnapshot.deliveryOtp || '5678',
+                    attempts: 0,
+                    maxAttempts: 5,
+                    expiresAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
+                  },
+                },
+                timeline: Array.isArray(body.bookingSnapshot.timeline) ? body.bookingSnapshot.timeline : [],
+                locationHistory: [],
+              });
+            }
+          });
+
+          result = captureAndReconcilePayment({
+            providerOrderId,
+            providerPaymentId: body.providerPaymentId ? String(body.providerPaymentId) : undefined,
+            signature: body.signature ? String(body.signature) : undefined,
+            isSandboxConfirm: Boolean(body.isSandboxConfirm),
+          });
+        }
+      }
 
       if (!result.success) {
         return NextResponse.json({ success: false, error: result.error }, { status: 400 });

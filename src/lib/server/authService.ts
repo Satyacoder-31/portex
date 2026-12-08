@@ -15,6 +15,7 @@ import type {
 import type { UserRole } from '@/types';
 
 export const SESSION_COOKIE_NAME = 'portex_session';
+export const OTP_CHALLENGE_COOKIE_NAME = 'portex_otp_challenge';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function sanitizeUser(user: PlatformUserRecord) {
@@ -57,7 +58,34 @@ export async function getAuthContext(request?: Request): Promise<{
     if (!payload) return null;
 
     const db = await syncPlatformDbFromCloud();
-    const user = db.users.find(u => u.id === payload.uid);
+    let user = db.users.find(u => u.id === payload.uid);
+    if (!user && payload.email && payload.fullName && payload.role !== 'ADMIN') {
+      // Serverless cold-lambda recovery: reconstruct verified non-admin user from HMAC-signed HTTP-only cookie
+      const nowIso = new Date().toISOString();
+      user = {
+        id: payload.uid,
+        email: payload.email,
+        phone: payload.phone || '+91 98000 00000',
+        fullName: payload.fullName,
+        passwordHash: '',
+        avatarUrl:
+          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80',
+        role: (payload.role as UserRole) || 'BUYER',
+        city: payload.city || 'Lucknow',
+        isVerified: Boolean(payload.isVerified),
+        phoneVerified: true,
+        emailVerified: false,
+        tokenVersion: payload.tv,
+        twoFactorEnabled: false,
+        walletBalance: 0,
+        loyaltyPoints: 50,
+        referralCode: `PRTX${payload.uid.slice(-5).toUpperCase()}`,
+        isSuspended: false,
+        notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+        createdAt: nowIso,
+      };
+      db.users.unshift(user);
+    }
     if (!user || user.isSuspended) return null;
     if (user.tokenVersion !== payload.tv) return null;
 
@@ -155,6 +183,11 @@ export function createSessionForUser(
     role: user.role,
     tv: user.tokenVersion,
     exp: expMs,
+    email: user.email,
+    fullName: user.fullName,
+    phone: user.phone,
+    city: user.city,
+    isVerified: user.isVerified,
   });
 
   return { session, signedToken };
