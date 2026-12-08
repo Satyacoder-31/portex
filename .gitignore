@@ -43,7 +43,9 @@ android/.gradle/
 android/build/
 android/app/build/
 *.apk
+*.aab
 release-apks/
+release-aab/
 
 # typescript
 *.tsbuildinfo
