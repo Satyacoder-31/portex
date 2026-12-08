@@ -1,4 +1,4 @@
-name: Build Portex Android APK
+name: Build Portex Android APK & Play Console AAB
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
-    name: Build & Release Android APK
+  build-android:
+    name: Build & Release Android APK + AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -28,21 +28,53 @@ jobs:
           echo "ANDROID_HOME: $ANDROID_HOME"
           yes | sdkmanager --licenses || true
 
+      - name: Prepare Release Upload Keystore
+        id: keystore
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "${{ runner.temp }}/portex-release.jks"
+            echo "PORTEX_KEYSTORE_PATH=${{ runner.temp }}/portex-release.jks" >> "$GITHUB_ENV"
+            echo "PORTEX_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "PORTEX_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+            echo "PORTEX_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "signing_mode=configured_secret" >> "$GITHUB_OUTPUT"
+          else
+            # Generate an ephemeral non-debug release upload keystore so bundleRelease produces a valid release-signed AAB
+            EPHEMERAL_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -v \
+              -keystore "${{ runner.temp }}/portex-ephemeral-release.jks" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias portex_upload \
+              -storepass "$EPHEMERAL_PASS" \
+              -keypass "$EPHEMERAL_PASS" \
+              -dname "CN=PORTEX Logistics, OU=Mobile, O=PORTEX Technologies, L=Lucknow, ST=Uttar Pradesh, C=IN"
+            echo "::add-mask::$EPHEMERAL_PASS"
+            echo "PORTEX_KEYSTORE_PATH=${{ runner.temp }}/portex-ephemeral-release.jks" >> "$GITHUB_ENV"
+            echo "PORTEX_KEYSTORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "PORTEX_KEY_ALIAS=portex_upload" >> "$GITHUB_ENV"
+            echo "PORTEX_KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "signing_mode=ephemeral_release" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Grant Execute Permission for Gradlew
         run: chmod +x android/gradlew
 
-      - name: Build Android APK (Debug & Release)
+      - name: Build Android APK & Play Console AAB
         run: |
           cd android
-          ./gradlew assembleDebug --stacktrace
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleDebug assembleRelease bundleRelease --stacktrace
 
-      - name: Prepare APK Files
+      - name: Verify Signed Release AAB & Prepare Artifacts
         run: |
-          mkdir -p release-apks
+          mkdir -p release-apks release-aab
           cp android/app/build/outputs/apk/debug/app-debug.apk release-apks/portex-debug.apk
           cp android/app/build/outputs/apk/release/app-release.apk release-apks/portex.apk
           cp release-apks/portex.apk release-apks/portex-release.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab release-aab/portex-play-console.aab
+          jarsigner -verify -verbose release-aab/portex-play-console.aab | tail -n 15
 
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
@@ -51,41 +83,40 @@ jobs:
           path: release-apks/
           retention-days: 90
 
+      - name: Upload Play Console AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: portex-aab
+          path: release-aab/portex-play-console.aab
+          retention-days: 90
+
       - name: Create or Update GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/heads/main')
         with:
-          tag_name: v1.0.2
-          name: "PORTEX Mobile App v1.0.2"
+          tag_name: v1.0.3
+          name: "PORTEX Mobile App v1.0.3 (APK & Play Console AAB)"
           draft: false
           prerelease: false
           generate_release_notes: false
           body: |
-            ## 📱 PORTEX Official Android App (v1.0.2)
-            
-            Hyperlocal Classifieds & On-Demand Logistics Platform — Direct Android Application.
-            
-            ### 🛠️ What's New in v1.0.2:
-            - **End-to-End Buyer, Seller & Delivery Flow**: Fully verified browsing, photo uploads, negotiations, OTP handshakes, and dispatching.
-            - **Interactive Live Chat System**: Chat directly with sellers and drivers, attach photos, negotiate offers, and trigger 1-click Porter delivery at agreed prices.
-            - **Driver Pilot Mode & Radar**: Live radar dispatch simulator with 45s countdown timer, turn-by-turn navigation, and trip completion earnings.
-            - **Native Camera & File Picker**: Take photos or upload item pictures directly into listings and chat.
-            - **GST Tax Invoices**: Download compliant invoices to Android storage via DownloadManager.
-            - **Strict Viewport Containment**: Zero horizontal scrolling with 100% responsive touch layout.
-            
-            ### 📥 Download APK
-            - **[Download portex.apk (Recommended)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.2/portex.apk)**
-            - **[Download portex-release.apk](https://github.com/Satyacoder-31/portex/releases/download/v1.0.2/portex-release.apk)**
-            - **[Download portex-debug.apk](https://github.com/Satyacoder-31/portex/releases/download/v1.0.2/portex-debug.apk)**
-            
-            ### ✨ Features Included:
-            - **Hyperlocal Marketplace**: Buy and sell verified items with instant Porter shipping trigger.
-            - **On-Demand Logistics Fleet**: 2-Wheeler, 3-Wheeler, Tata Ace, and Canter trucks.
-            - **Live GPS Tracking**: Real-time driver telemetry and interactive vector map.
-            - **Camera & Photo Picker**: Seamless listing photo capture with Android native file chooser.
-            - **GST Invoices**: One-click download of compliant tax invoices to device storage.
-            - **Offline Recovery**: Intelligent offline screen with pull-to-refresh connectivity retry.
+            ## 📱 PORTEX Official Android App (v1.0.3)
+
+            Hyperlocal Classifieds & On-Demand Logistics Platform — Direct Android Application & Google Play Console App Bundle (`.aab`).
+
+            ### 📥 Downloads
+            - **[Download portex-play-console.aab (Google Play Console Upload)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.3/portex-play-console.aab)**
+            - **[Download portex.apk (Direct Android Install)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.3/portex.apk)**
+            - **[Download portex-debug.apk](https://github.com/Satyacoder-31/portex/releases/download/v1.0.3/portex-debug.apk)**
+
+            ### ⚙️ Build Details
+            - Package ID: `com.portex.app`
+            - Version: `1.0.3` (`versionCode: 4`)
+            - Target SDK: `35` (Android 15 — Google Play Console compliant)
+            - Min SDK: `24` (Android 7.0+)
+            - Release Signing Mode: `${{ steps.keystore.outputs.signing_mode }}`
           files: |
+            release-aab/portex-play-console.aab
             release-apks/portex.apk
             release-apks/portex-release.apk
             release-apks/portex-debug.apk
