@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Navigation,
@@ -12,10 +12,6 @@ import {
   VolumeX,
   MapPin,
   Sparkles,
-  CornerUpRight,
-  CornerUpLeft,
-  ArrowUp,
-  RotateCcw,
   Route as RouteIcon,
   ChevronDown,
   ChevronUp,
@@ -26,7 +22,16 @@ import {
 } from 'lucide-react';
 import { DeliveryBooking } from '@/types';
 import confetti from 'canvas-confetti';
+import { usePortex } from '@/lib/store/portexStore';
 import RealMapCanvas from '@/components/delivery/RealMapCanvas';
+import NavigationHud from '@/components/delivery/NavigationHud';
+import { renderManeuverIcon } from '@/components/delivery/maneuverIcons';
+import {
+  cumulativeRouteMeters,
+  haversineMeters,
+  interpolateAlongRoute,
+  nearestRouteIndex,
+} from '@/lib/utils/routeGeometry';
 import LocationPermissionModal, {
   type LocationPermissionStatus,
 } from '@/components/maps/LocationPermissionModal';
@@ -58,26 +63,6 @@ function haversineDistanceKm(lat1: number, lng1: number, lat2: number, lng2: num
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function renderManeuverIcon(maneuver: RouteDirectionStep['maneuver'], className = 'w-5 h-5') {
-  switch (maneuver) {
-    case 'turn-right':
-    case 'slight-right':
-      return <CornerUpRight className={className} />;
-    case 'turn-left':
-    case 'slight-left':
-      return <CornerUpLeft className={className} />;
-    case 'uturn':
-    case 'roundabout':
-      return <RotateCcw className={className} />;
-    case 'destination':
-      return <Flag className={className} />;
-    case 'depart':
-      return <MapPin className={className} />;
-    default:
-      return <ArrowUp className={className} />;
-  }
-}
-
 function formatDistance(meters: number): string {
   if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
   return `${Math.round(meters)} m`;
@@ -97,6 +82,18 @@ export default function OlaMapsNavigation({
   const [isSimulating, setIsSimulating] = useState(false);
   const [showDirectionsList, setShowDirectionsList] = useState(true);
   const [focusPoint, setFocusPoint] = useState<[number, number] | null>(null);
+  // Google Maps-style guidance mode, started from the ride map's Start button; a driver's choice
+  // sticks for the ride across reloads and page switches
+  const [navMode, setNavMode] = useState(() => {
+    if (typeof window === 'undefined' || !isDriverView) return false;
+    try {
+      return sessionStorage.getItem(`portex_nav_mode_${booking.id}`) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [driverHeading, setDriverHeading] = useState<number | null>(null);
+  const { theme } = usePortex();
 
   const [progress, setProgress] = useState(
     booking.status === 'DELIVERED'
@@ -139,12 +136,13 @@ export default function OlaMapsNavigation({
 
     navigator.geolocation.getCurrentPosition(
       pos => {
-        const { latitude, longitude, accuracy, speed: gpsSpeed } = pos.coords;
+        const { latitude, longitude, accuracy, speed: gpsSpeed, heading } = pos.coords;
         setPermStatus('granted');
         setPermModalOpen(false);
         setPermErrorMsg(null);
         setDriverGpsPoint([longitude, latitude]);
         setGpsAccuracy(Math.round(accuracy));
+        setDriverHeading(typeof heading === 'number' && Number.isFinite(heading) ? heading : null);
         if (typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed)) {
           setSpeed(Math.round(gpsSpeed * 3.6));
         }
@@ -263,6 +261,13 @@ export default function OlaMapsNavigation({
 
   const isDropReady = statusStr === 'OUT_FOR_DELIVERY' || statusStr === 'REACHED_DESTINATION';
   const isDelivered = statusStr === 'DELIVERED';
+
+  // Verifying the pickup OTP starts the ride, so drop the driver straight into guidance; it ends on arrival
+  const [rideWasActive, setRideWasActive] = useState(isRideActive);
+  if (rideWasActive !== isRideActive) {
+    setRideWasActive(isRideActive);
+    setNavMode(isRideActive);
+  }
 
   const waypointsKey = (booking.stops || [])
     .filter((s: any) => s.stopType === 'WAYPOINT')
@@ -406,6 +411,7 @@ export default function OlaMapsNavigation({
         const { latitude, longitude, speed: gpsSpeed, accuracy, heading } = pos.coords;
         setDriverGpsPoint([longitude, latitude]);
         setGpsAccuracy(Math.round(accuracy));
+        setDriverHeading(typeof heading === 'number' && Number.isFinite(heading) ? heading : null);
         const speedKmph =
           typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed) ? Math.round(gpsSpeed * 3.6) : 0;
         if (speedKmph > 0) setSpeed(speedKmph);
@@ -579,6 +585,106 @@ export default function OlaMapsNavigation({
       ? [booking.driverLng, booking.driverLat]
       : null;
 
+  // ---- Google Maps-style guidance: started from the ride map's Start button ----
+  const canNavigate = isPrePickup || isRideActive;
+  const navigationActive = isDriverView && navMode && canNavigate;
+  const navSessionKey = `portex_nav_mode_${booking.id}`;
+  const mapShellRef = useRef<HTMLDivElement | null>(null);
+
+  const [liveLng, liveLat] = liveDriverPoint ?? [NaN, NaN];
+  const navRouteCoordinates = useMemo(
+    () => (routeCoordinates.length >= 2 ? routeCoordinates : [originCoord, destCoord]),
+    [routeCoordinates, originCoord, destCoord]
+  );
+  const navVehiclePoint = liveDriverPoint ?? interpolateAlongRoute(navRouteCoordinates, progress).point;
+  const navRouteMilestones = useMemo(() => cumulativeRouteMeters(navRouteCoordinates), [navRouteCoordinates]);
+
+  // Guidance numbers are measured along the polyline from the vehicle's own position, so they stay
+  // truthful both on the way to the pickup and once the ride itself is underway.
+  const navGuidance = useMemo(() => {
+    const vehicleIdx = nearestRouteIndex(navRouteCoordinates, navVehiclePoint);
+    const totalMeters = navRouteMilestones[navRouteMilestones.length - 1] ?? 0;
+    const remainingMeters = Math.max(totalMeters - (navRouteMilestones[vehicleIdx] ?? 0), 0);
+
+    // The step in progress is the last maneuver whose position has been reached
+    let stepIdx = 0;
+    for (let i = 0; i < navigationSteps.length; i++) {
+      if (nearestRouteIndex(navRouteCoordinates, navigationSteps[i].location) > vehicleIdx) break;
+      stepIdx = i;
+    }
+
+    const nextTurn = navigationSteps[stepIdx + 1] ?? null;
+    const turnIdx = nextTurn ? nearestRouteIndex(navRouteCoordinates, nextTurn.location) : navRouteCoordinates.length - 1;
+    const distanceToTurnMeters =
+      turnIdx >= vehicleIdx
+        ? Math.max((navRouteMilestones[turnIdx] ?? 0) - (navRouteMilestones[vehicleIdx] ?? 0), 0)
+        : haversineMeters(navVehiclePoint, navRouteCoordinates[navRouteCoordinates.length - 1]);
+    const fractionRemaining = totalMeters > 0 ? remainingMeters / totalMeters : 1;
+
+    return {
+      stepIdx,
+      nextTurn,
+      thenTurn: navigationSteps[stepIdx + 2] ?? null,
+      distanceToTurnMeters,
+      remainingMeters,
+      remainingSeconds: routeDurationSeconds * fractionRemaining,
+      progress: 1 - fractionRemaining,
+    };
+    // navVehiclePoint is derived from the coordinates and progress already listed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navRouteCoordinates, navRouteMilestones, navigationSteps, liveLng, liveLat, progress, routeDurationSeconds]);
+
+  // Persist a driver's guidance choice for the ride; the initializer above restores it on mount
+  useEffect(() => {
+    if (!isDriverView) return;
+    try {
+      if (navMode) sessionStorage.setItem(navSessionKey, '1');
+      else sessionStorage.removeItem(navSessionKey);
+    } catch {}
+  }, [navMode, navSessionKey, isDriverView]);
+
+  const startNavigation = () => {
+    setNavMode(true);
+    // Only ask for location while the browser can still prompt; a blocked GPS is surfaced on the HUD instead
+    if (permStatus === 'prompt' || permStatus === 'checking') requestDriverGps(false);
+    const shell = mapShellRef.current;
+    if (shell && typeof window !== 'undefined') {
+      // Bring the enlarged guidance map right under the sticky navbar
+      window.scrollTo({ top: shell.getBoundingClientRect().top + window.scrollY - 72, behavior: 'smooth' });
+    }
+  };
+
+  const deviationBanner =
+    reroutingNotice || routeDeviationMeters ? (
+      <div className="px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2 text-xs text-amber-200">
+        <span className="font-bold">
+          {reroutingNotice || `Off mapped corridor (~${routeDeviationMeters}m) • Tap Reroute if needed`}
+        </span>
+        {driverGpsPoint && isDriverView && (
+          <button
+            type="button"
+            onClick={() => {
+              const targetLat = isPrePickup ? booking.pickup.lat : booking.drop.lat;
+              const targetLng = isPrePickup ? booking.pickup.lng : booking.drop.lng;
+              const targetAddr = isPrePickup ? booking.pickup.address : booking.drop.address;
+              fetchRouteFromCoords(
+                driverGpsPoint[1],
+                driverGpsPoint[0],
+                targetLat,
+                targetLng,
+                'Current Driver GPS',
+                targetAddr,
+                !isPrePickup
+              );
+            }}
+            className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-black text-[11px] cursor-pointer"
+          >
+            Recalculate Now
+          </button>
+        )}
+      </div>
+    ) : null;
+
   return (
     <div className="space-y-4 w-full max-w-full">
       <LocationPermissionModal
@@ -595,6 +701,9 @@ export default function OlaMapsNavigation({
         onManualSearchFocus={() => setPermModalOpen(false)}
       />
 
+      {/* Overview panels: once guidance starts, the HUD on the map carries this information instead */}
+      {!navigationActive && (
+        <>
       {/* Live Driver GPS Permission & Google Maps-Style Explorer Strip */}
       <div className="px-4 py-2.5 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 min-w-0">
@@ -748,57 +857,81 @@ export default function OlaMapsNavigation({
           </div>
         </div>
       </div>
-
-      {/* Route Deviation Alert & Automatic Rerouting Banner */}
-      {(reroutingNotice || routeDeviationMeters) && (
-        <div className="px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-2 text-xs text-amber-200">
-          <span className="font-bold">
-            {reroutingNotice || `Off mapped corridor (~${routeDeviationMeters}m) • Tap Reroute if needed`}
-          </span>
-          {driverGpsPoint && isDriverView && (
-            <button
-              type="button"
-              onClick={() => {
-                const targetLat = isPrePickup ? booking.pickup.lat : booking.drop.lat;
-                const targetLng = isPrePickup ? booking.pickup.lng : booking.drop.lng;
-                const targetAddr = isPrePickup ? booking.pickup.address : booking.drop.address;
-                fetchRouteFromCoords(
-                  driverGpsPoint[1],
-                  driverGpsPoint[0],
-                  targetLat,
-                  targetLng,
-                  'Current Driver GPS',
-                  targetAddr,
-                  !isPrePickup
-                );
-              }}
-              className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-black text-[11px] cursor-pointer"
-            >
-              Recalculate Now
-            </button>
-          )}
-        </div>
+        </>
       )}
 
-      {/* 2. REAL INTERACTIVE STREET MAP WITH GLOWING ROAD ROUTE */}
-      <RealMapCanvas
-        coordinates={routeCoordinates}
-        origin={originCoord}
-        destination={destCoord}
-        pickupLabel={isDriverView && isPrePickup ? 'DRIVER LOCATION' : `1. ${booking.pickup.address.split(',')[0]}`}
-        dropLabel={isDriverView && isPrePickup ? `PICKUP: ${booking.pickup.address.split(',')[0]}` : `2. ${booking.drop.address.split(',')[0]}`}
-        progress={progress}
-        liveVehiclePoint={liveDriverPoint}
-        isRideActive={isRideActive || (Boolean(liveDriverPoint) && isPrePickup)}
-        olaMapsKey={tileApiKey}
-        useOlaTiles={routeProvider === 'OLA_MAPS'}
-        focusPoint={focusPoint}
-        userGpsPoint={driverGpsPoint}
-        providerBadge={providerBadgeText}
-        heightClass="h-[340px] sm:h-[440px]"
-      />
+      {/* Route Deviation Alert & Automatic Rerouting Banner */}
+      {!navigationActive && deviationBanner}
+
+      {/* 2. RIDE MAP: route overview with a Start button, or Google Maps-style guidance once started */}
+      <div ref={mapShellRef} className="relative">
+        <RealMapCanvas
+          coordinates={routeCoordinates}
+          origin={originCoord}
+          destination={destCoord}
+          pickupLabel={isDriverView && isPrePickup ? 'DRIVER LOCATION' : `1. ${booking.pickup.address.split(',')[0]}`}
+          dropLabel={isDriverView && isPrePickup ? `PICKUP: ${booking.pickup.address.split(',')[0]}` : `2. ${booking.drop.address.split(',')[0]}`}
+          progress={navigationActive ? navGuidance.progress : progress}
+          liveVehiclePoint={liveDriverPoint}
+          isRideActive={isRideActive || (Boolean(liveDriverPoint) && isPrePickup)}
+          olaMapsKey={tileApiKey}
+          useOlaTiles={routeProvider === 'OLA_MAPS'}
+          focusPoint={focusPoint}
+          userGpsPoint={driverGpsPoint}
+          providerBadge={providerBadgeText}
+          theme={theme}
+          navigation={navigationActive ? { distanceToNextTurnMeters: navGuidance.distanceToTurnMeters } : null}
+          vehicleHeading={driverHeading}
+          heightClass={
+            navigationActive ? 'h-[64vh] min-h-[440px] sm:h-[70vh] sm:max-h-[760px]' : 'h-[340px] sm:h-[440px]'
+          }
+        >
+          {navigationActive ? (
+            <NavigationHud
+              leg={isPrePickup ? 'pickup' : 'drop'}
+              currentRoad={navigationSteps[navGuidance.stepIdx]?.roadName ?? ''}
+              nextTurn={navGuidance.nextTurn}
+              thenTurn={navGuidance.thenTurn}
+              steps={navigationSteps}
+              currentStepIdx={navGuidance.stepIdx}
+              distanceToTurnMeters={navGuidance.distanceToTurnMeters}
+              remainingMeters={navGuidance.remainingMeters}
+              remainingSeconds={navGuidance.remainingSeconds}
+              summary={`${totalDistanceKm} km • ${totalDurationMins} min • ${navigationSteps.length} steps`}
+              speedKmph={isRideActive ? speed : 0}
+              gpsGranted={permStatus === 'granted'}
+              onEnableGps={() => requestDriverGps(true)}
+              onExit={() => setNavMode(false)}
+              onFocusStep={location => setFocusPoint([...location])}
+            />
+          ) : isDriverView && canNavigate ? (
+            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#202124] pl-4 pr-2 py-2 shadow-[0_4px_16px_rgba(0,0,0,0.3)] pointer-events-auto">
+              <div className="min-w-0">
+                <div className="text-sm sm:text-base font-medium text-slate-900 dark:text-zinc-100 tabular-nums">
+                  {totalDurationMins} min{' '}
+                  <span className="text-slate-500 dark:text-zinc-400">({totalDistanceKm} km)</span>
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                  {isPrePickup ? 'To pickup' : 'To drop location'} &bull; {navigationSteps.length} turns
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={startNavigation}
+                className="shrink-0 flex items-center gap-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-5 py-2.5 cursor-pointer transition-transform active:scale-95"
+              >
+                <Navigation className="w-4 h-4" />
+                <span>Start</span>
+              </button>
+            </div>
+          ) : null}
+        </RealMapCanvas>
+      </div>
+
+      {navigationActive && deviationBanner}
 
       {/* 3. FULL TURN-BY-TURN ROUTE & DIRECTIONS LIST */}
+      {!navigationActive && (
       <div className="rounded-3xl bg-[#0c0c10] border border-zinc-800 shadow-xl overflow-hidden">
         <button
           type="button"
@@ -895,6 +1028,7 @@ export default function OlaMapsNavigation({
           </div>
         )}
       </div>
+      )}
 
       {/* 4. WORKFLOW STAGES: PICKUP OTP -> NAVIGATION -> DROP OTP */}
       {isDriverView && (
