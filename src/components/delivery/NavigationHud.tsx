@@ -16,8 +16,10 @@ const getClockSnapshot = () => Math.floor(Date.now() / CLOCK_TICK_MS) * CLOCK_TI
 const getServerClockSnapshot = () => 0;
 
 interface NavigationHudProps {
-  /** Ride leg being driven right now: the way to the pickup, or the way to the drop. */
-  leg: 'pickup' | 'drop';
+  /** Ride leg being driven right now: the way to the pickup, the way to the drop, or a generic destination. */
+  leg: 'pickup' | 'drop' | 'destination';
+  /** Human-readable destination name used on the final guidance card. */
+  destinationName?: string;
   /** Road the vehicle is currently on. */
   currentRoad: string;
   nextTurn: RouteDirectionStep | null;
@@ -49,6 +51,7 @@ function formatRemaining(seconds: number): string {
  */
 export default function NavigationHud({
   leg,
+  destinationName,
   currentRoad,
   nextTurn,
   thenTurn,
@@ -77,8 +80,11 @@ export default function NavigationHud({
     : '';
 
   const isFinalLeg = !nextTurn;
-  const etaLabel = leg === 'pickup' ? 'Pickup ETA' : 'Drop ETA';
-  const distanceLabel = leg === 'pickup' ? 'to pickup' : 'to drop';
+  const isPickupLeg = leg === 'pickup';
+  const isDropLeg = leg === 'drop';
+  const etaLabel = isPickupLeg ? 'Pickup ETA' : isDropLeg ? 'Drop ETA' : 'ETA';
+  const distanceLabel = isPickupLeg ? 'to pickup' : isDropLeg ? 'to drop' : 'to destination';
+  const arrivalName = destinationName ?? (isPickupLeg ? 'pickup' : 'destination');
   const cardIconClass = 'w-11 h-11 sm:w-[52px] sm:h-[52px] stroke-[2]';
 
   return (
@@ -94,7 +100,7 @@ export default function NavigationHud({
               {formatRouteDistance(isFinalLeg ? remainingMeters : distanceToTurnMeters)}
             </div>
             <div className="mt-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-zinc-400 truncate">
-              {isFinalLeg ? `Arrive at ${leg === 'pickup' ? 'pickup' : 'destination'}` : `on ${currentRoad || 'current road'}`}
+              {isFinalLeg ? `Arrive at ${arrivalName}` : `on ${currentRoad || 'current road'}`}
             </div>
           </div>
         </div>

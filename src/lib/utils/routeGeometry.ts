@@ -125,6 +125,18 @@ export function interpolateAlongRoute(
   return { point: coords[coords.length - 1], traveledCoords: coords, bearing: 0 };
 }
 
+/** Google-style auto zoom: the view tightens as the next turn gets closer and relaxes on long straights. */
+export function navigationZoom(distanceToTurnMeters: number): number {
+  if (distanceToTurnMeters < 180) return 17.6;
+  if (distanceToTurnMeters < 700) return 17.1;
+  return 16.5;
+}
+
+/** Smallest absolute difference between two compass bearings, in degrees. */
+export function angleDifference(a: number, b: number): number {
+  return Math.abs((((a - b) + 540) % 360) - 180);
+}
+
 /** Google Maps-style distance label: rounded metres up to 1 km, one decimal beyond. */
 export function formatRouteDistance(meters: number): string {
   if (!Number.isFinite(meters)) return '—';

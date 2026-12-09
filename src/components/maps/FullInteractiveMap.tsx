@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Map as MapLibreMap,
   Marker,
@@ -13,8 +13,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { OlaPlaceItem } from '@/lib/server/olaMaps/placesService';
 import type { ParsedOlaRoute } from '@/lib/server/olaMaps/routingService';
 import type { MapGeofence, SavedMapPlace } from '@/lib/server/dataStore';
+import { angleDifference, bearingAlongRoute, navigationZoom } from '@/lib/utils/routeGeometry';
 
 const OPENFREEMAP_DARK_STYLE = 'https://tiles.openfreemap.org/styles/dark';
+const NAVIGATION_PITCH = 58;
+const NAVIGATION_PADDING_RATIO = 0.3;
 
 const OSM_RASTER_FALLBACK_STYLE: StyleSpecification = {
   version: 8,
@@ -82,6 +85,10 @@ export interface FullInteractiveMapProps {
   geofences: MapGeofence[];
   categoryColor?: string;
   mapActionSignal?: { type: 'zoomIn' | 'zoomOut' | 'recenter' | 'north' | 'fitRoute' | 'flyTo'; target?: [number, number]; zoom?: number; nonce: number } | null;
+  /** Google Maps-style guidance: tilted, heading-up and close to the vehicle, following the active route. */
+  navigation?: { distanceToNextTurnMeters: number } | null;
+  /** Destination name rendered next to the guidance pin. */
+  destinationLabel?: string;
   onSelectPlace: (place: OlaPlaceItem) => void;
   onSelectSavedPlace?: (saved: SavedMapPlace) => void;
   onSelectRouteIndex: (idx: number) => void;
@@ -112,6 +119,8 @@ export default function FullInteractiveMap({
   geofences,
   categoryColor = '#4f46e5',
   mapActionSignal,
+  navigation = null,
+  destinationLabel = '',
   onSelectPlace,
   onSelectRouteIndex,
   onMapClickCoordinate,
@@ -131,6 +140,44 @@ export default function FullInteractiveMap({
   const appliedOlaStyleRef = useRef<string>('');
 
   const [styleReady, setStyleReady] = useState(false);
+  const [followVehicle, setFollowVehicle] = useState(false);
+  const [headingUp, setHeadingUp] = useState(true);
+
+  const navigating = Boolean(navigation);
+  const activeRoute = routes[activeRouteIdx];
+  const navCoordinates = useMemo(() => activeRoute?.coordinates ?? [], [activeRoute]);
+  const navVehicleLng = driverPose?.lng ?? navCoordinates[0]?.[0] ?? NaN;
+  const navVehicleLat = driverPose?.lat ?? navCoordinates[0]?.[1] ?? NaN;
+  const navVehiclePoint = useMemo<[number, number]>(
+    () => [navVehicleLng, navVehicleLat],
+    [navVehicleLng, navVehicleLat]
+  );
+
+  // Direction of travel for the guidance camera: the GPS heading when it agrees with the road,
+  // otherwise the polyline's own bearing so a jittery compass cannot swing the view.
+  const routeBearing = useMemo(
+    () =>
+      Number.isFinite(navVehicleLng) && Number.isFinite(navVehicleLat) && navCoordinates.length >= 2
+        ? bearingAlongRoute(navCoordinates, navVehiclePoint)
+        : 0,
+    [navCoordinates, navVehicleLng, navVehicleLat, navVehiclePoint]
+  );
+  const gpsHeading =
+    typeof driverPose?.heading === 'number' &&
+    Number.isFinite(driverPose.heading) &&
+    angleDifference(driverPose.heading, routeBearing) < 100
+      ? driverPose.heading
+      : null;
+  const navigationBearing = headingUp ? (gpsHeading ?? routeBearing) : 0;
+  const navZoom = navigationZoom(navigation?.distanceToNextTurnMeters ?? Infinity);
+
+  // Entering guidance always re-centers on the vehicle; leaving hands the map back to the driver
+  const [guidanceTracked, setGuidanceTracked] = useState(navigating);
+  if (guidanceTracked !== navigating) {
+    setGuidanceTracked(navigating);
+    setFollowVehicle(navigating);
+    if (navigating) setHeadingUp(true);
+  }
 
   const latestPropsRef = useRef({
     places,
@@ -138,6 +185,7 @@ export default function FullInteractiveMap({
     selectedPlace,
     routes,
     activeRouteIdx,
+    navigating,
     showTrafficOverlay,
     showPois,
     showGeofences,
@@ -154,6 +202,7 @@ export default function FullInteractiveMap({
     selectedPlace,
     routes,
     activeRouteIdx,
+    navigating,
     showTrafficOverlay,
     showPois,
     showGeofences,
@@ -163,6 +212,36 @@ export default function FullInteractiveMap({
     onSelectRouteIndex,
     onMapClickCoordinate,
     onViewportMoved,
+  };
+
+  // Google-style guidance paint: blue route on a white casing, no glow and no alternatives.
+  const applyNavigationPaint = (map: MapLibreMap) => {
+    if (!map.getLayer('routes-active')) return;
+    const guiding = latestPropsRef.current.navigating;
+    try {
+      map.setPaintProperty('routes-casing', 'line-opacity', guiding ? 0.9 : 0);
+      map.setPaintProperty('routes-active-glow', 'line-opacity', guiding ? 0 : 0.25);
+      map.setPaintProperty('routes-active', 'line-color', guiding ? '#4285f4' : '#3b82f6');
+      map.setPaintProperty('routes-active', 'line-width', guiding ? 9 : 6);
+      map.setLayoutProperty('routes-alt', 'visibility', guiding ? 'none' : 'visible');
+      ['poi-clusters', 'poi-cluster-count', 'poi-points', 'poi-labels'].forEach(layer => {
+        if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', guiding ? 'none' : 'visible');
+      });
+      ['geofences-fill', 'geofences-outline'].forEach(layer => {
+        if (map.getLayer(layer)) map.setLayoutProperty(layer, 'visibility', guiding ? 'none' : 'visible');
+      });
+    } catch {
+      // Style may be mid-swap
+    }
+  };
+
+  const syncVehicleVariant = (guiding: boolean) => {
+    const el = driverMarkerRef.current?.getElement();
+    if (!el) return;
+    el.querySelectorAll<HTMLElement>('[data-vehicle-variant]').forEach(variant => {
+      const isNavigationArrow = variant.dataset.vehicleVariant === 'navigation';
+      variant.style.display = isNavigationArrow === guiding ? '' : 'none';
+    });
   };
 
   const syncAllLayers = (map: MapLibreMap) => {
@@ -257,6 +336,14 @@ export default function FullInteractiveMap({
           filter: ['==', ['get', 'isActive'], 0],
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: { 'line-color': '#64748b', 'line-width': 5, 'line-opacity': 0.72 },
+        });
+        map.addLayer({
+          id: 'routes-casing',
+          type: 'line',
+          source: 'routes-src',
+          filter: ['==', ['get', 'isActive'], 1],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#ffffff', 'line-width': 13, 'line-opacity': 0 },
         });
         map.addLayer({
           id: 'routes-active-glow',
@@ -422,6 +509,7 @@ export default function FullInteractiveMap({
           },
         });
       }
+      applyNavigationPaint(map);
     } catch {
       // ignore style transition errors
     }
@@ -497,6 +585,9 @@ export default function FullInteractiveMap({
         } catch {}
       }
     });
+
+    // Letting go of the map in guidance mode pauses following, like Google Maps' "recenter" flow
+    map.on('dragstart', () => setFollowVehicle(false));
 
     // Cluster click -> smooth zoom in
     map.on('click', 'poi-clusters', async (e) => {
@@ -641,11 +732,11 @@ export default function FullInteractiveMap({
     categoryColor,
   ]);
 
-  // Fit bounds when routes arrive
+  // Fit bounds when routes arrive, unless guidance already owns the camera
   useEffect(() => {
     const map = mapRef.current;
     const active = routes[activeRouteIdx];
-    if (!map || !active || active.coordinates.length < 2) return;
+    if (!map || !active || active.coordinates.length < 2 || navigating) return;
     const bounds = new LngLatBounds();
     active.coordinates.forEach(c => bounds.extend(c));
     map.fitBounds(bounds, {
@@ -653,9 +744,37 @@ export default function FullInteractiveMap({
       duration: 750,
       maxZoom: 15.5,
     });
-  }, [routes, activeRouteIdx]);
+  }, [routes, activeRouteIdx, navigating]);
 
-  // Live Blue User GPS Marker
+  // Repaint the active route whenever guidance starts or stops
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReady || !map.isStyleLoaded()) return;
+    applyNavigationPaint(map);
+  }, [navigating, styleReady]);
+
+  // Guidance camera: follow the vehicle with a close, tilted, heading-up view
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReady || !navigating || !followVehicle) return;
+    if (!Number.isFinite(navVehicleLng) || !Number.isFinite(navVehicleLat)) return;
+
+    map.easeTo({
+      center: [navVehicleLng, navVehicleLat],
+      bearing: navigationBearing,
+      pitch: NAVIGATION_PITCH,
+      zoom: navZoom,
+      padding: {
+        top: Math.round(map.getContainer().clientHeight * NAVIGATION_PADDING_RATIO),
+        bottom: 0,
+        left: 0,
+        right: 0,
+      },
+      duration: 900,
+    });
+  }, [navigating, styleReady, followVehicle, navVehicleLng, navVehicleLat, navigationBearing, navZoom]);
+
+  // Live Blue User GPS Marker (hidden while the guidance arrow carries the position)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !userLocation) return;
@@ -673,9 +792,10 @@ export default function FullInteractiveMap({
     } else {
       userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
     }
-  }, [userLocation]);
+    userMarkerRef.current.getElement().style.setProperty('display', navigating ? 'none' : '');
+  }, [userLocation, navigating]);
 
-  // Live Driver Marker (with separate inner bearing rotator)
+  // Live Driver Marker (with separate inner bearing rotator and a Google-style guidance arrow)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -691,10 +811,18 @@ export default function FullInteractiveMap({
       const inner = document.createElement('div');
       inner.className = 'relative flex items-center justify-center transition-transform duration-300';
       inner.innerHTML = `
-        <div class="w-9 h-9 rounded-full bg-indigo-600/25 animate-ping absolute"></div>
-        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-teal-500 border-2 border-white shadow-xl flex items-center justify-center text-white">
-          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
-            <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+        <div data-vehicle-variant="overview" class="relative flex items-center justify-center">
+          <div class="w-9 h-9 rounded-full bg-indigo-600/25 animate-ping absolute"></div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-teal-500 border-2 border-white shadow-xl flex items-center justify-center text-white">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
+              <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+            </svg>
+          </div>
+        </div>
+        <div data-vehicle-variant="navigation" style="display:none" class="relative flex items-center justify-center">
+          <div class="w-14 h-14 rounded-full bg-blue-500/25 animate-ping absolute"></div>
+          <svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35))">
+            <path d="M12 2.4 L20.6 21.4 L12 17 L3.4 21.4 Z" fill="#4285f4" stroke="#ffffff" stroke-width="1.7" stroke-linejoin="round"></path>
           </svg>
         </div>
       `;
@@ -705,16 +833,27 @@ export default function FullInteractiveMap({
         .addTo(map);
     } else {
       driverMarkerRef.current.setLngLat([driverPose.lng, driverPose.lat]);
-      if (driverInnerRef.current && driverPose.heading !== undefined) {
-        driverInnerRef.current.style.transform = `rotate(${Math.round(driverPose.heading)}deg)`;
+    }
+
+    syncVehicleVariant(navigating);
+    if (driverInnerRef.current) {
+      const heading = navigating ? navigationBearing : driverPose.heading;
+      if (heading !== undefined) {
+        driverInnerRef.current.style.transform = `rotate(${Math.round(heading)}deg)`;
       }
     }
-  }, [driverPose]);
+  }, [driverPose, navigating, navigationBearing]);
 
-  // Clicked / Selected Pin Marker
+  // Clicked / Selected Pin Marker (suppressed during guidance)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+
+    if (navigating) {
+      selectedMarkerRef.current?.remove();
+      selectedMarkerRef.current = null;
+      return;
+    }
 
     const targetLat = selectedPlace?.lat ?? clickedPin?.lat;
     const targetLng = selectedPlace?.lng ?? clickedPin?.lng;
@@ -738,9 +877,9 @@ export default function FullInteractiveMap({
     } else {
       selectedMarkerRef.current.setLngLat([targetLng, targetLat]);
     }
-  }, [selectedPlace, clickedPin]);
+  }, [selectedPlace, clickedPin, navigating]);
 
-  // Route A/B & Intermediate Waypoint Pins
+  // Route A/B pins for planning, a Google-style destination pin during guidance
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -754,23 +893,62 @@ export default function FullInteractiveMap({
       routeMarkersRef.current.push(new Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(map));
     };
 
+    if (navigating) {
+      if (routeDestination) {
+        const el = document.createElement('div');
+        el.className = 'pointer-events-none';
+        const safeLabel = destinationLabel.replace(/[<>]/g, '');
+        el.innerHTML = `
+          <div class="relative flex flex-col items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" width="34" height="44" viewBox="0 0 34 44" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.35))">
+              <path d="M17 42 C17 42 3 27.5 3 15.5 C3 7.5 9.3 1.5 17 1.5 C24.7 1.5 31 7.5 31 15.5 C31 27.5 17 42 17 42 Z" fill="#ea4335" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"></path>
+              <circle cx="17" cy="15.5" r="5" fill="#ffffff"></circle>
+            </svg>
+            ${
+              safeLabel
+                ? `<div class="mt-1 px-2 py-0.5 rounded-md bg-white dark:bg-[#202124] text-slate-800 dark:text-zinc-100 text-[10px] font-semibold whitespace-nowrap shadow-md">${safeLabel}</div>`
+                : ''
+            }
+          </div>
+        `;
+        routeMarkersRef.current.push(
+          new Marker({ element: el, anchor: 'bottom' }).setLngLat(routeDestination).addTo(map)
+        );
+      }
+      return;
+    }
+
     if (routeOrigin) addPin(routeOrigin, 'A', 'bg-emerald-500');
     routeWaypoints.forEach((wp, i) => addPin(wp, `${i + 1}`, 'bg-indigo-600 text-white'));
     if (routeDestination) addPin(routeDestination, 'B', 'bg-rose-500');
-  }, [routeOrigin, routeDestination, routeWaypoints]);
+  }, [routeOrigin, routeDestination, routeWaypoints, navigating, destinationLabel]);
 
   // Imperative Camera Control Signals
+  /* eslint-disable react-hooks/set-state-in-effect -- external map-control buttons update the local camera mode */
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapActionSignal) return;
-    if (mapActionSignal.type === 'zoomIn') map.zoomIn();
-    else if (mapActionSignal.type === 'zoomOut') map.zoomOut();
-    else if (mapActionSignal.type === 'north') map.easeTo({ bearing: 0, pitch: is3DEnabled ? 48 : 0 });
-    else if (mapActionSignal.type === 'recenter' || mapActionSignal.type === 'flyTo') {
+    if (mapActionSignal.type === 'zoomIn') {
+      if (navigating) setFollowVehicle(false);
+      map.zoomIn();
+    } else if (mapActionSignal.type === 'zoomOut') {
+      if (navigating) setFollowVehicle(false);
+      map.zoomOut();
+    } else if (mapActionSignal.type === 'north') {
+      setHeadingUp(false);
+      map.easeTo({ bearing: 0, pitch: navigating ? NAVIGATION_PITCH : is3DEnabled ? 48 : 0 });
+    } else if (mapActionSignal.type === 'recenter' || mapActionSignal.type === 'flyTo') {
+      if (mapActionSignal.type === 'recenter') {
+        setHeadingUp(true);
+        setFollowVehicle(true);
+      } else if (navigating) {
+        setFollowVehicle(false);
+      }
       if (mapActionSignal.target) {
         map.flyTo({ center: mapActionSignal.target, zoom: mapActionSignal.zoom || 15, duration: 800 });
       }
     } else if (mapActionSignal.type === 'fitRoute') {
+      if (navigating) setFollowVehicle(false);
       const active = routes[activeRouteIdx];
       if (active && active.coordinates.length >= 2) {
         const b = new LngLatBounds();
@@ -778,7 +956,8 @@ export default function FullInteractiveMap({
         map.fitBounds(b, { padding: 80, duration: 700, maxZoom: 15.5 });
       }
     }
-  }, [mapActionSignal, is3DEnabled, routes, activeRouteIdx]);
+  }, [mapActionSignal, is3DEnabled, routes, activeRouteIdx, navigating]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   return <div ref={containerRef} className="w-full h-full bg-[#09090b]" />;
 }

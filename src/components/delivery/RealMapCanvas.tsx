@@ -13,7 +13,7 @@ import {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { LocateFixed, Maximize2, Minus, Plus, Radio } from 'lucide-react';
-import { bearingAlongRoute, interpolateAlongRoute } from '@/lib/utils/routeGeometry';
+import { angleDifference, bearingAlongRoute, interpolateAlongRoute, navigationZoom } from '@/lib/utils/routeGeometry';
 
 export type MapTheme = 'light' | 'dark';
 
@@ -118,17 +118,6 @@ const ROUTE_PALETTES: Record<RoutePaletteKey, RoutePalette> = {
     traveledWidth: 9,
   },
 };
-
-/** Google-style auto zoom: the view tightens as the next turn gets closer and relaxes on long straights. */
-function navigationZoom(distanceToTurnMeters: number): number {
-  if (distanceToTurnMeters < 180) return 17.6;
-  if (distanceToTurnMeters < 700) return 17.1;
-  return 16.5;
-}
-
-function angleDifference(a: number, b: number): number {
-  return Math.abs((((a - b) + 540) % 360) - 180);
-}
 
 function setMarkerVisible(marker: Marker | null, visible: boolean) {
   marker?.getElement().style.setProperty('display', visible ? '' : 'none');

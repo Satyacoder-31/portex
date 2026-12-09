@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Search,
@@ -43,10 +43,17 @@ import LocationPermissionModal, {
 } from '@/components/maps/LocationPermissionModal';
 import BusinessDetailsCard from '@/components/maps/BusinessDetailsCard';
 import DirectionsPlannerPanel, { type RouteStop } from '@/components/maps/DirectionsPlannerPanel';
+import NavigationHud from '@/components/delivery/NavigationHud';
 import { PLACE_CATEGORY_CHIPS, QUICK_EXPLORE_IDS, type CategoryChipItem } from '@/components/maps/placeCategories';
 import type { OlaPlaceItem } from '@/lib/server/olaMaps/placesService';
 import type { ParsedOlaRoute } from '@/lib/server/olaMaps/routingService';
 import type { MapGeofence, MapRouteHistoryItem, SavedMapPlace } from '@/lib/server/dataStore';
+import {
+  cumulativeRouteMeters,
+  formatRouteDistance,
+  haversineMeters,
+  nearestRouteIndex,
+} from '@/lib/utils/routeGeometry';
 
 interface MapStyleOption {
   id: string;
@@ -148,6 +155,67 @@ export default function MapsExploreWorkspace() {
   const [activeStepIdx, setActiveStepIdx] = useState<number>(0);
   const [nearestRoadInfo, setNearestRoadInfo] = useState<{ lat: number; lng: number; distanceMeters: number } | null>(null);
   const [speedLimitInfo, setSpeedLimitInfo] = useState<string | null>(null);
+
+  // Google Maps-style guidance state: measured along the active route from the vehicle's position
+  const activeRoute = routes[activeRouteIdx] || null;
+  const navRouteCoordinates = useMemo(() => activeRoute?.coordinates ?? [], [activeRoute]);
+  const navSteps = useMemo(() => activeRoute?.steps ?? [], [activeRoute]);
+  const navVehicle = useMemo(() => {
+    if (navRouteCoordinates.length === 0) {
+      return { point: [NaN, NaN] as [number, number], isGps: false };
+    }
+    if (userLocation) {
+      const point: [number, number] = [userLocation.lng, userLocation.lat];
+      const nearest = navRouteCoordinates[nearestRouteIndex(navRouteCoordinates, point)];
+      // Only follow the phone when it is actually on the planned corridor; otherwise start at the route
+      if (haversineMeters(point, nearest) <= 300) return { point, isGps: true };
+    }
+    return { point: navRouteCoordinates[0], isGps: false };
+  }, [navRouteCoordinates, userLocation]);
+  const navVehiclePoint = navVehicle.point;
+  const navRouteMilestones = useMemo(() => cumulativeRouteMeters(navRouteCoordinates), [navRouteCoordinates]);
+  const navGuidance = useMemo(() => {
+    if (!activeRoute || navRouteCoordinates.length < 2) return null;
+
+    const vehicleIdx = nearestRouteIndex(navRouteCoordinates, navVehiclePoint);
+    const totalMeters = navRouteMilestones[navRouteMilestones.length - 1] ?? 0;
+    const remainingMeters = Math.max(totalMeters - (navRouteMilestones[vehicleIdx] ?? 0), 0);
+
+    // The step in progress is the last maneuver whose position has been reached
+    let stepIdx = 0;
+    for (let i = 0; i < navSteps.length; i++) {
+      if (nearestRouteIndex(navRouteCoordinates, navSteps[i].location) > vehicleIdx) break;
+      stepIdx = i;
+    }
+
+    const nextTurn = navSteps[stepIdx + 1] ?? null;
+    const turnIdx = nextTurn ? nearestRouteIndex(navRouteCoordinates, nextTurn.location) : navRouteCoordinates.length - 1;
+    const distanceToTurnMeters =
+      turnIdx >= vehicleIdx
+        ? Math.max((navRouteMilestones[turnIdx] ?? 0) - (navRouteMilestones[vehicleIdx] ?? 0), 0)
+        : haversineMeters(navVehiclePoint, navRouteCoordinates[navRouteCoordinates.length - 1]);
+    const fractionRemaining = totalMeters > 0 ? remainingMeters / totalMeters : 1;
+
+    return {
+      stepIdx,
+      nextTurn,
+      thenTurn: navSteps[stepIdx + 2] ?? null,
+      distanceToTurnMeters,
+      remainingMeters,
+      remainingSeconds: activeRoute.durationSeconds * fractionRemaining,
+    };
+  }, [activeRoute, navRouteCoordinates, navRouteMilestones, navSteps, navVehiclePoint]);
+
+  const mapDriverPose =
+    isNavigating && Number.isFinite(navVehiclePoint[0]) && Number.isFinite(navVehiclePoint[1])
+      ? {
+          lat: navVehiclePoint[1],
+          lng: navVehiclePoint[0],
+          heading: navVehicle.isGps ? userLocation?.heading : undefined,
+        }
+      : driverMode && userLocation
+      ? { lat: userLocation.lat, lng: userLocation.lng, heading: userLocation.heading }
+      : null;
 
   // Saved Places, Search History, Route History, Geofences
   const [savedPlaces, setSavedPlaces] = useState<SavedMapPlace[]>([]);
@@ -1085,7 +1153,7 @@ export default function MapsExploreWorkspace() {
               isNavigating={isNavigating}
               isNavPaused={isNavPaused}
               voiceEnabled={voiceEnabled}
-              activeStepIdx={activeStepIdx}
+              activeStepIdx={isNavigating && navGuidance ? navGuidance.stepIdx : activeStepIdx}
               nearestRoadInfo={nearestRoadInfo}
               speedLimitInfo={speedLimitInfo}
               userSpeedKmph={userLocation?.speedKmph}
@@ -1490,11 +1558,7 @@ export default function MapsExploreWorkspace() {
           showGeofences={showGeofences}
           center={mapCenter}
           userLocation={userLocation}
-          driverPose={
-            driverMode && userLocation
-              ? { lat: userLocation.lat, lng: userLocation.lng, heading: userLocation.heading }
-              : null
-          }
+          driverPose={mapDriverPose}
           places={places}
           savedPlaces={savedPlaces}
           selectedPlace={selectedPlace}
@@ -1507,6 +1571,12 @@ export default function MapsExploreWorkspace() {
           geofences={geofences}
           categoryColor={selectedCategory?.color}
           mapActionSignal={mapActionSignal}
+          navigation={
+            isNavigating && navGuidance
+              ? { distanceToNextTurnMeters: navGuidance.distanceToTurnMeters }
+              : null
+          }
+          destinationLabel={destinationStop?.name ?? ''}
           onSelectPlace={handleSelectPlace}
           onSelectRouteIndex={idx => setActiveRouteIdx(idx)}
           onMapClickCoordinate={handleMapClickCoordinate}
@@ -1516,8 +1586,40 @@ export default function MapsExploreWorkspace() {
           }}
         />
 
+        {/* GOOGLE MAPS-STYLE GUIDANCE OVERLAY WHILE NAVIGATION IS RUNNING */}
+        {isNavigating && activeRoute && navGuidance && (
+          <NavigationHud
+            leg="destination"
+            destinationName={destinationStop?.name}
+            currentRoad={navSteps[navGuidance.stepIdx]?.roadName ?? ''}
+            nextTurn={navGuidance.nextTurn}
+            thenTurn={navGuidance.thenTurn}
+            steps={navSteps}
+            currentStepIdx={navGuidance.stepIdx}
+            distanceToTurnMeters={navGuidance.distanceToTurnMeters}
+            remainingMeters={navGuidance.remainingMeters}
+            remainingSeconds={navGuidance.remainingSeconds}
+            summary={`${formatRouteDistance(activeRoute.distanceMeters)} • ${Math.max(
+              1,
+              Math.round(activeRoute.durationSeconds / 60)
+            )} min • ${navSteps.length} steps`}
+            speedKmph={userLocation?.speedKmph ?? 0}
+            gpsGranted={permStatus === 'granted'}
+            onEnableGps={() => requestCurrentLocation(true)}
+            onExit={() => {
+              setIsNavigating(false);
+              setIsNavPaused(false);
+            }}
+            onFocusStep={location => fireMapSignal('flyTo', location, 17)}
+          />
+        )}
+
         {/* FLOATING TOP SEARCH BAR & CONTROLS OVERLAY */}
-        <div className="absolute top-3 left-3 right-3 z-20 flex flex-col gap-2 pointer-events-none">
+        <div
+          className={`absolute top-3 left-3 right-3 z-20 flex-col gap-2 pointer-events-none ${
+            isNavigating ? 'hidden' : 'flex'
+          }`}
+        >
           <div className="flex items-center gap-2 pointer-events-auto flex-wrap">
             {/* Sidebar Collapse Button */}
             <button
@@ -1771,7 +1873,7 @@ export default function MapsExploreWorkspace() {
         </div>
 
         {/* FLOATING MAP LAYERS POPOVER */}
-        {showLayersMenu && (
+        {showLayersMenu && !isNavigating && (
           <div className="absolute top-16 right-14 z-30 w-72 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/35 shadow-2xl text-white space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-sky-400">
@@ -1837,8 +1939,14 @@ export default function MapsExploreWorkspace() {
           </div>
         )}
 
-        {/* RIGHT FLOATING MAP CONTROLS */}
-        <div className="absolute bottom-24 sm:bottom-8 right-3 z-20 flex flex-col gap-1.5">
+        {/* RIGHT FLOATING MAP CONTROLS (overview) */}
+        <div
+          className={
+            isNavigating
+              ? 'hidden'
+              : 'absolute bottom-24 sm:bottom-8 right-3 z-20 flex flex-col gap-1.5'
+          }
+        >
           <button
             type="button"
             onClick={() => fireMapSignal('zoomIn')}
@@ -1890,8 +1998,30 @@ export default function MapsExploreWorkspace() {
           </button>
         </div>
 
+        {/* GUIDANCE CAMERA CONTROLS: NORTH-UP TOGGLE + RESUME FOLLOWING */}
+        {isNavigating && (
+          <div className="absolute right-3 top-56 z-30 flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => fireMapSignal('north')}
+              className="w-10 h-10 rounded-full bg-white dark:bg-[#202124] text-blue-600 dark:text-[#8ab4f8] border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shadow-lg cursor-pointer"
+              title="North up"
+            >
+              <Compass className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => fireMapSignal('recenter')}
+              className="w-10 h-10 rounded-full bg-white dark:bg-[#202124] text-blue-600 dark:text-[#8ab4f8] border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shadow-lg cursor-pointer"
+              title="Recenter on the route"
+            >
+              <LocateFixed className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* SELECTED PLACE GOOGLE MAPS-STYLE INFO CARD */}
-        {selectedPlace && (
+        {!isNavigating && selectedPlace && (
           <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-[390px] z-30">
             <BusinessDetailsCard
               place={selectedPlace}
@@ -1907,7 +2037,7 @@ export default function MapsExploreWorkspace() {
         )}
 
         {/* CLICKED MAP PIN REVERSE-GEOCODE CARD */}
-        {!selectedPlace && clickedPin && (
+        {!isNavigating && !selectedPlace && clickedPin && (
           <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-[370px] z-30 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/40 shadow-2xl text-white space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
