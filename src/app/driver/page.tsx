@@ -69,6 +69,9 @@ export default function DriverDashboardPage() {
 
   // Add Vehicle Modal / Form State
   const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [editingVehId, setEditingVehId] = useState<string | null>(null);
+  const [savingVeh, setSavingVeh] = useState(false);
+  const [savingKyc, setSavingKyc] = useState(false);
   const [newVehType, setNewVehType] = useState('TWO_WHEELER');
   const [newVehModel, setNewVehModel] = useState('');
   const [newVehReg, setNewVehReg] = useState('');
@@ -1446,6 +1449,15 @@ export default function DriverDashboardPage() {
                     >
                       {veh.kycStatus}
                     </span>
+                    {veh.id !== 'primary' && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingVehId(editingVehId === veh.id ? null : veh.id)}
+                        className="px-2 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-400/30 font-bold text-[10px] cursor-pointer"
+                      >
+                        {editingVehId === veh.id ? 'Close editor' : 'Edit details'}
+                      </button>
+                    )}
                   </div>
                   <p className="text-slate-600 dark:text-slate-400 mt-1">
                     Category: <strong>{veh.vehicleType}</strong> &bull; Max {veh.maxPayloadKg} kg &bull; Size: {veh.dimensionsLabel}
@@ -1455,6 +1467,101 @@ export default function DriverDashboardPage() {
                   </p>
                   {veh.reviewNotes && (
                     <p className="text-[11px] text-rose-400 font-semibold mt-1">Admin Note: {veh.reviewNotes}</p>
+                  )}
+                  {editingVehId === veh.id && (
+                    <form
+                      onSubmit={async e => {
+                        e.preventDefault();
+                        const fd = new FormData(e.currentTarget);
+                        setSavingVeh(true);
+                        try {
+                          const res = await fetch('/api/dispatch', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              action: 'updateVehicle',
+                              vehicleId: veh.id,
+                              vehicleModel: fd.get('vehicleModel'),
+                              regNumber: fd.get('regNumber'),
+                              vehicleType: fd.get('vehicleType'),
+                              maxPayloadKg: Number(fd.get('maxPayloadKg')),
+                              rcNumber: fd.get('rcNumber'),
+                              insuranceNumber: fd.get('insuranceNumber'),
+                              fitnessCertNo: fd.get('fitnessCertNo'),
+                              pollutionCertNo: fd.get('pollutionCertNo'),
+                            }),
+                          });
+                          const d = await res.json();
+                          if (!res.ok || !d.success) {
+                            showToast(d.error || 'Could not save vehicle details.');
+                            return;
+                          }
+                          showToast('Vehicle details submitted — waiting for Admin approval.');
+                          setEditingVehId(null);
+                          await loadDriverWorkspace();
+                        } finally {
+                          setSavingVeh(false);
+                        }
+                      }}
+                      className="mt-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-300/50 dark:border-slate-700 space-y-2"
+                    >
+                      <div className="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-sky-400">
+                        Vehicle KYC details (entered by you, verified by Admin)
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">Vehicle Model *</label>
+                          <input name="vehicleModel" defaultValue={veh.vehicleModel} required className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">Registration Number *</label>
+                          <input name="regNumber" defaultValue={veh.regNumber} required className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-mono uppercase" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">Vehicle Category *</label>
+                          <select name="vehicleType" defaultValue={veh.vehicleType} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]">
+                            <option value="TWO_WHEELER">Bike / Two-Wheeler (20kg)</option>
+                            <option value="THREE_WHEELER_AUTO">Three-Wheeler Auto (400kg)</option>
+                            <option value="ELECTRIC_CARGO">EV Cargo 3W (500kg)</option>
+                            <option value="TATA_ACE_MINI_TRUCK">Tata Ace Mini Truck (750kg)</option>
+                            <option value="PICKUP_8FT">Pickup 8ft (1250kg)</option>
+                            <option value="TEMPO_CLOSED">Closed Container 9ft (1500kg)</option>
+                            <option value="EICHER_14FT">Eicher 14ft Heavy Truck (3500kg)</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">Max Payload (kg)</label>
+                          <input name="maxPayloadKg" type="number" min="1" defaultValue={veh.maxPayloadKg} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">RC Document No *</label>
+                          <input name="rcNumber" defaultValue={veh.rcNumber} required className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-mono" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">Insurance Policy No</label>
+                          <input name="insuranceNumber" defaultValue={veh.insuranceNumber} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">Fitness Certificate No</label>
+                          <input name="fitnessCertNo" defaultValue={veh.fitnessCertNo} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]" />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-bold mb-1">PUC Certificate No</label>
+                          <input name="pollutionCertNo" defaultValue={veh.pollutionCertNo} className="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px]" />
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">
+                        Saving resets this vehicle to PENDING_REVIEW until an Admin approves it.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button type="submit" disabled={savingVeh} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-black text-[11px] cursor-pointer disabled:opacity-60">
+                          {savingVeh ? 'Saving...' : 'Save & submit for approval'}
+                        </button>
+                        <button type="button" onClick={() => setEditingVehId(null)} className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-[11px] cursor-pointer">
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
                   )}
                 </div>
 
@@ -1597,6 +1704,83 @@ export default function DriverDashboardPage() {
               </>
             )}
           </div>
+
+          {/* Driver-entered identity details (DL / PAN / Aadhaar) */}
+          <form
+            onSubmit={async e => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget);
+              setSavingKyc(true);
+              try {
+                const res = await fetch('/api/dispatch', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'updateKycDetails',
+                    drivingLicense: fd.get('drivingLicense'),
+                    panNumber: fd.get('panNumber'),
+                    aadhaarNumber: fd.get('aadhaarNumber'),
+                  }),
+                });
+                const d = await res.json();
+                if (!res.ok || !d.success) {
+                  showToast(d.error || 'Could not save KYC details.');
+                  return;
+                }
+                showToast('KYC details submitted — Operations Admin will verify them.');
+                await loadDriverWorkspace();
+              } finally {
+                setSavingKyc(false);
+              }
+            }}
+            className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-indigo-200 dark:border-slate-700 space-y-3 text-xs"
+          >
+            <div>
+              <h4 className="font-black text-indigo-600 dark:text-sky-400 text-[11px] uppercase tracking-wider">
+                Enter / update your KYC details
+              </h4>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Fill these from your own documents. Saving sends them to the Operations Admin for re-verification.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Driving Licence No</label>
+                <input
+                  name="drivingLicense"
+                  defaultValue={serverDriver?.drivingLicense || ''}
+                  placeholder="UP32 202000077412"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">PAN Number</label>
+                <input
+                  name="panNumber"
+                  defaultValue={serverDriver?.panNumber || ''}
+                  placeholder="ABCDE1234F"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono uppercase"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold mb-1">Aadhaar (last 4 digits)</label>
+                <input
+                  name="aadhaarNumber"
+                  defaultValue={serverDriver?.aadhaarMasked?.slice(-4) || ''}
+                  placeholder="9910"
+                  maxLength={12}
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={savingKyc}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black text-xs cursor-pointer disabled:opacity-60"
+            >
+              {savingKyc ? 'Submitting...' : 'Save & submit for verification'}
+            </button>
+          </form>
         </div>
       )}
 

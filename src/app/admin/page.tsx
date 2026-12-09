@@ -50,7 +50,6 @@ export default function AdminPage() {
   const [deliveryStatusFilter, setDeliveryStatusFilter] = useState('ALL');
   const [assignDriverMap, setAssignDriverMap] = useState<Record<string, string>>({});
   const [rejectionNotes, setRejectionNotes] = useState<Record<string, string>>({});
-  const [editingVehicleId, setEditingVehicleId] = useState<string | null>(null);
 
   // Coupons / Service area quick forms
   const [couponCode, setCouponCode] = useState('');
@@ -587,106 +586,19 @@ export default function AdminPage() {
                               <span className="font-black text-slate-900 dark:text-white">{veh.vehicleModel}</span>
                               <span className="ml-2 font-mono text-[10px] text-indigo-600 dark:text-sky-400">{veh.regNumber}</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setEditingVehicleId(editingVehicleId === veh.id ? null : veh.id)}
-                                className="px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-400/30 font-bold text-[10px] cursor-pointer"
-                              >
-                                {editingVehicleId === veh.id ? 'Close editor' : 'Enter / edit details'}
-                              </button>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                                veh.kycStatus === 'APPROVED'
-                                  ? 'bg-emerald-500/20 text-emerald-500'
-                                  : veh.kycStatus === 'REJECTED'
-                                  ? 'bg-rose-500/20 text-rose-400'
-                                  : 'bg-amber-500/20 text-amber-400'
-                              }`}>
-                                {veh.kycStatus}
-                              </span>
-                            </div>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                              veh.kycStatus === 'APPROVED'
+                                ? 'bg-emerald-500/20 text-emerald-500'
+                                : veh.kycStatus === 'REJECTED'
+                                ? 'bg-rose-500/20 text-rose-400'
+                                : 'bg-amber-500/20 text-amber-400'
+                            }`}>
+                              {veh.kycStatus}
+                            </span>
                           </div>
                           <div className="text-[10px] text-slate-600 dark:text-zinc-400 font-mono">
                             {veh.vehicleType} &bull; Max {veh.maxPayloadKg}kg &bull; RC: {veh.rcNumber} &bull; Ins: {veh.insuranceNumber} &bull; Fit: {veh.fitnessCertNo}
                           </div>
-
-                          {editingVehicleId === veh.id && (
-                            <form
-                              onSubmit={async e => {
-                                e.preventDefault();
-                                const fd = new FormData(e.currentTarget);
-                                const fields = Object.fromEntries(fd.entries());
-                                await adminAction(
-                                  {
-                                    action: 'updateDriverVehicle',
-                                    userId: drv.userId,
-                                    vehicleId: veh.id,
-                                    fields,
-                                  },
-                                  `Vehicle details saved for ${veh.regNumber} — approve when verified`
-                                );
-                                setEditingVehicleId(null);
-                              }}
-                              className="p-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-indigo-200 dark:border-zinc-700 space-y-2"
-                            >
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">Vehicle Model</label>
-                                  <input name="vehicleModel" defaultValue={veh.vehicleModel} required className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px]" />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">Registration Number</label>
-                                  <input name="regNumber" defaultValue={veh.regNumber} required className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono uppercase" />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">Vehicle Category</label>
-                                  <select name="vehicleType" defaultValue={veh.vehicleType} className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px]">
-                                    {(data?.vehicleCategories || []).map((v: any) => (
-                                      <option key={v.type} value={v.type}>{v.name}</option>
-                                    ))}
-                                  </select>
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">Max Payload (kg)</label>
-                                  <input name="maxPayloadKg" type="number" min="1" defaultValue={veh.maxPayloadKg} className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono" />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">RC Document No</label>
-                                  <input name="rcNumber" defaultValue={veh.rcNumber} className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px] font-mono" />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">Insurance Policy No</label>
-                                  <input name="insuranceNumber" defaultValue={veh.insuranceNumber} className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px]" />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">Fitness Certificate No</label>
-                                  <input name="fitnessCertNo" defaultValue={veh.fitnessCertNo} className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px]" />
-                                </div>
-                                <div>
-                                  <label className="block text-[10px] font-bold mb-0.5">PUC Certificate No</label>
-                                  <input name="pollutionCertNo" defaultValue={veh.pollutionCertNo} className="w-full px-2 py-1 rounded-lg border border-indigo-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-[11px]" />
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="submit"
-                                  className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-black text-[11px] cursor-pointer"
-                                >
-                                  Save details
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingVehicleId(null)}
-                                  className="px-3 py-1.5 rounded-lg bg-zinc-800 text-slate-300 font-bold text-[11px] cursor-pointer"
-                                >
-                                  Cancel
-                                </button>
-                                <span className="text-[10px] text-amber-500 font-semibold">
-                                  Saving resets this vehicle to PENDING_REVIEW.
-                                </span>
-                              </div>
-                            </form>
-                          )}
                           <div className="flex items-center gap-2 pt-1 flex-wrap">
                             <input
                               type="text"

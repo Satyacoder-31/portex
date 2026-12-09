@@ -235,6 +235,176 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, driver: added.driver, vehicle: added.vehicle }, { status: 201 });
     }
 
+    if (action === 'updateVehicle') {
+      const vehicleId = String(body.vehicleId || '');
+      const vehicleType = body.vehicleType ? (String(body.vehicleType) as DeliveryVehicleType) : undefined;
+      const vehicleModel = body.vehicleModel !== undefined ? String(body.vehicleModel).trim() : undefined;
+      const regNumber = body.regNumber !== undefined ? String(body.regNumber).trim().toUpperCase() : undefined;
+      const rcNumber = body.rcNumber !== undefined ? String(body.rcNumber).trim().toUpperCase() : undefined;
+
+      if (!vehicleId) {
+        return NextResponse.json({ success: false, error: 'vehicleId is required.' }, { status: 400 });
+      }
+      if (vehicleModel !== undefined && vehicleModel.length < 2) {
+        return NextResponse.json({ success: false, error: 'Enter a valid vehicle model.' }, { status: 400 });
+      }
+      if (regNumber !== undefined && regNumber.length < 4) {
+        return NextResponse.json({ success: false, error: 'Enter a valid registration number.' }, { status: 400 });
+      }
+
+      const updated = mutatePlatformDb<{ ok: boolean; error?: string; driver?: any; vehicle?: DriverVehicleRecord }>(db => {
+        const drv = db.drivers.find(d => d.userId === auth.user.id);
+        if (!drv) return { ok: false, error: 'Driver profile not found.' };
+        const veh = (drv.vehicles || []).find(v => v.id === vehicleId);
+        if (!veh) return { ok: false, error: 'Vehicle not found on your profile.' };
+
+        if (vehicleType) {
+          const cat = db.vehicleCategories.find(c => c.type === vehicleType);
+          const dims = DEFAULT_VEHICLE_DIMENSIONS_CM[vehicleType];
+          veh.vehicleType = vehicleType;
+          if (cat) {
+            veh.maxLengthCm = cat.maxLengthCm ?? veh.maxLengthCm;
+            veh.maxWidthCm = cat.maxWidthCm ?? veh.maxWidthCm;
+            veh.maxHeightCm = cat.maxHeightCm ?? veh.maxHeightCm;
+            veh.dimensionsLabel = cat.dimensionsLabel || veh.dimensionsLabel;
+          } else if (dims) {
+            veh.maxLengthCm = dims.maxLengthCm;
+            veh.maxWidthCm = dims.maxWidthCm;
+            veh.maxHeightCm = dims.maxHeightCm;
+          }
+        }
+        if (vehicleModel !== undefined) veh.vehicleModel = vehicleModel;
+        if (regNumber !== undefined) veh.regNumber = regNumber;
+        if (rcNumber !== undefined) veh.rcNumber = rcNumber;
+        if (body.maxPayloadKg !== undefined && Number(body.maxPayloadKg) > 0) {
+          veh.maxPayloadKg = Number(body.maxPayloadKg);
+        }
+        if (body.insuranceNumber !== undefined) veh.insuranceNumber = String(body.insuranceNumber).trim().toUpperCase() || 'PENDING-INS';
+        if (body.fitnessCertNo !== undefined) veh.fitnessCertNo = String(body.fitnessCertNo).trim().toUpperCase() || 'PENDING-FIT';
+        if (body.pollutionCertNo !== undefined) veh.pollutionCertNo = String(body.pollutionCertNo).trim().toUpperCase() || 'PENDING-PUC';
+        if (Array.isArray(body.vehiclePhotos) && body.vehiclePhotos.length > 0) {
+          veh.vehiclePhotos = body.vehiclePhotos.slice(0, 5);
+        }
+
+        // Driver-corrected details must be re-verified before dispatch
+        veh.kycStatus = 'PENDING_REVIEW';
+        veh.isActive = false;
+        veh.reviewNotes = undefined;
+        veh.updatedAt = nowIso;
+
+        const isPrimary = drv.activeVehicleId === veh.id || (drv.vehicles || []).length === 1;
+        if (isPrimary) {
+          if (vehicleType) drv.vehicleType = veh.vehicleType;
+          drv.vehicleModel = veh.vehicleModel;
+          drv.vehicleRegNumber = veh.regNumber;
+          drv.maxPayloadKg = veh.maxPayloadKg;
+          drv.rcNumber = veh.rcNumber;
+          drv.insuranceNumber = veh.insuranceNumber;
+          drv.fitnessCertNo = veh.fitnessCertNo;
+          drv.pollutionCertNo = veh.pollutionCertNo;
+        }
+        drv.updatedAt = nowIso;
+
+        db.kycDocuments.forEach(doc => {
+          if (doc.userId !== auth.user.id) return;
+          const type = doc.docType.toUpperCase();
+          if (type.startsWith('VEHICLE_RC')) {
+            doc.docNumber = veh.rcNumber;
+            doc.status = 'PENDING_REVIEW';
+          } else if (type.startsWith('VEHICLE_INSURANCE')) {
+            doc.docNumber = veh.insuranceNumber;
+            doc.status = 'PENDING_REVIEW';
+          } else if (type.startsWith('FITNESS_CERT')) {
+            doc.docNumber = veh.fitnessCertNo;
+            doc.status = 'PENDING_REVIEW';
+          } else if (type.startsWith('POLLUTION_CERT')) {
+            doc.docNumber = veh.pollutionCertNo;
+            doc.status = 'PENDING_REVIEW';
+          }
+        });
+
+        return { ok: true, driver: drv, vehicle: veh };
+      });
+
+      if (!updated.ok) {
+        return NextResponse.json({ success: false, error: updated.error }, { status: 400 });
+      }
+      await flushPlatformDbToCloud();
+
+      sendPlatformNotification({
+        userId: 'usr_admin_01',
+        title: 'Driver updated vehicle details',
+        message: `${auth.user.fullName} submitted corrected details for ${updated.vehicle?.vehicleModel} (${updated.vehicle?.regNumber}). Awaiting admin verification.`,
+        type: 'KYC',
+        actionUrl: '/admin?tab=drivers',
+        channels: ['IN_APP'],
+      });
+
+      return NextResponse.json({ success: true, driver: updated.driver, vehicle: updated.vehicle });
+    }
+
+    if (action === 'updateKycDetails') {
+      const dl = String(body.drivingLicense || '').trim().toUpperCase();
+      const pan = String(body.panNumber || '').trim().toUpperCase();
+      const aadhaar = String(body.aadhaarNumber || '').replace(/\D/g, '');
+
+      if (!dl && !pan && aadhaar.length < 4) {
+        return NextResponse.json(
+          { success: false, error: 'Enter a driving licence, PAN, or the last 4 Aadhaar digits.' },
+          { status: 400 }
+        );
+      }
+
+      const updated = mutatePlatformDb<{ ok: boolean; error?: string; driver?: any }>(db => {
+        const drv = db.drivers.find(d => d.userId === auth.user.id);
+        if (!drv) return { ok: false, error: 'Driver profile not found.' };
+
+        if (dl) drv.drivingLicense = dl;
+        if (pan) drv.panNumber = pan;
+        if (aadhaar.length >= 4) drv.aadhaarMasked = `XXXX-XXXX-${aadhaar.slice(-4)}`;
+
+        db.kycDocuments.forEach(doc => {
+          if (doc.userId !== auth.user.id) return;
+          const type = doc.docType.toUpperCase();
+          if (dl && type === 'DRIVING_LICENCE') {
+            doc.docNumber = dl;
+            doc.status = 'PENDING_REVIEW';
+          } else if (pan && type === 'PAN') {
+            doc.docNumber = pan;
+            doc.status = 'PENDING_REVIEW';
+          } else if (aadhaar.length >= 4 && type === 'AADHAAR') {
+            doc.docNumber = drv.aadhaarMasked;
+            doc.status = 'PENDING_REVIEW';
+          }
+        });
+
+        // Any identity edit needs a fresh admin review
+        drv.kycStatus = 'PENDING_REVIEW';
+        drv.updatedAt = nowIso;
+
+        const usr = db.users.find(u => u.id === auth.user.id);
+        if (usr) usr.isVerified = false;
+
+        return { ok: true, driver: drv };
+      });
+
+      if (!updated.ok) {
+        return NextResponse.json({ success: false, error: updated.error }, { status: 400 });
+      }
+      await flushPlatformDbToCloud();
+
+      sendPlatformNotification({
+        userId: 'usr_admin_01',
+        title: 'Driver updated KYC details',
+        message: `${auth.user.fullName} submitted identity details for verification.`,
+        type: 'KYC',
+        actionUrl: '/admin?tab=drivers',
+        channels: ['IN_APP'],
+      });
+
+      return NextResponse.json({ success: true, driver: updated.driver });
+    }
+
     if (action === 'respond') {
       const deliveryId = String(body.deliveryId || '');
       const decision = body.decision === 'REJECT' ? 'REJECT' : 'ACCEPT';
