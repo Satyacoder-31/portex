@@ -136,13 +136,13 @@ export default function GoogleAccountChooserModal() {
     switch (role) {
       case 'ENTERPRISE':
         return {
-          label: 'Logistics Enterprise',
+          label: 'PORTEX Services',
           color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
           icon: Truck,
         };
       case 'SELLER':
         return {
-          label: 'Marketplace Seller',
+          label: 'Seller',
           color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
           icon: ShoppingBag,
         };
@@ -155,7 +155,7 @@ export default function GoogleAccountChooserModal() {
       case 'BUYER':
       default:
         return {
-          label: 'Personal & Buyer',
+          label: 'Buyer',
           color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
           icon: UserIcon,
         };
@@ -342,10 +342,10 @@ export default function GoogleAccountChooserModal() {
                   onChange={e => setNewRole(e.target.value as UserRole)}
                   className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
                 >
-                  <option value="BUYER">Personal Deliveries & Marketplace Buyer</option>
-                  <option value="ENTERPRISE">PORTEX Cargo Business Shipper (Commercial)</option>
-                  <option value="SELLER">Marketplace Verified Seller (Store)</option>
-                  <option value="DRIVER">Delivery Partner / Fleet Driver</option>
+                  <option value="BUYER">Buyer — Shop &amp; send parcels</option>
+                  <option value="SELLER">Seller — Marketplace store &amp; UPI payouts</option>
+                  <option value="DRIVER">Driver Partner — All PORTEX services &amp; B2B trips</option>
+                  <option value="ENTERPRISE">PORTEX Services — Bulk freight &amp; B2B (GST)</option>
                 </select>
               </div>
 

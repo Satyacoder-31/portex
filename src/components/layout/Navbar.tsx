@@ -186,7 +186,7 @@ export default function Navbar() {
     SELLER: { title: 'Seller Mode', color: 'bg-violet-600', badge: 'Merchant', desc: 'Manage your listings & accept offers' },
     DRIVER: { title: 'Driver Partner', color: 'bg-teal-600', badge: 'Logistics', desc: 'Accept trips, view earnings & GPS route' },
     ADMIN: { title: 'Admin Console', color: 'bg-sky-600', badge: 'Operations', desc: 'Platform GMV, KYC & GST settings' },
-    ENTERPRISE: { title: 'Enterprise', color: 'bg-indigo-700', badge: 'Corporate', desc: 'Fleet contracts & recurring invoicing' },
+    ENTERPRISE: { title: 'PORTEX Services', color: 'bg-indigo-700', badge: 'Business', desc: 'Bulk freight, B2B contracts & GST invoicing' },
   };
 
   return (

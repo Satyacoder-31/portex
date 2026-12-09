@@ -652,8 +652,8 @@ function LoginForm() {
                     },
                     {
                       role: 'ENTERPRISE' as UserRole,
-                      title: 'Enterprise Shipper',
-                      badge: '🏢 B2B Commercial',
+                      title: 'PORTEX Services (Business)',
+                      badge: '🏢 Bulk & B2B',
                       badgeStyle: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
                       email: 'amit.sharma@sharmalogistics.in',
                       password: 'password123',
@@ -1118,8 +1118,8 @@ function LoginForm() {
                       <ShoppingBag className="w-4 h-4 text-blue-600" />
                       {selectedRole === 'BUYER' && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />}
                     </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Individual</div>
-                    <div className="text-[10px] text-slate-500">Shop & book parcel</div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Buyer</div>
+                    <div className="text-[10px] text-slate-500">Shop, send &amp; track parcels</div>
                   </button>
 
                   <button
@@ -1134,8 +1134,8 @@ function LoginForm() {
                       <Truck className="w-4 h-4 text-emerald-600" />
                       {selectedRole === 'ENTERPRISE' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
                     </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Business Shipper</div>
-                    <div className="text-[10px] text-slate-500">Mini trucks & GST credit</div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">PORTEX Services</div>
+                    <div className="text-[10px] text-slate-500">Bulk freight &amp; B2B · GST credit</div>
                   </button>
 
                   <button
@@ -1150,8 +1150,8 @@ function LoginForm() {
                       <Banknote className="w-4 h-4 text-purple-600" />
                       {selectedRole === 'SELLER' && <CheckCircle2 className="w-3.5 h-3.5 text-purple-600" />}
                     </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Marketplace Seller</div>
-                    <div className="text-[10px] text-slate-500">UPI payouts & listings</div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Seller</div>
+                    <div className="text-[10px] text-slate-500">Sell products · UPI payouts</div>
                   </button>
 
                   <button
@@ -1167,9 +1167,12 @@ function LoginForm() {
                       {selectedRole === 'DRIVER' && <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />}
                     </div>
                     <div className="font-extrabold text-xs text-slate-900 dark:text-white">Driver Partner</div>
-                    <div className="text-[10px] text-slate-500">Earn with your vehicle</div>
+                    <div className="text-[10px] text-slate-500">All services + B2B trips</div>
                   </button>
                 </div>
+                <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  Drivers can accept every PORTEX service, including B2B commercial runs. Pick PORTEX Services for bulk freight, monthly billing and GST credit.
+                </p>
               </div>
 
               {/* 1-Click Google Sign Up */}

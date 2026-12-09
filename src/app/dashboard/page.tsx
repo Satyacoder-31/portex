@@ -1578,7 +1578,7 @@ function DashboardContent() {
                     <ShoppingBag className="w-4 h-4 text-blue-600" />
                     {role === 'BUYER' && <CheckCircle2 className="w-4 h-4 text-blue-600" />}
                   </div>
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Individual / Buyer</div>
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Buyer</div>
                   <div className="text-[10px] text-slate-500">Shop marketplace &amp; book couriers</div>
                 </button>
 
@@ -1595,7 +1595,7 @@ function DashboardContent() {
                     <Banknote className="w-4 h-4 text-indigo-600" />
                     {role === 'SELLER' && <CheckCircle2 className="w-4 h-4 text-indigo-600" />}
                   </div>
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Marketplace Seller</div>
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Seller</div>
                   <div className="text-[10px] text-slate-500">Publish products &amp; UPI payouts</div>
                 </button>
 
@@ -1612,8 +1612,8 @@ function DashboardContent() {
                     <Truck className="w-4 h-4 text-emerald-600" />
                     {role === 'ENTERPRISE' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
                   </div>
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Business Shipper</div>
-                  <div className="text-[10px] text-slate-500">Fleet trucks &amp; 18% GST invoices</div>
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">PORTEX Services</div>
+                  <div className="text-[10px] text-slate-500">Bulk freight, B2B &amp; 18% GST invoices</div>
                 </button>
 
                 <button
@@ -1629,7 +1629,7 @@ function DashboardContent() {
                     <Zap className="w-4 h-4 text-indigo-500" />
                     {role === 'DRIVER' && <CheckCircle2 className="w-4 h-4 text-indigo-500" />}
                   </div>
-                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Fleet Pilot Driver</div>
+                  <div className="font-extrabold text-xs text-slate-900 dark:text-white">Driver Partner</div>
                   <div className="text-[10px] text-slate-500">Accept delivery runs &amp; earn</div>
                 </button>
               </div>
