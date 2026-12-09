@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   // Repair partner accounts created without a profile (e.g. Google sign-up) so every
   // KYC submission is visible on the approval desks.
   const repair = reconcilePartnerProfiles(db);
-  if (repair.createdDrivers || repair.createdSellers || repair.createdDocs) {
+  if (repair.createdDrivers || repair.createdSellers || repair.createdDocs || repair.updatedDocs) {
     writePlatformDb(db);
     await flushPlatformDbToCloud(db);
   }

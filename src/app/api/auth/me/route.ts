@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const db = readPlatformDb();
   // Legacy/Google sign-ups may lack a partner profile; create the pending KYC row on the fly
   const repair = reconcilePartnerProfiles(db);
-  if (repair.createdDrivers || repair.createdSellers || repair.createdDocs) {
+  if (repair.createdDrivers || repair.createdSellers || repair.createdDocs || repair.updatedDocs) {
     writePlatformDb(db);
     await flushPlatformDbToCloud(db);
   }

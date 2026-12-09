@@ -12,6 +12,7 @@ import {
   DriverPartnerRecord,
   DriverVehicleRecord,
   EnterpriseApiKeyRecord,
+  KycApprovalStatus,
   KycDocumentRecord,
   PlatformAdminLog,
   PlatformBusinessSettings,
@@ -140,22 +141,31 @@ export function reconcilePartnerProfiles(db: PlatformDatabase): {
   createdDrivers: number;
   createdSellers: number;
   createdDocs: number;
+  updatedDocs: number;
 } {
   const nowIso = new Date().toISOString();
   let createdDrivers = 0;
   let createdSellers = 0;
   let createdDocs = 0;
+  let updatedDocs = 0;
 
-  const ensureDoc = (userId: string, docType: string, docNumber: string) => {
-    const exists = db.kycDocuments.some(k => k.userId === userId && k.docType === docType);
-    if (exists) return;
+  const ensureDoc = (userId: string, docType: string, docNumber: string, status: KycApprovalStatus) => {
+    const existing = db.kycDocuments.find(k => k.userId === userId && k.docType === docType);
+    if (existing) {
+      // Placeholder rows (no uploaded file) always mirror the partner's current review state
+      if (!existing.fileUrl && existing.status !== status) {
+        existing.status = status;
+        updatedDocs += 1;
+      }
+      return;
+    }
     db.kycDocuments.unshift({
       id: `kyc_${Date.now()}_${docType}_${Math.random().toString(36).slice(2, 5)}`,
       userId,
       docType,
       docNumber,
       fileUrl: '',
-      status: 'PENDING_REVIEW',
+      status,
       createdAt: nowIso,
     });
     createdDocs += 1;
@@ -225,18 +235,18 @@ export function reconcilePartnerProfiles(db: PlatformDatabase): {
   }
 
   for (const drv of db.drivers) {
-    ensureDoc(drv.userId, 'AADHAAR', drv.aadhaarMasked);
-    ensureDoc(drv.userId, 'PAN', drv.panNumber);
-    ensureDoc(drv.userId, 'DRIVING_LICENCE', drv.drivingLicense);
-    ensureDoc(drv.userId, 'VEHICLE_RC', drv.rcNumber);
+    ensureDoc(drv.userId, 'AADHAAR', drv.aadhaarMasked, drv.kycStatus);
+    ensureDoc(drv.userId, 'PAN', drv.panNumber, drv.kycStatus);
+    ensureDoc(drv.userId, 'DRIVING_LICENCE', drv.drivingLicense, drv.kycStatus);
+    ensureDoc(drv.userId, 'VEHICLE_RC', drv.rcNumber, drv.kycStatus);
   }
 
   for (const sel of db.sellers) {
-    ensureDoc(sel.userId, 'SELLER_PAN', sel.panNumber);
-    ensureDoc(sel.userId, 'SELLER_BANK', sel.bankAccountNo || 'PENDING');
+    ensureDoc(sel.userId, 'SELLER_PAN', sel.panNumber, sel.kycStatus);
+    ensureDoc(sel.userId, 'SELLER_BANK', sel.bankAccountNo || 'PENDING', sel.kycStatus);
   }
 
-  return { createdDrivers, createdSellers, createdDocs };
+  return { createdDrivers, createdSellers, createdDocs, updatedDocs };
 }
 
 export interface PlatformDatabase {
