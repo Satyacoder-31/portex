@@ -336,6 +336,7 @@ export default function MapsExploreWorkspace() {
     watchIdRef.current = navigator.geolocation.watchPosition(
       pos => {
         const { latitude, longitude, accuracy, heading, speed } = pos.coords;
+        setPermStatus('granted');
         const speedKmph = typeof speed === 'number' && !Number.isNaN(speed) ? Math.round(speed * 3.6) : undefined;
         setUserLocation(prev => ({
           ...prev,
@@ -397,7 +398,8 @@ export default function MapsExploreWorkspace() {
         });
         setMapCenter([longitude, latitude]);
         setViewportCenter({ lat: latitude, lng: longitude });
-        fireMapSignal('flyTo', [longitude, latitude], 14.5);
+        // Guidance owns the camera while navigating; a one-off fly-to would break the follow view
+        if (!isNavigating) fireMapSignal('flyTo', [longitude, latitude], 14.5);
 
         // Reverse geocode via Ola Maps API
         try {
@@ -1204,8 +1206,8 @@ export default function MapsExploreWorkspace() {
               onStartNavigation={() => {
                 setIsNavigating(true);
                 setIsNavPaused(false);
-                if (permStatus !== 'granted') requestCurrentLocation(true);
-                showToast('Navigation started with live GPS tracking.');
+                // The navigation watch requests GPS itself, so guidance opens without a location modal
+                showToast('Turn-by-turn navigation started.');
               }}
               onTogglePauseNavigation={() => setIsNavPaused(p => !p)}
               onStopNavigation={() => {
