@@ -941,10 +941,26 @@ export default function MapsExploreWorkspace() {
 
       {/* LEFT GOOGLE MAPS-STYLE NAVIGATION PANEL */}
       <aside
-        className={`z-30 h-full bg-[#0c0c11]/95 backdrop-blur-2xl border-r border-zinc-800 flex flex-col transition-all duration-200 ${
-          sidebarOpen ? 'w-full sm:w-[375px] lg:w-[400px] shrink-0' : 'w-0 overflow-hidden border-r-0'
+        className={`z-30 h-full bg-[#0c0c11]/95 backdrop-blur-2xl border-r border-zinc-800 flex flex-col transition-all duration-200 absolute inset-y-0 left-0 sm:relative ${
+          sidebarOpen
+            ? 'w-[92%] max-w-[390px] shrink-0 shadow-2xl sm:max-w-none sm:w-[375px] sm:shadow-none lg:w-[400px]'
+            : 'w-0 overflow-hidden border-r-0'
         }`}
       >
+        {/* Mobile-only drawer header: one tap back to the map */}
+        <div className="sm:hidden flex items-center justify-between px-3 py-2 border-b border-zinc-800/80 bg-black/30">
+          <span className="text-[11px] font-black uppercase tracking-wider text-zinc-400">
+            Maps panel
+          </span>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" /> View Map
+          </button>
+        </div>
+
         {/* Top Mode Tabs */}
         <div className="p-2.5 border-b border-zinc-800/80 grid grid-cols-6 gap-1 bg-black/40">
           {[
@@ -1206,6 +1222,10 @@ export default function MapsExploreWorkspace() {
               onStartNavigation={() => {
                 setIsNavigating(true);
                 setIsNavPaused(false);
+                // On phones the planner is a full-width drawer; reveal the guidance map immediately
+                if (typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches) {
+                  setSidebarOpen(false);
+                }
                 // The navigation watch requests GPS itself, so guidance opens without a location modal
                 showToast('Turn-by-turn navigation started.');
               }}
