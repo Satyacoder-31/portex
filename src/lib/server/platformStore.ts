@@ -131,6 +131,114 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   return db;
 }
 
+/**
+ * Guarantees every DRIVER/SELLER user has a reviewable partner profile with KYC documents.
+ * Google sign-ups and legacy accounts could previously exist as bare user rows, which made
+ * them invisible on the Operations Admin KYC desks.
+ */
+export function reconcilePartnerProfiles(db: PlatformDatabase): {
+  createdDrivers: number;
+  createdSellers: number;
+  createdDocs: number;
+} {
+  const nowIso = new Date().toISOString();
+  let createdDrivers = 0;
+  let createdSellers = 0;
+  let createdDocs = 0;
+
+  const ensureDoc = (userId: string, docType: string, docNumber: string) => {
+    const exists = db.kycDocuments.some(k => k.userId === userId && k.docType === docType);
+    if (exists) return;
+    db.kycDocuments.unshift({
+      id: `kyc_${Date.now()}_${docType}_${Math.random().toString(36).slice(2, 5)}`,
+      userId,
+      docType,
+      docNumber,
+      fileUrl: '',
+      status: 'PENDING_REVIEW',
+      createdAt: nowIso,
+    });
+    createdDocs += 1;
+  };
+
+  for (const usr of db.users) {
+    if (usr.role === 'DRIVER' && !db.drivers.some(d => d.userId === usr.id)) {
+      const cat = db.vehicleCategories.find(v => v.type === 'TATA_ACE_MINI_TRUCK');
+      db.drivers.unshift({
+        id: `drv_${usr.id}`,
+        userId: usr.id,
+        fullName: usr.fullName,
+        phone: usr.phone,
+        email: usr.email,
+        avatarUrl: usr.avatarUrl,
+        isOnline: false,
+        isOnDuty: false,
+        currentLat: 26.8467,
+        currentLng: 80.9462,
+        currentHeading: 0,
+        currentSpeedKmph: 0,
+        rating: 5.0,
+        totalTrips: 0,
+        kycStatus: 'PENDING_REVIEW',
+        vehicleType: 'TATA_ACE_MINI_TRUCK',
+        vehicleModel: 'Vehicle details pending',
+        vehicleRegNumber: 'PENDING-RC',
+        maxPayloadKg: cat?.maxPayloadKg || 750,
+        aadhaarMasked: 'XXXX-XXXX-0000',
+        panNumber: 'PENDING',
+        drivingLicense: 'PENDING',
+        rcNumber: 'PENDING-RC',
+        insuranceNumber: 'PENDING-INS',
+        fitnessCertNo: 'PENDING-FIT',
+        pollutionCertNo: 'PENDING-PUC',
+        bankAccountNo: '',
+        bankIfsc: '',
+        emergencyContact: '',
+        preferredArea: usr.city,
+        totalEarnings: 0,
+        incentivesEarned: 0,
+        commissionPaid: 0,
+        updatedAt: nowIso,
+      });
+      createdDrivers += 1;
+    }
+
+    if (usr.role === 'SELLER' && !db.sellers.some(s => s.userId === usr.id)) {
+      db.sellers.unshift({
+        id: `sel_${usr.id}`,
+        userId: usr.id,
+        storeName: usr.businessName || `${usr.fullName}'s Store`,
+        badgeType: 'PENDING_KYC_SELLER',
+        kycStatus: 'PENDING_REVIEW',
+        panNumber: 'PENDING',
+        gstin: usr.gstin,
+        bankAccountNo: '',
+        bankIfsc: '',
+        upiId: '',
+        totalSalesCount: 0,
+        totalRevenue: 0,
+        responseRate: 100,
+        trustScore: 85,
+      });
+      createdSellers += 1;
+    }
+  }
+
+  for (const drv of db.drivers) {
+    ensureDoc(drv.userId, 'AADHAAR', drv.aadhaarMasked);
+    ensureDoc(drv.userId, 'PAN', drv.panNumber);
+    ensureDoc(drv.userId, 'DRIVING_LICENCE', drv.drivingLicense);
+    ensureDoc(drv.userId, 'VEHICLE_RC', drv.rcNumber);
+  }
+
+  for (const sel of db.sellers) {
+    ensureDoc(sel.userId, 'SELLER_PAN', sel.panNumber);
+    ensureDoc(sel.userId, 'SELLER_BANK', sel.bankAccountNo || 'PENDING');
+  }
+
+  return { createdDrivers, createdSellers, createdDocs };
+}
+
 export interface PlatformDatabase {
   users: PlatformUserRecord[];
   sessions: PlatformSessionRecord[];

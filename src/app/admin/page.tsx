@@ -103,6 +103,15 @@ export default function AdminPage() {
     loadAdminData();
   }, [loadAdminData]);
 
+  // Pull the newest KYC submissions whenever an Operations desk is opened,
+  // so accounts registered after page load still appear without a manual refresh.
+  useEffect(() => {
+    if (!data) return;
+    loadAdminData();
+    // loadAdminData is stable (useCallback) and data only gates the first paint
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
   useEffect(() => {
     const verifySessionOnFocus = async () => {
       try {

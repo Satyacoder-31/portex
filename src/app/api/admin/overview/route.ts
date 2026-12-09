@@ -4,7 +4,7 @@ import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { isRazorpayConfigured, processRefund, releaseOrderEscrowSettlement } from '@/lib/server/paymentService';
 import { isPostgresConfigured } from '@/lib/server/prismaClient';
 import { getOlaCredentials } from '@/lib/server/olaMapsClient';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, reconcilePartnerProfiles, syncPlatformDbFromCloud, writePlatformDb } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,18 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const exportMode = searchParams.get('export');
   const dataset = searchParams.get('dataset') || 'deliveries';
-  const db = readPlatformDb();
+
+  // Force a cloud read so freshly registered drivers/sellers show up even when this
+  // serverless instance is still holding an older snapshot.
+  const db = await syncPlatformDbFromCloud(true);
+
+  // Repair partner accounts created without a profile (e.g. Google sign-up) so every
+  // KYC submission is visible on the approval desks.
+  const repair = reconcilePartnerProfiles(db);
+  if (repair.createdDrivers || repair.createdSellers || repair.createdDocs) {
+    writePlatformDb(db);
+    await flushPlatformDbToCloud(db);
+  }
 
   if (exportMode === 'csv') {
     let headers: string[] = [];

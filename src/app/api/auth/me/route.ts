@@ -7,7 +7,7 @@ import {
   requireUser,
   sanitizeUser,
 } from '@/lib/server/authService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, reconcilePartnerProfiles, writePlatformDb } from '@/lib/server/platformStore';
 import { hashPassword, verifyPassword } from '@/lib/server/cryptoUtils';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +19,12 @@ export async function GET(request: Request) {
   }
 
   const db = readPlatformDb();
+  // Legacy/Google sign-ups may lack a partner profile; create the pending KYC row on the fly
+  const repair = reconcilePartnerProfiles(db);
+  if (repair.createdDrivers || repair.createdSellers || repair.createdDocs) {
+    writePlatformDb(db);
+    await flushPlatformDbToCloud(db);
+  }
   const driverProfile = db.drivers.find(d => d.userId === ctx.user.id) || null;
   const sellerProfile = db.sellers.find(s => s.userId === ctx.user.id) || null;
   const addresses = db.addresses.filter(a => a.userId === ctx.user.id);

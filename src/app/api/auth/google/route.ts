@@ -5,7 +5,7 @@ import {
   sanitizeUser,
 } from '@/lib/server/authService';
 import { hashPassword } from '@/lib/server/cryptoUtils';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, reconcilePartnerProfiles, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformUserRecord } from '@/lib/server/platformTypes';
 import type { UserRole } from '@/types';
 
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
         role: requestedRole,
         city: 'Lucknow',
-        isVerified: true,
+        isVerified: requestedRole === 'BUYER' || requestedRole === 'ENTERPRISE',
         phoneVerified: false,
         emailVerified: true,
         tokenVersion: 1,
@@ -73,6 +73,8 @@ export async function POST(request: Request) {
       };
       mutatePlatformDb(mutDb => {
         mutDb.users.unshift(createdUser);
+        // Driver/Seller sign-ups must open a pending KYC profile for Admin approval
+        reconcilePartnerProfiles(mutDb);
       });
       user = createdUser;
     }
