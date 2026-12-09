@@ -302,6 +302,92 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, driver: drv });
     }
 
+    if (action === 'updateDriverVehicle') {
+      const driverUserId = String(body.userId || body.driverId || '');
+      const vehicleId = String(body.vehicleId || '');
+      const fields = (body.fields || {}) as Record<string, unknown>;
+
+      const result = mutatePlatformDb(db => {
+        const drv = db.drivers.find(d => d.userId === driverUserId || d.id === driverUserId);
+        if (!drv) return { ok: false as const };
+        const veh = (drv.vehicles || []).find(v => v.id === vehicleId);
+        if (!veh) return { ok: false as const };
+
+        const nextType = fields.vehicleType
+          ? (String(fields.vehicleType) as typeof veh.vehicleType)
+          : veh.vehicleType;
+        const cat = db.vehicleCategories.find(v => v.type === nextType);
+
+        veh.vehicleType = nextType;
+        if (fields.vehicleModel !== undefined) {
+          veh.vehicleModel = String(fields.vehicleModel).trim() || veh.vehicleModel;
+        }
+        if (fields.regNumber !== undefined) {
+          veh.regNumber = String(fields.regNumber).trim().toUpperCase() || veh.regNumber;
+        }
+        if (fields.maxPayloadKg !== undefined && Number(fields.maxPayloadKg) > 0) {
+          veh.maxPayloadKg = Number(fields.maxPayloadKg);
+        }
+        if (fields.rcNumber !== undefined) veh.rcNumber = String(fields.rcNumber).trim().toUpperCase();
+        if (fields.insuranceNumber !== undefined) veh.insuranceNumber = String(fields.insuranceNumber).trim().toUpperCase();
+        if (fields.fitnessCertNo !== undefined) veh.fitnessCertNo = String(fields.fitnessCertNo).trim().toUpperCase();
+        if (fields.pollutionCertNo !== undefined) veh.pollutionCertNo = String(fields.pollutionCertNo).trim().toUpperCase();
+        if (cat) {
+          veh.maxLengthCm = cat.maxLengthCm ?? veh.maxLengthCm;
+          veh.maxWidthCm = cat.maxWidthCm ?? veh.maxWidthCm;
+          veh.maxHeightCm = cat.maxHeightCm ?? veh.maxHeightCm;
+          veh.dimensionsLabel = cat.dimensionsLabel || veh.dimensionsLabel;
+        }
+
+        // Edited details must be re-verified before dispatch
+        veh.kycStatus = 'PENDING_REVIEW';
+        veh.updatedAt = nowIso;
+
+        const isPrimary = drv.activeVehicleId === veh.id || (drv.vehicles || []).length === 1;
+        if (isPrimary) {
+          drv.vehicleType = veh.vehicleType;
+          drv.vehicleModel = veh.vehicleModel;
+          drv.vehicleRegNumber = veh.regNumber;
+          drv.maxPayloadKg = veh.maxPayloadKg;
+          drv.rcNumber = veh.rcNumber;
+          drv.insuranceNumber = veh.insuranceNumber;
+          drv.fitnessCertNo = veh.fitnessCertNo;
+          drv.pollutionCertNo = veh.pollutionCertNo;
+          drv.updatedAt = nowIso;
+        }
+
+        const docNumbers: Record<string, string> = {
+          VEHICLE_RC: veh.rcNumber,
+          VEHICLE_INSURANCE: veh.insuranceNumber,
+          FITNESS_CERTIFICATE: veh.fitnessCertNo,
+          POLLUTION_CERTIFICATE: veh.pollutionCertNo,
+        };
+        db.kycDocuments.forEach(doc => {
+          if (doc.userId === drv.userId && docNumbers[doc.docType] !== undefined) {
+            doc.docNumber = docNumbers[doc.docType];
+          }
+        });
+
+        db.adminLogs.unshift({
+          id: `alog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          action: 'UPDATE_DRIVER_VEHICLE',
+          module: 'DRIVERS',
+          details: `Entered vehicle details for ${drv.fullName}: ${veh.vehicleModel} (${veh.regNumber}), RC ${veh.rcNumber}, Ins ${veh.insuranceNumber}.`,
+          createdAt: nowIso,
+        });
+
+        return { ok: true as const, driver: drv, vehicle: veh };
+      });
+
+      if (!result.ok) {
+        return NextResponse.json({ success: false, error: 'Driver or vehicle not found.' }, { status: 404 });
+      }
+
+      return NextResponse.json({ success: true, driver: result.driver, vehicle: result.vehicle });
+    }
+
     if (action === 'reviewDriverVehicle') {
       const driverUserId = String(body.userId || body.driverId || '');
       const vehicleId = String(body.vehicleId || '');
