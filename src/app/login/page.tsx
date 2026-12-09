@@ -1124,22 +1124,6 @@ function LoginForm() {
 
                   <button
                     type="button"
-                    onClick={() => setSelectedRole('ENTERPRISE')}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'ENTERPRISE'
-                        ? 'border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Truck className="w-4 h-4 text-emerald-600" />
-                      {selectedRole === 'ENTERPRISE' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                    </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">PORTEX Services</div>
-                    <div className="text-[10px] text-slate-500">Bulk freight &amp; B2B · GST credit</div>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => setSelectedRole('SELLER')}
                     className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'SELLER'
                         ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 shadow-sm'
@@ -1168,6 +1152,22 @@ function LoginForm() {
                     </div>
                     <div className="font-extrabold text-xs text-slate-900 dark:text-white">Driver Partner</div>
                     <div className="text-[10px] text-slate-500">All services + B2B trips</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRole('ENTERPRISE')}
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'ENTERPRISE'
+                        ? 'border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                      }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <Building2 className="w-4 h-4 text-emerald-600" />
+                      {selectedRole === 'ENTERPRISE' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                    </div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">PORTEX Services</div>
+                    <div className="text-[10px] text-slate-500">Bulk freight &amp; B2B · GST credit</div>
                   </button>
                 </div>
                 <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
