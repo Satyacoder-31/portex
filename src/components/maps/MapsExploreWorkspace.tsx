@@ -922,7 +922,7 @@ export default function MapsExploreWorkspace() {
   return (
     <div
       ref={workspaceRef}
-      className="relative w-full h-[calc(100vh-68px)] min-h-[600px] bg-[#09090b] overflow-hidden flex select-none"
+      className="relative w-full h-[calc(100dvh-68px)] min-h-[480px] sm:min-h-[600px] md:h-[calc(100vh-68px)] bg-[#09090b] overflow-hidden flex select-none pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
     >
       {/* Location Permission Workflow Modal */}
       <LocationPermissionModal
@@ -941,7 +941,7 @@ export default function MapsExploreWorkspace() {
 
       {/* LEFT GOOGLE MAPS-STYLE NAVIGATION PANEL */}
       <aside
-        className={`z-30 h-full bg-[#0c0c11]/95 backdrop-blur-2xl border-r border-zinc-800 flex flex-col transition-all duration-200 absolute inset-y-0 left-0 sm:relative ${
+        className={`z-30 bg-[#0c0c11]/95 backdrop-blur-2xl border-r border-zinc-800 flex flex-col transition-all duration-200 absolute top-0 left-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] h-auto sm:relative sm:bottom-auto sm:h-full ${
           sidebarOpen
             ? 'w-[92%] max-w-[390px] shrink-0 shadow-2xl sm:max-w-none sm:w-[375px] sm:shadow-none lg:w-[400px]'
             : 'w-0 overflow-hidden border-r-0'
