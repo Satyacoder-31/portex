@@ -741,10 +741,13 @@ export default function FullInteractiveMap({
     active.coordinates.forEach(c => bounds.extend(c));
     map.fitBounds(bounds, {
       padding: { top: 95, bottom: 95, left: 75, right: 75 },
+      // Leaving guidance hands the map back north-up instead of keeping the last heading
+      bearing: 0,
+      pitch: is3DEnabled ? 48 : 0,
       duration: 750,
       maxZoom: 15.5,
     });
-  }, [routes, activeRouteIdx, navigating]);
+  }, [routes, activeRouteIdx, navigating, is3DEnabled]);
 
   // Repaint the active route whenever guidance starts or stops
   useEffect(() => {
