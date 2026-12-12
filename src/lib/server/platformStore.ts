@@ -298,9 +298,9 @@ export interface PlatformDatabase {
 }
 
 function getStorageFilePath(): string {
-  // Use workspace .portex-db locally if writable, fallback to os.tmpdir() on read-only serverless hosts like Vercel
-  const localDir = path.join(process.cwd(), '.portex-db');
+  // Use workspace .portex-db locally if writable, fallback to os.tmpdir() on read-only serverless hosts
   try {
+    const localDir = path.join(process.cwd(), '.portex-db');
     if (!fs.existsSync(localDir)) {
       fs.mkdirSync(localDir, { recursive: true });
     }
@@ -308,9 +308,11 @@ function getStorageFilePath(): string {
     fs.writeFileSync(probe, 'ok');
     fs.unlinkSync(probe);
     return path.join(localDir, 'platform-db.json');
-  } catch {
+  } catch {}
+  try {
     return path.join(os.tmpdir(), 'portex_enterprise_db_v4.json');
-  }
+  } catch {}
+  return '/tmp/portex_enterprise_db_v4.json';
 }
 
 function createInitialDatabase(): PlatformDatabase {
@@ -2931,6 +2933,12 @@ function getPostgresUrl(): string | null {
   return url ? url : null;
 }
 
+function getSupabaseRestConfig(): { url: string; key: string } | null {
+  const url = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '').trim();
+  return url && key ? { url, key } : null;
+}
+
 function getRedisRestConfig(): { url: string; token: string } | null {
   const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim();
   const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
@@ -2944,7 +2952,8 @@ function isVercelBlobEnabled(): boolean {
   );
 }
 
-export function getActiveCloudBackend(): 'POSTGRESQL' | 'REDIS_REST' | 'VERCEL_BLOB' | 'LOCAL_JSON' {
+export function getActiveCloudBackend(): 'POSTGRESQL' | 'SUPABASE_REST' | 'REDIS_REST' | 'VERCEL_BLOB' | 'LOCAL_JSON' {
+  if (getSupabaseRestConfig()) return 'SUPABASE_REST';
   if (getPostgresUrl()) return 'POSTGRESQL';
   if (getRedisRestConfig()) return 'REDIS_REST';
   if (isVercelBlobEnabled()) return 'VERCEL_BLOB';
@@ -3045,6 +3054,35 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
   }
 
   const run = (async () => {
+    if (backend === 'SUPABASE_REST') {
+      const sb = getSupabaseRestConfig()!;
+      try {
+        const res = await fetch(
+          `${sb.url}/rest/v1/portex_platform_state?key=eq.${encodeURIComponent(CLOUD_STATE_KEY)}&select=data`,
+          {
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` },
+            cache: 'no-store',
+          }
+        );
+        if (res.ok) {
+          const rows = (await res.json()) as Array<{ data?: PlatformDatabase }>;
+          const data = Array.isArray(rows) ? rows[0]?.data : undefined;
+          if (data && Array.isArray(data.users) && Array.isArray(data.vehicleCategories)) {
+            const normalized = hydrateParsedDatabase(data);
+            globalThis.__portex_platform_db = normalized;
+            return normalized;
+          }
+          const fresh = readPlatformDb();
+          await flushPlatformDbToCloud(fresh);
+          return fresh;
+        }
+        console.error('[PORTEX SUPABASE] Sync read failed:', res.status, await res.text());
+      } catch (err) {
+        console.error('[PORTEX SUPABASE] Sync read error:', err);
+      }
+      return readPlatformDb();
+    }
+
     if (backend === 'POSTGRESQL') {
       try {
         const pool = await getPgStatePool();
@@ -3175,6 +3213,30 @@ export async function flushPlatformDbToCloud(explicitDb?: PlatformDatabase): Pro
     }
 
     const dbToWrite = explicitDb || readPlatformDb();
+    if (backend === 'SUPABASE_REST') {
+      const sb = getSupabaseRestConfig()!;
+      try {
+        const res = await fetch(`${sb.url}/rest/v1/portex_platform_state?on_conflict=key`, {
+          method: 'POST',
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal',
+          },
+          body: JSON.stringify([
+            { key: CLOUD_STATE_KEY, data: dbToWrite, updated_at: new Date().toISOString() },
+          ]),
+        });
+        if (!res.ok) {
+          console.error('[PORTEX SUPABASE] Flush failed:', res.status, await res.text());
+        }
+      } catch (err) {
+        console.error('[PORTEX SUPABASE] Flush error:', err);
+      }
+      return;
+    }
+
     if (backend === 'POSTGRESQL') {
       try {
         const pool = await getPgStatePool();

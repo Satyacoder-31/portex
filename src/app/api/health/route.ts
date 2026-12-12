@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 import { isPostgresConfigured } from '@/lib/server/prismaClient';
 import { isRazorpayConfigured } from '@/lib/server/paymentService';
 import { getOlaCredentials } from '@/lib/server/olaMapsClient';
-import { getActiveCloudBackend, readPlatformDb } from '@/lib/server/platformStore';
+import { getActiveCloudBackend, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const ola = getOlaCredentials();
 
   return NextResponse.json({
@@ -15,7 +15,7 @@ export async function GET() {
     status: 'OK',
     timestamp: new Date().toISOString(),
     database: {
-      mode: isPostgresConfigured() ? 'POSTGRESQL_PRISMA' : getActiveCloudBackend(),
+      mode: getActiveCloudBackend(),
       postgresConfigured: isPostgresConfigured(),
       records: {
         users: db.users.length,
