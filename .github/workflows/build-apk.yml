@@ -94,24 +94,24 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/heads/main')
         with:
-          tag_name: v1.0.3
-          name: "PORTEX Mobile App v1.0.3 (APK & Play Console AAB)"
+          tag_name: v1.0.4
+          name: "PORTEX Mobile App v1.0.4 (APK & Play Console AAB)"
           draft: false
           prerelease: false
           generate_release_notes: false
           body: |
-            ## 📱 PORTEX Official Android App (v1.0.3)
+            ## 📱 PORTEX Official Android App (v1.0.4)
 
             Hyperlocal Classifieds & On-Demand Logistics Platform — Direct Android Application & Google Play Console App Bundle (`.aab`).
 
             ### 📥 Downloads
-            - **[Download portex-play-console.aab (Google Play Console Upload)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.3/portex-play-console.aab)**
-            - **[Download portex.apk (Direct Android Install)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.3/portex.apk)**
-            - **[Download portex-debug.apk](https://github.com/Satyacoder-31/portex/releases/download/v1.0.3/portex-debug.apk)**
+            - **[Download portex-play-console.aab (Google Play Console Upload)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.4/portex-play-console.aab)**
+            - **[Download portex.apk (Direct Android Install)](https://github.com/Satyacoder-31/portex/releases/download/v1.0.4/portex.apk)**
+            - **[Download portex-debug.apk](https://github.com/Satyacoder-31/portex/releases/download/v1.0.4/portex-debug.apk)**
 
             ### ⚙️ Build Details
             - Package ID: `com.portex.app`
-            - Version: `1.0.3` (`versionCode: 4`)
+            - Version: `1.0.4` (`versionCode: 5`)
             - Target SDK: `35` (Android 15 — Google Play Console compliant)
             - Min SDK: `24` (Android 7.0+)
             - Release Signing Mode: `${{ steps.keystore.outputs.signing_mode }}`

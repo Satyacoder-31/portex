@@ -48,7 +48,7 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String APP_URL = "https://portex-theta.vercel.app";
+    private static final String APP_URL = "https://app.portex-in.workers.dev";
     private static final int REQUEST_LOCATION_PERMISSION = 101;
     private static final int REQUEST_FILE_CHOOSER = 102;
     private static final int REQUEST_AUDIO_PERMISSION = 103;
