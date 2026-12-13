@@ -25,6 +25,7 @@ import {
 import { usePortex } from '@/lib/store/portexStore';
 import MakeOfferModal from '@/components/marketplace/MakeOfferModal';
 import RequestDeliveryModal from '@/components/marketplace/RequestDeliveryModal';
+import NegotiationChatModal from '@/components/marketplace/NegotiationChatModal';
 
 export default function ListingDetailPage() {
   const params = useParams();
@@ -39,6 +40,7 @@ export default function ListingDetailPage() {
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [showOfferModal, setShowOfferModal] = useState(false);
+  const [showNegotiation, setShowNegotiation] = useState(false);
   const [deliveryModalMode, setDeliveryModalMode] = useState<'PORTER_DELIVERY' | 'SELF_PICKUP' | null>(null);
 
   const favorite = isFavorite(listing.id);
@@ -403,13 +405,14 @@ export default function ListingDetailPage() {
                       <span>Make an Offer</span>
                     </button>
 
-                    <Link
-                      href={`/chat?listingId=${listing.id}`}
-                      className="py-3 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-blue-500/20"
+                    <button
+                      type="button"
+                      onClick={() => setShowNegotiation(true)}
+                      className="py-3 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-blue-500/20 cursor-pointer"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Chat Seller</span>
-                    </Link>
+                      <span>Negotiate / Chat Seller</span>
+                    </button>
                   </div>
                 </>
               ) : (
@@ -505,6 +508,19 @@ export default function ListingDetailPage() {
           onClose={() => setDeliveryModalMode(null)}
         />
       )}
+      <NegotiationChatModal
+        open={showNegotiation}
+        onClose={() => setShowNegotiation(false)}
+        listing={{
+          id: listing.id,
+          title: listing.title,
+          price: listing.price,
+          image: listing.images?.[0],
+          sellerId: listing.sellerId,
+          sellerName: listing.sellerName,
+          sellerAvatar: listing.sellerAvatar,
+        }}
+      />
     </div>
   );
 }

@@ -33,6 +33,7 @@ import {
   FileText,
   Settings,
   Mic,
+  Wallet,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { UserRole } from '@/types';
@@ -494,6 +495,22 @@ export default function Navbar() {
                         <span>My Dashboard &amp; Ads</span>
                       </Link>
                       <Link
+                        href="/wallet"
+                        onClick={() => setShowProfileDropdown(false)}
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                      >
+                        <Wallet className="w-4 h-4 text-emerald-500" />
+                        <span>My Wallet</span>
+                      </Link>
+                      <Link
+                        href="/negotiations"
+                        onClick={() => setShowProfileDropdown(false)}
+                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
+                      >
+                        <MessageSquare className="w-4 h-4 text-violet-500" />
+                        <span>Buyer / Seller Negotiations</span>
+                      </Link>
+                      <Link
                         href="/maps"
                         onClick={() => setShowProfileDropdown(false)}
                         className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-sky-700 dark:text-sky-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
@@ -753,6 +770,24 @@ export default function Navbar() {
                   </button>
                 </div>
               )}
+
+              {/* Wallet & Negotiations */}
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/wallet"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-3 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 flex items-center gap-2 text-xs font-bold"
+                >
+                  <Wallet className="w-4 h-4" /> My Wallet
+                </Link>
+                <Link
+                  href="/negotiations"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-3 rounded-2xl bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/25 flex items-center gap-2 text-xs font-bold"
+                >
+                  <MessageSquare className="w-4 h-4" /> Negotiations
+                </Link>
+              </div>
 
               {/* Maps & Theme */}
               <Link

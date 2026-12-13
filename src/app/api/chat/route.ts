@@ -2,14 +2,54 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { maskPhoneNumber } from '@/lib/server/cryptoUtils';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, type PlatformDatabase } from '@/lib/server/platformStore';
 import type {
   PlatformConversationRecord,
   PlatformMessageRecord,
+  WalletTransactionRecord,
 } from '@/lib/server/platformTypes';
+import { CHAT_FREE_MESSAGES, CHAT_MESSAGE_PRICE } from '@/lib/utils/wallet';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 
 export const dynamic = 'force-dynamic';
+
+function freeUsage(db: PlatformDatabase, conversationId: string, userId: string) {
+  const sent = (db.messages[conversationId] || []).filter(
+    m => m.senderId === userId && !m.isAutoReply
+  ).length;
+  return {
+    used: sent,
+    left: Math.max(0, CHAT_FREE_MESSAGES - sent),
+    chargeNext: sent >= CHAT_FREE_MESSAGES,
+  };
+}
+
+function buildAutoReply(
+  conv: PlatformConversationRecord,
+  content: string,
+  offerAmount?: number
+): string {
+  const price = conv.listingPrice || 0;
+  const item = conv.listingTitle || 'this item';
+
+  if (offerAmount) {
+    const counter = price ? Math.round((Number(offerAmount) + price) / 2) : Math.round(Number(offerAmount) * 1.05);
+    return `Thanks for offering ₹${Number(offerAmount).toLocaleString('en-IN')}. I can do ₹${counter.toLocaleString('en-IN')} if you can close today.`;
+  }
+
+  const replies = [
+    `Hi! ${item} is still available. What price are you thinking?`,
+    price
+      ? `For a quick deal I can do ₹${Math.round(price * 0.95).toLocaleString('en-IN')}. Let me know.`
+      : 'I can offer a small discount for a quick deal.',
+    'The item is exactly in the condition listed. Would you prefer self-pickup or courier?',
+    'I am open to a reasonable offer — share your best price.',
+    'If you collect it yourself today, I can include a small discount.',
+    'I can hold it for you today if we agree on the price.',
+  ];
+  const seed = content.length + (conv.listingTitle?.length || 0);
+  return replies[seed % replies.length];
+}
 
 export async function GET(request: Request) {
   const auth = await requireUser(request);
@@ -39,10 +79,22 @@ export async function GET(request: Request) {
     messagesByConv[conv.id] = db.messages[conv.id] || [];
   }
 
+  const walletBalance = db.users.find(u => u.id === auth.user.id)?.walletBalance || 0;
+  const negotiations: Record<string, { used: number; left: number; chargeNext: boolean }> = {};
+  for (const conv of conversations) {
+    negotiations[conv.id] = freeUsage(db, conv.id, auth.user.id);
+  }
+
   return NextResponse.json({
     success: true,
     conversations,
     messages: messagesByConv,
+    walletBalance,
+    chat: {
+      freeMessages: CHAT_FREE_MESSAGES,
+      pricePerMessage: CHAT_MESSAGE_PRICE,
+    },
+    negotiations,
   });
 }
 
@@ -64,10 +116,17 @@ export async function POST(request: Request) {
           (!body.deliveryId || c.deliveryId === body.deliveryId)
       );
       if (existing) {
+        const existingDb = readPlatformDb();
         return NextResponse.json({
           success: true,
           conversation: existing,
-          messages: readPlatformDb().messages[existing.id] || [],
+          messages: existingDb.messages[existing.id] || [],
+          walletBalance: existingDb.users.find(u => u.id === auth.user.id)?.walletBalance || 0,
+          chat: {
+            freeMessages: CHAT_FREE_MESSAGES,
+            pricePerMessage: CHAT_MESSAGE_PRICE,
+          },
+          negotiation: freeUsage(existingDb, existing.id, auth.user.id),
         });
       }
 
@@ -113,8 +172,23 @@ export async function POST(request: Request) {
         db.conversations.unshift(conv);
         db.messages[convId] = msgs;
       });
+      await flushPlatformDbToCloud();
 
-      return NextResponse.json({ success: true, conversation: conv, messages: msgs }, { status: 201 });
+      const fresh = readPlatformDb();
+      return NextResponse.json(
+        {
+          success: true,
+          conversation: conv,
+          messages: msgs,
+          walletBalance: fresh.users.find(u => u.id === auth.user.id)?.walletBalance || 0,
+          chat: {
+            freeMessages: CHAT_FREE_MESSAGES,
+            pricePerMessage: CHAT_MESSAGE_PRICE,
+          },
+          negotiation: freeUsage(fresh, convId, auth.user.id),
+        },
+        { status: 201 }
+      );
     }
 
     if (body.action === 'sendMessage' || !body.action) {
@@ -128,8 +202,15 @@ export async function POST(request: Request) {
         ok: boolean;
         status: number;
         error?: string;
+        code?: string;
+        price?: number;
         msg?: PlatformMessageRecord;
+        autoReply?: PlatformMessageRecord;
         recipientId?: string;
+        charged?: number;
+        freeUsed?: number;
+        freeLeft?: number;
+        walletBalance?: number;
       }>(db => {
         const conv = db.conversations.find(c => c.id === conversationId);
         if (!conv) return { ok: false, status: 404, error: 'Conversation not found.' };
@@ -146,6 +227,35 @@ export async function POST(request: Request) {
 
         const recipientId =
           conv.participant1Id === auth.user.id ? conv.participant2Id : conv.participant1Id;
+        const usage = freeUsage(db, conversationId, auth.user.id);
+        const user = db.users.find(u => u.id === auth.user.id);
+
+        let charged = 0;
+        if (usage.chargeNext) {
+          if (!user || user.walletBalance < CHAT_MESSAGE_PRICE) {
+            return {
+              ok: false,
+              status: 402,
+              code: 'INSUFFICIENT_WALLET',
+              price: CHAT_MESSAGE_PRICE,
+              walletBalance: user?.walletBalance || 0,
+              error: `Your ${CHAT_FREE_MESSAGES} free negotiation messages are used. Add ₹${CHAT_MESSAGE_PRICE} to your wallet to continue chatting.`,
+            };
+          }
+          user.walletBalance = Math.round((user.walletBalance - CHAT_MESSAGE_PRICE) * 100) / 100;
+          charged = CHAT_MESSAGE_PRICE;
+          const tx: WalletTransactionRecord = {
+            id: `wtx_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            userId: user.id,
+            amount: -CHAT_MESSAGE_PRICE,
+            type: 'CHAT',
+            description: `Paid negotiation message · ${conv.listingTitle || 'chat'}`,
+            balanceAfter: user.walletBalance,
+            referenceId: conversationId,
+            createdAt: nowIso,
+          };
+          db.walletTransactions.unshift(tx);
+        }
 
         const msg: PlatformMessageRecord = {
           id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -166,11 +276,53 @@ export async function POST(request: Request) {
         conv.updatedAt = nowIso;
         conv.unreadBy[recipientId] = (conv.unreadBy[recipientId] || 0) + 1;
 
-        return { ok: true, status: 201, msg, recipientId };
+        // The first 10 messages per side are answered automatically so buyers and
+        // sellers can negotiate without both being online.
+        let autoReply: PlatformMessageRecord | undefined;
+        if (!usage.chargeNext) {
+          const partner =
+            conv.participant1Id === recipientId ? conv.participant1Name : conv.participant2Name;
+          const partnerUser = db.users.find(u => u.id === recipientId);
+          autoReply = {
+            id: `msg_${Date.now()}_auto_${Math.random().toString(36).slice(2, 5)}`,
+            conversationId,
+            senderId: recipientId,
+            senderName: partnerUser?.fullName || partner,
+            content: buildAutoReply(conv, msg.content, msg.offerAmount),
+            isAutoReply: true,
+            isRead: true,
+            createdAt: new Date(Date.now() + 500).toISOString(),
+          };
+          db.messages[conversationId].push(autoReply);
+          conv.lastMessage = autoReply.content;
+          conv.unreadBy[auth.user.id] = 0;
+        }
+
+        const freeUsed = Math.min(CHAT_FREE_MESSAGES, usage.used + 1);
+        return {
+          ok: true,
+          status: 201,
+          msg,
+          autoReply,
+          recipientId,
+          charged,
+          freeUsed,
+          freeLeft: Math.max(0, CHAT_FREE_MESSAGES - freeUsed),
+          walletBalance: user?.walletBalance ?? 0,
+        };
       });
 
       if (!res.ok || !res.msg) {
-        return NextResponse.json({ success: false, error: res.error }, { status: res.status });
+        return NextResponse.json(
+          {
+            success: false,
+            error: res.error,
+            code: res.code,
+            price: res.price,
+            walletBalance: res.walletBalance,
+          },
+          { status: res.status }
+        );
       }
 
       if (res.recipientId) {
@@ -191,7 +343,22 @@ export async function POST(request: Request) {
       }
 
       await flushPlatformDbToCloud();
-      return NextResponse.json({ success: true, message: res.msg }, { status: 201 });
+      return NextResponse.json(
+        {
+          success: true,
+          message: res.msg,
+          autoReply: res.autoReply,
+          charged: res.charged || 0,
+          freeUsed: res.freeUsed,
+          freeLeft: res.freeLeft,
+          walletBalance: res.walletBalance,
+          chat: {
+            freeMessages: CHAT_FREE_MESSAGES,
+            pricePerMessage: CHAT_MESSAGE_PRICE,
+          },
+        },
+        { status: 201 }
+      );
     }
 
     if (body.action === 'respondOffer') {

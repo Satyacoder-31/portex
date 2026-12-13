@@ -646,7 +646,19 @@ export interface PlatformMessageRecord {
   imageUrl?: string;
   offerAmount?: number;
   offerStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  isAutoReply?: boolean;
   isRead: boolean;
+  createdAt: string;
+}
+
+export interface WalletTransactionRecord {
+  id: string;
+  userId: string;
+  amount: number;
+  type: 'TOPUP' | 'CHAT' | 'REFUND' | 'BONUS' | 'ORDER';
+  description: string;
+  balanceAfter: number;
+  referenceId?: string;
   createdAt: string;
 }
 

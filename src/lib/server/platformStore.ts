@@ -40,6 +40,7 @@ import {
   ServiceAreaConfig,
   UserSubscriptionRecord,
   VehicleCategoryConfig,
+  WalletTransactionRecord,
   WithdrawalRequestRecord,
 } from './platformTypes';
 import type { DeliveryVehicleType } from '@/types';
@@ -62,6 +63,7 @@ export const DEFAULT_VEHICLE_DIMENSIONS_CM: Record<
 export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabase {
   const nowIso = new Date().toISOString();
   db.driverEarnings = Array.isArray(db.driverEarnings) ? db.driverEarnings : [];
+  db.walletTransactions = Array.isArray(db.walletTransactions) ? db.walletTransactions : [];
   db.verificationLogs = Array.isArray(db.verificationLogs) ? db.verificationLogs : [];
 
   db.vehicleCategories = (db.vehicleCategories || []).map(v => {
@@ -275,6 +277,7 @@ export interface PlatformDatabase {
   payments: PlatformPaymentRecord[];
   refunds: PlatformRefundRecord[];
   payouts: PlatformPayoutRecord[];
+  walletTransactions: WalletTransactionRecord[];
   settlements: PlatformSettlementRecord[];
   conversations: PlatformConversationRecord[];
   messages: Record<string, PlatformMessageRecord[]>;
@@ -313,6 +316,13 @@ function getStorageFilePath(): string {
     return path.join(os.tmpdir(), 'portex_enterprise_db_v4.json');
   } catch {}
   return '/tmp/portex_enterprise_db_v4.json';
+}
+
+let initialDbCache: PlatformDatabase | null = null;
+
+function getInitialDatabaseDefaults(): PlatformDatabase {
+  if (!initialDbCache) initialDbCache = createInitialDatabase();
+  return initialDbCache;
 }
 
 function createInitialDatabase(): PlatformDatabase {
@@ -2825,6 +2835,7 @@ function createInitialDatabase(): PlatformDatabase {
     ],
     verificationLogs: [],
     settlements: [],
+    walletTransactions: [],
     conversations: [
       {
         id: 'conv_seed_1',
@@ -2986,7 +2997,7 @@ async function getPgStatePool(): Promise<Pool | null> {
 }
 
 function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
-  const defaults = createInitialDatabase();
+  const defaults = getInitialDatabaseDefaults();
   parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
   parsed.recurringBookings = Array.isArray(parsed.recurringBookings) ? parsed.recurringBookings : defaults.recurringBookings;
   parsed.enterpriseApiKeys = Array.isArray(parsed.enterpriseApiKeys) ? parsed.enterpriseApiKeys : defaults.enterpriseApiKeys;
