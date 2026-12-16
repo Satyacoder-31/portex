@@ -130,6 +130,7 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   db.users = dedupeById(db.users || []);
   db.drivers = dedupeById(db.drivers || []);
   db.deliveries = dedupeById(db.deliveries || []);
+  db.listings = dedupeById(db.listings || []);
 
   return db;
 }
@@ -3042,6 +3043,7 @@ function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
   parsed.users = dedupeById(parsed.users);
   parsed.drivers = dedupeById(parsed.drivers);
   parsed.deliveries = dedupeById(parsed.deliveries);
+  parsed.listings = dedupeById(parsed.listings || []);
 
   return normalizePlatformDatabase(parsed);
 }

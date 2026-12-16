@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { KycDocumentRecord, SellerPartnerRecord } from '@/lib/server/platformTypes';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const sellerProfile = db.sellers.find(s => s.userId === auth.user.id) || null;
   const kycDocuments = db.kycDocuments.filter(
     k => k.userId === auth.user.id && k.docType.startsWith('SELLER_')
@@ -64,6 +64,7 @@ export async function POST(request: Request) {
     }
 
     const nowIso = new Date().toISOString();
+    await syncPlatformDbFromCloud();
     const updated = mutatePlatformDb<{ seller: SellerPartnerRecord; docs: KycDocumentRecord[] }>(db => {
       let seller = db.sellers.find(s => s.userId === auth.user.id);
       if (!seller) {

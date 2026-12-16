@@ -27,9 +27,23 @@ import { CATEGORIES, POPULAR_SEARCHES } from '@/lib/data/mockData';
 import ListingCard from '@/components/marketplace/ListingCard';
 import Link from 'next/link';
 
+function normalizeCategorySlug(rawCategory?: string): string {
+  const value = String(rawCategory || '').trim().toLowerCase();
+  if (!value || value === 'all' || value === 'all categories') return 'all';
+  const matched = CATEGORIES.find(
+    c =>
+      c.slug !== 'all' &&
+      (c.slug === value ||
+        c.name.toLowerCase() === value ||
+        c.name.toLowerCase().includes(value) ||
+        value.includes(c.slug))
+  );
+  return matched ? matched.slug : value;
+}
+
 function MarketplaceContent() {
   const searchParams = useSearchParams();
-  const initialCat = searchParams.get('cat') || 'all';
+  const initialCat = normalizeCategorySlug(searchParams.get('cat') || 'all');
   const initialQuery = searchParams.get('q') || '';
 
   const {
@@ -46,19 +60,35 @@ function MarketplaceContent() {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCat);
   const [selectedCondition, setSelectedCondition] = useState<string>('all');
-  const [maxPrice, setMaxPrice] = useState<number>(250000);
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
-  const [includeExpired, setIncludeExpired] = useState(true);
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'newest'>('featured');
   const [showMobileFilters, setShowMobileFilters] = useState(false);
-  const [showVoiceSearchTray, setShowVoiceSearchTray] = useState(false);
 
-  // Sync search query when url params change (e.g. from voice search or navbar)
+  const priceCeiling = useMemo(
+    () => Math.max(250000, ...listings.map(l => Number(l.price) || 0)),
+    [listings]
+  );
+  const effectiveMaxPrice = maxPrice ?? priceCeiling;
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setSelectedCondition('all');
+    setMaxPrice(null);
+    setVerifiedOnly(false);
+  };
+
+  // Sync search query and category when url params change
   useEffect(() => {
     const q = searchParams.get('q');
     if (q !== null) {
       setSearchQuery(q);
       if (q) addRecentSearch(q);
+    }
+    const cat = searchParams.get('cat');
+    if (cat !== null) {
+      setSelectedCategory(normalizeCategorySlug(cat));
     }
   }, [searchParams]);
 
@@ -67,64 +97,82 @@ function MarketplaceContent() {
     addRecentSearch(term);
   };
 
+  const baseMatchingListings = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return listings.filter(item => {
+      if (
+        q &&
+        !item.title.toLowerCase().includes(q) &&
+        !item.description.toLowerCase().includes(q) &&
+        !(item.subCategory || '').toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      if (selectedCondition !== 'all' && item.condition !== selectedCondition) {
+        return false;
+      }
+      if (item.price > effectiveMaxPrice) {
+        return false;
+      }
+      if (verifiedOnly && !item.sellerIsVerified) {
+        return false;
+      }
+      const itemStatus = String(item.status || 'ACTIVE');
+      if (
+        itemStatus === 'SOLD' ||
+        itemStatus === 'EXPIRED' ||
+        itemStatus === 'DRAFT' ||
+        itemStatus === 'PAUSED' ||
+        itemStatus === 'REJECTED'
+      ) {
+        return false;
+      }
+
+      const isApproved = (item.verificationStatus || 'APPROVED') === 'APPROVED';
+      const isMyOwnItem =
+        item.sellerId === currentUser.id ||
+        item.sellerName === currentUser.name ||
+        (userRole === 'SELLER' && (item.sellerId === 'usr_seller_02' || item.sellerName === 'Priya Patel'));
+
+      if (!isApproved && userRole !== 'ADMIN' && !isMyOwnItem) {
+        return false;
+      }
+      return true;
+    });
+  }, [listings, searchQuery, selectedCondition, effectiveMaxPrice, verifiedOnly, userRole, currentUser]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: baseMatchingListings.length };
+    for (const c of CATEGORIES) {
+      if (c.slug !== 'all') counts[c.slug] = 0;
+    }
+    for (const item of baseMatchingListings) {
+      const slug = normalizeCategorySlug(item.category);
+      counts[slug] = (counts[slug] || 0) + 1;
+    }
+    return counts;
+  }, [baseMatchingListings]);
+
   // Filter listings
   const filteredListings = useMemo(() => {
-    return listings
+    return baseMatchingListings
       .filter(item => {
-        // Query search
-        if (
-          searchQuery &&
-          !item.title.toLowerCase().includes(searchQuery.toLowerCase()) &&
-          !item.description.toLowerCase().includes(searchQuery.toLowerCase())
-        ) {
+        if (selectedCategory !== 'all' && normalizeCategorySlug(item.category) !== selectedCategory) {
           return false;
         }
-
-        // Category filter
-        if (selectedCategory !== 'all' && item.category !== selectedCategory) {
-          return false;
-        }
-
-        // Condition filter
-        if (selectedCondition !== 'all' && item.condition !== selectedCondition) {
-          return false;
-        }
-
-        // Price filter
-        if (item.price > maxPrice) {
-          return false;
-        }
-
-        // Verified seller filter
-        if (verifiedOnly && !item.sellerIsVerified) {
-          return false;
-        }
-
-        // Sold or Inactive items must NOT show in the buyers login
-        if (item.status === 'SOLD' || item.status === 'EXPIRED') {
-          return false;
-        }
-
-        // Strict Admin Verification Gate:
-        // Unapproved items are hidden from general buyers, but visible to Admin and the Seller who posted them
-        const isApproved = (item.verificationStatus || 'APPROVED') === 'APPROVED';
-        const isMyOwnItem =
-          item.sellerId === currentUser.id ||
-          item.sellerName === currentUser.name ||
-          (userRole === 'SELLER' && (item.sellerId === 'usr_seller_02' || item.sellerName === 'Priya Patel'));
-
-        if (!isApproved && userRole !== 'ADMIN' && !isMyOwnItem) {
-          return false;
-        }
-
         return true;
       })
       .sort((a, b) => {
         if (sortBy === 'price_asc') return a.price - b.price;
         if (sortBy === 'price_desc') return b.price - a.price;
-        return 0; // featured/newest
+        if (sortBy === 'newest') {
+          const ta = Date.parse(a.createdAt || '') || 0;
+          const tb = Date.parse(b.createdAt || '') || 0;
+          return tb - ta;
+        }
+        return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
       });
-  }, [listings, searchQuery, selectedCategory, selectedCondition, maxPrice, verifiedOnly, sortBy, userRole, currentUser]);
+  }, [baseMatchingListings, selectedCategory, sortBy]);
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
@@ -247,13 +295,7 @@ function MarketplaceContent() {
               <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" /> Filters
             </span>
             <button
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('all');
-                setSelectedCondition('all');
-                setMaxPrice(250000);
-                setVerifiedOnly(false);
-              }}
+              onClick={resetFilters}
               className="text-[11px] text-indigo-600 dark:text-sky-400 hover:underline font-semibold"
             >
               Reset All
@@ -302,7 +344,7 @@ function MarketplaceContent() {
                   }`}
                 >
                   <span>{c.name}</span>
-                  <span className="text-[10px] text-slate-400 dark:text-zinc-500">{c.count}</span>
+                  <span className="text-[10px] text-slate-400 dark:text-zinc-500">{categoryCounts[c.slug] ?? 0}</span>
                 </button>
               ))}
             </div>
@@ -313,22 +355,22 @@ function MarketplaceContent() {
             <div className="flex justify-between items-center text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
               <span>Max Price</span>
               <span className="font-bold text-indigo-600 dark:text-sky-400 font-mono">
-                ₹{maxPrice.toLocaleString('en-IN')}
+                ₹{effectiveMaxPrice.toLocaleString('en-IN')}
               </span>
             </div>
             <input
               type="range"
-              min="5000"
-              max="250000"
-              step="5000"
-              value={maxPrice}
+              min="500"
+              max={priceCeiling}
+              step="500"
+              value={Math.min(effectiveMaxPrice, priceCeiling)}
               onChange={e => setMaxPrice(Number(e.target.value))}
               className="w-full accent-indigo-600 cursor-pointer"
             />
             <div className="flex justify-between text-[10px] text-slate-400 dark:text-zinc-500 mt-1">
-              <span>₹5k</span>
+              <span>₹500</span>
               <span>₹1 Lakh</span>
-              <span>₹2.5 Lakh</span>
+              <span>₹{(priceCeiling / 100000).toFixed(1)} Lakh</span>
             </div>
           </div>
 
@@ -409,12 +451,7 @@ function MarketplaceContent() {
                 Try widening your price range or clearing category filters to see more results.
               </p>
               <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setSelectedCategory('all');
-                  setMaxPrice(250000);
-                  setVerifiedOnly(false);
-                }}
+                onClick={resetFilters}
                 className="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-xl"
               >
                 Clear All Filters

@@ -84,6 +84,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
   const [eligibleForDelivery, setEligibleForDelivery] = useState(true);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
+  const [publishedVerificationStatus, setPublishedVerificationStatus] = useState<'APPROVED' | 'PENDING' | 'REJECTED'>('APPROVED');
 
   // Automatic Draft Save & Restore for 8-step Listing Wizard
   React.useEffect(() => {
@@ -263,6 +264,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
   };
 
   const handlePublish = async () => {
+    if (isPublishing) return;
     setIsPublishing(true);
 
     const payload = {
@@ -305,20 +307,30 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
         return;
       }
 
-      const created = addListing({
-        ...payload,
-        sellerId: data.listing?.sellerId || currentUser?.id || 'usr_seller_02',
-        sellerName: data.listing?.sellerName || currentUser?.name || 'Priya Patel',
-        sellerAvatar: currentUser?.avatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80',
-        sellerRating: 4.9,
-        sellerIsVerified: true,
-        sellerPhone: currentUser?.phone || '+91 97654 32109',
-        status: 'ACTIVE',
-        verificationStatus: data.listing?.verificationStatus || 'PENDING',
-        isFeatured: false,
-      });
+      const srv = data.listing;
+      const created = addListing(
+        {
+          ...payload,
+          id: srv?.id,
+          createdAt: srv?.createdAt,
+          views: srv?.views,
+          likes: srv?.likes,
+          recommendedVehicle: srv?.recommendedVehicle,
+          sellerId: srv?.sellerId || currentUser?.id || 'usr_seller_02',
+          sellerName: srv?.sellerName || currentUser?.name || 'Priya Patel',
+          sellerAvatar: srv?.sellerAvatar || currentUser?.avatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80',
+          sellerRating: srv?.sellerRating ?? 4.9,
+          sellerIsVerified: srv?.sellerIsVerified ?? true,
+          sellerPhone: srv?.sellerPhone || currentUser?.phone || '+91 97654 32109',
+          status: srv?.status || 'ACTIVE',
+          verificationStatus: srv?.verificationStatus || 'APPROVED',
+          isFeatured: Boolean(srv?.isFeatured),
+        },
+        { skipServerSync: true }
+      );
 
-      setPublishedListingId(data.listing?.id || created.id);
+      setPublishedListingId(srv?.id || created.id);
+      setPublishedVerificationStatus(srv?.verificationStatus || 'APPROVED');
       localStorage.removeItem('portex_sell_draft_v1');
       try {
         confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
@@ -998,13 +1010,21 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                   <Sparkles className="w-10 h-10" />
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400 font-bold text-xs border border-indigo-500/30 mx-auto">
-                  <span>⏳ Awaiting Admin Verification</span>
+                  <span>
+                    {publishedVerificationStatus === 'APPROVED'
+                      ? 'Live on Buyer Marketplace'
+                      : 'Awaiting Admin Verification'}
+                  </span>
                 </div>
                 <h3 className="text-2xl font-black text-slate-900 dark:text-white">
-                  Product Submitted for Admin Verification!
+                  {publishedVerificationStatus === 'APPROVED'
+                    ? 'Product Published to Marketplace!'
+                    : 'Product Submitted for Admin Verification!'}
                 </h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Your product has been submitted and queued for Admin review. As per Portex trust guidelines, once the admin verifies the product and confirms the delivery vehicle, it will automatically go LIVE to buyers in the marketplace!
+                  {publishedVerificationStatus === 'APPROVED'
+                    ? 'Your listing is now live on the Buyer Marketplace and ready for instant PORTEX Cargo pickup or self-pickup orders.'
+                    : 'Your product has been submitted and queued for Admin review. Once verified, it will automatically go LIVE to buyers in the marketplace.'}
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3 flex-wrap">
@@ -1014,7 +1034,11 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>View Pending Submission</span>
+                    <span>
+                      {publishedVerificationStatus === 'APPROVED'
+                        ? 'View Live Listing'
+                        : 'View Pending Submission'}
+                    </span>
                   </Link>
 
                   <Link

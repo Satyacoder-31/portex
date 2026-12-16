@@ -9,7 +9,7 @@ import {
   createPaymentOrder,
   releaseOrderEscrowSettlement,
 } from '@/lib/server/paymentService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { OrderFulfillmentMode, PlatformOrderRecord } from '@/lib/server/platformTypes';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const isAdmin = auth.user.role === 'ADMIN';
   const orders = (isAdmin
     ? db.orders
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const dbSnap = readPlatformDb();
+    const dbSnap = await syncPlatformDbFromCloud();
     const listing = dbSnap.listings.find(l => l.id === listingId);
     if (!listing) {
       return NextResponse.json({ success: false, error: 'Listing not found.' }, { status: 404 });
@@ -324,6 +324,7 @@ export async function PATCH(request: Request) {
     const action = body.action;
     const nowIso = new Date().toISOString();
 
+    await syncPlatformDbFromCloud();
     const order = readPlatformDb().orders.find(o => o.id === orderId);
     if (!order) {
       return NextResponse.json({ success: false, error: 'Order not found.' }, { status: 404 });

@@ -49,7 +49,15 @@ interface PortexStoreContextType {
   setUserRole: (role: UserRole) => void;
 
   listings: Listing[];
-  addListing: (listing: Omit<Listing, 'id' | 'createdAt' | 'views' | 'likes'>) => Listing;
+  addListing: (
+    listing: Omit<Listing, 'id' | 'createdAt' | 'views' | 'likes'> & {
+      id?: string;
+      createdAt?: string;
+      views?: number;
+      likes?: number;
+    },
+    options?: { skipServerSync?: boolean }
+  ) => Listing;
   updateListing: (id: string, partial: Partial<Listing>) => void;
   deleteListing: (id: string) => void;
   verifyListing: (listingId: string, status: 'APPROVED' | 'REJECTED', overrideVehicle?: DeliveryVehicleType) => void;
@@ -190,6 +198,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   const [incomingJob, setIncomingJob] = useState<IncomingJobRequest | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [theme, setThemeState] = useState<'light' | 'dark'>('dark');
+  const pendingLocalListingIdsRef = React.useRef<Set<string>>(new Set());
 
   // Cross-tab synchronization broadcast helper
   const broadcastSync = (type: string, payload?: any) => {
@@ -955,14 +964,19 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/listings', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (data.success && Array.isArray(data.listings) && data.listings.length > 0) {
+        if (data.success && Array.isArray(data.listings)) {
           setListings(prev => {
-            // Index existing server listings
-            const serverListings: Listing[] = data.listings;
-            const serverIds = new Set(serverListings.map(l => l.id));
-            // Keep local-only listings that haven't been stored on server yet
-            const localOnly = prev.filter(l => !serverIds.has(l.id));
-            const merged = [...localOnly, ...serverListings];
+            const seen = new Set<string>();
+            const serverListings: Listing[] = [];
+            for (const l of data.listings as Listing[]) {
+              if (!l?.id || seen.has(l.id)) continue;
+              seen.add(l.id);
+              serverListings.push(l);
+            }
+            const localPending = prev.filter(
+              l => !seen.has(l.id) && pendingLocalListingIdsRef.current.has(l.id)
+            );
+            const merged = [...localPending, ...serverListings];
             try {
               localStorage.setItem('portex_listings', JSON.stringify(merged));
             } catch {}
@@ -1108,21 +1122,32 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     }, 4000);
   };
 
-  const addListing = (item: Omit<Listing, 'id' | 'createdAt' | 'views' | 'likes'>): Listing => {
+  const addListing = (
+    item: Omit<Listing, 'id' | 'createdAt' | 'views' | 'likes'> & {
+      id?: string;
+      createdAt?: string;
+      views?: number;
+      likes?: number;
+    },
+    options?: { skipServerSync?: boolean }
+  ): Listing => {
     const autoVehicle = getAutoVehicleForWeight(item.weightKg || 3);
     const newListing: Listing = {
       ...item,
-      id: `lst-${Date.now()}`,
-      createdAt: 'Just now',
-      views: 1,
-      likes: 0,
-      status: 'ACTIVE',
+      id: item.id || `lst-${Date.now()}`,
+      createdAt: item.createdAt || 'Just now',
+      views: item.views ?? 1,
+      likes: item.likes ?? 0,
+      status: item.status || 'ACTIVE',
       verificationStatus: item.verificationStatus ?? 'PENDING',
       recommendedVehicle: item.recommendedVehicle ?? autoVehicle.type,
-      isFeatured: item.isFeatured ?? true,
+      isFeatured: item.isFeatured ?? false,
     };
     setListings(prev => {
-      const updated = [newListing, ...prev];
+      const exists = prev.some(l => l.id === newListing.id);
+      const updated = exists
+        ? prev.map(l => (l.id === newListing.id ? newListing : l))
+        : [newListing, ...prev];
       try {
         localStorage.setItem('portex_listings', JSON.stringify(updated));
       } catch {
@@ -1132,18 +1157,29 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
 
-    // Synchronize to server API so mobile and laptop see the new listing immediately
-    if (typeof window !== 'undefined') {
+    // Synchronize to server API only when not already persisted by caller
+    if (!options?.skipServerSync && typeof window !== 'undefined') {
+      pendingLocalListingIdsRef.current.add(newListing.id);
       try {
         fetch('/api/listings', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newListing),
-        }).catch(() => {});
-      } catch {}
+        })
+          .catch(() => {})
+          .finally(() => {
+            pendingLocalListingIdsRef.current.delete(newListing.id);
+          });
+      } catch {
+        pendingLocalListingIdsRef.current.delete(newListing.id);
+      }
     }
 
-    showToast(`📝 "${newListing.title.slice(0, 24)}..." submitted! Sent to Admin for verification.`);
+    if (newListing.verificationStatus === 'APPROVED') {
+      showToast(`"${newListing.title.slice(0, 24)}..." published & live on Marketplace!`);
+    } else {
+      showToast(`"${newListing.title.slice(0, 24)}..." submitted! Sent to Admin for verification.`);
+    }
     return newListing;
   };
 

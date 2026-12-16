@@ -771,3 +771,62 @@ test('Scenario 3 & 4: Marketplace Self-Pickup (zero drivers), Porter Home Delive
   assert.ok(pdData.delivery?.id, 'Marketplace Porter Delivery links to unified Delivery ID');
   assert.equal(pdData.order.deliveryId, pdData.delivery.id);
 });
+
+test('Approved seller listings go live immediately for buyers and do not duplicate on idempotent POST', async () => {
+  const { GET: listingsGet, POST: listingsPost } = await import('@/app/api/listings/route');
+  const db = readPlatformDb();
+  const approvedSeller = db.users.find(u => u.id === 'usr_seller_02')!;
+  const { signedToken: sellerToken } = createSessionForUser(approvedSeller);
+
+  const uniqueTitle = `Smart Microwave Oven ${Date.now()}`;
+  const postRes = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({
+        title: uniqueTitle,
+        description: 'Convection microwave in excellent condition',
+        price: 7500,
+        category: 'appliances',
+        weightKg: 12,
+        dimensions: '50 x 40 x 30 cm',
+      }),
+    })
+  );
+  assert.equal(postRes.status, 201);
+  const postBody = await postRes.json();
+  assert.equal(postBody.listing.status, 'ACTIVE');
+  assert.equal(postBody.listing.verificationStatus, 'APPROVED');
+
+  // Re-submitting with the same listing ID updates in place instead of creating a duplicate
+  const dupRes = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({
+        id: postBody.listing.id,
+        title: uniqueTitle,
+        description: 'Convection microwave in excellent condition',
+        price: 7500,
+        category: 'appliances',
+        weightKg: 12,
+        dimensions: '50 x 40 x 30 cm',
+      }),
+    })
+  );
+  assert.equal(dupRes.status, 201);
+
+  // Unauthenticated buyer GET /api/listings returns the seller's listing exactly once
+  const buyerGetRes = await listingsGet(new Request('http://localhost/api/listings'));
+  assert.equal(buyerGetRes.status, 200);
+  const buyerBody = await buyerGetRes.json();
+  const matches = buyerBody.listings.filter((l: any) => l.id === postBody.listing.id);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].category, 'appliances');
+});

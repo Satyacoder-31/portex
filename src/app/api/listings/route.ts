@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformListingRecord } from '@/lib/server/platformTypes';
 import { checkVehicleCompatibility, parseDimensionsCm } from '@/lib/server/pricingEngine';
 import type { DeliveryVehicleType } from '@/types';
@@ -26,16 +26,20 @@ export async function GET(request: Request) {
 
   const auth = await getAuthContext(request);
   const viewer = auth?.user || null;
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
 
   let listings = db.listings;
 
   if (!includeAll && viewer?.role !== 'ADMIN') {
     listings = listings.filter(
-      l => l.verificationStatus === 'APPROVED' || (viewer && l.sellerId === viewer.id)
+      l =>
+        (l.verificationStatus === 'APPROVED' && l.status !== 'DRAFT') ||
+        (viewer && l.sellerId === viewer.id)
     );
-  } else if (viewer && viewer.role === 'SELLER' && sellerFilter === viewer.id) {
-    listings = listings.filter(l => l.sellerId === viewer.id);
+  }
+
+  if (sellerFilter && (viewer?.role === 'ADMIN' || viewer?.id === sellerFilter)) {
+    listings = listings.filter(l => l.sellerId === sellerFilter);
   }
 
   if (statusFilter) {
@@ -54,6 +58,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const title = String(body.title || '').trim();
     const price = Number(body.price);
@@ -69,20 +74,22 @@ export async function POST(request: Request) {
     const isAdmin = auth.user.role === 'ADMIN';
     const isDraft = body.status === 'DRAFT';
 
-    if (!isAdmin && !isDraft) {
-      const dbSnap = readPlatformDb();
-      const sellerRec = dbSnap.sellers.find(s => s.userId === auth.user.id);
-      if (!sellerRec || sellerRec.kycStatus !== 'APPROVED') {
-        const statusMsg = sellerRec ? sellerRec.kycStatus : 'NOT_SUBMITTED';
-        return NextResponse.json(
-          {
-            success: false,
-            error: `Seller verification status is ${statusMsg}. Only Admin-approved sellers can publish listings publicly.`,
-          },
-          { status: 403 }
-        );
-      }
+    const dbSnap = await syncPlatformDbFromCloud();
+    const sellerRec = dbSnap.sellers.find(s => s.userId === auth.user.id);
+    const isApprovedSeller = Boolean(sellerRec && sellerRec.kycStatus === 'APPROVED');
+
+    if (!isAdmin && !isDraft && !isApprovedSeller) {
+      const statusMsg = sellerRec ? sellerRec.kycStatus : 'NOT_SUBMITTED';
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Seller verification status is ${statusMsg}. Only Admin-approved sellers can publish listings publicly.`,
+        },
+        { status: 403 }
+      );
     }
+
+    const canGoLiveDirectly = isAdmin || isApprovedSeller;
 
     const listing: PlatformListingRecord = {
       id: body.id || `lst-${Date.now()}`,
@@ -91,7 +98,7 @@ export async function POST(request: Request) {
       price,
       originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
       condition: body.condition || 'LIKE_NEW',
-      category: String(body.category || 'Electronics'),
+      category: String(body.category || 'electronics'),
       subCategory: body.subCategory ? String(body.subCategory) : undefined,
       images:
         Array.isArray(body.images) && body.images.length > 0
@@ -101,7 +108,7 @@ export async function POST(request: Request) {
       sellerName: auth.user.fullName,
       sellerAvatar: auth.user.avatarUrl,
       sellerRating: 4.9,
-      sellerIsVerified: auth.user.isVerified,
+      sellerIsVerified: auth.user.isVerified || isApprovedSeller,
       sellerPhone: auth.user.phone,
       location: body.location || {
         address: 'Gomti Nagar, Lucknow, UP',
@@ -117,8 +124,8 @@ export async function POST(request: Request) {
       recommendedVehicle:
         body.recommendedVehicle ||
         autoVehicleForCargo(weightKg, String(body.dimensions || '40 x 30 x 20 cm')),
-      status: isDraft ? 'DRAFT' : isAdmin ? 'ACTIVE' : 'PENDING_APPROVAL',
-      verificationStatus: isAdmin ? 'APPROVED' : 'PENDING',
+      status: isDraft ? 'DRAFT' : canGoLiveDirectly ? 'ACTIVE' : 'PENDING_APPROVAL',
+      verificationStatus: canGoLiveDirectly ? 'APPROVED' : 'PENDING',
       isFeatured: false,
       views: 0,
       likes: 0,
@@ -132,7 +139,7 @@ export async function POST(request: Request) {
       else db.listings.unshift(listing);
     });
 
-    if (!isDraft && !isAdmin) {
+    if (!isDraft && !canGoLiveDirectly) {
       sendPlatformNotification({
         userId: auth.user.id,
         title: `Listing Submitted for Admin Approval`,
@@ -155,6 +162,7 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const { id, ...partial } = body;
     if (!id) {
@@ -246,6 +254,7 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: false, error: 'Listing ID is required.' }, { status: 400 });
   }
 
+  await syncPlatformDbFromCloud();
   const res = mutatePlatformDb<{ ok: boolean; status: number; error?: string }>(db => {
     const target = db.listings.find(l => l.id === id);
     if (!target) return { ok: false, status: 404, error: 'Listing not found.' };
