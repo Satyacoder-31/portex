@@ -455,14 +455,37 @@ export async function calculateDynamicFareQuote(input: FareQuoteInput): Promise<
     isRecommended: Boolean(bestFit && bestFit.vehicle.type === q.vehicle.type),
   }));
 
-  if (appliedPromo && quotes.length > 0 && quotes.every(q => q.pricing.promoDiscount === 0)) {
-    promoError = `Promo "${appliedPromo.code}" requires minimum order ₹${appliedPromo.minOrderAmount} on eligible vehicles.`;
-  }
-
   const preferred =
     quotes.find(q => q.vehicle.type === input.vehicleType && q.isCompatible) ||
+    quotes.find(q => q.vehicle.type === input.vehicleType) ||
     bestFit ||
     quotes[quotes.length - 1];
+
+  if (appliedPromo && preferred && preferred.pricing.promoDiscount === 0) {
+    const isVehicleRestricted =
+      Array.isArray(appliedPromo.eligibleVehicleTypes) &&
+      appliedPromo.eligibleVehicleTypes.length > 0 &&
+      !appliedPromo.eligibleVehicleTypes.includes(preferred.vehicle.type);
+
+    if (isVehicleRestricted) {
+      const eligibleNames = (appliedPromo.eligibleVehicleTypes || [])
+        .map(t => db.vehicleCategories.find(v => v.type === t)?.name || t.replace(/_/g, ' '))
+        .join(', ');
+      promoError = `Promo "${appliedPromo.code}" applies only to ${eligibleNames} (not ${preferred.vehicle.name}).`;
+    } else {
+      const preDiscountFare =
+        preferred.pricing.baseFare +
+        preferred.pricing.distanceFare +
+        preferred.pricing.weightSurcharge +
+        preferred.pricing.loadingCharge +
+        preferred.pricing.waitingCharge +
+        preferred.pricing.multiStopCharge +
+        preferred.pricing.tollCharge +
+        preferred.pricing.peakSurcharge;
+      promoError = `Promo "${appliedPromo.code}" requires minimum fare ₹${appliedPromo.minOrderAmount} on ${preferred.vehicle.name} (current fare ₹${Math.round(preDiscountFare)}).`;
+    }
+    appliedPromoCode = undefined;
+  }
 
   return {
     distanceKm,

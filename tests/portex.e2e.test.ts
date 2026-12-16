@@ -830,3 +830,41 @@ test('Approved seller listings go live immediately for buyers and do not duplica
   assert.equal(matches.length, 1);
   assert.equal(matches[0].category, 'appliances');
 });
+
+test('Promo validation accurately reports ineligible vehicles/min fare and applies valid promo discounts', async () => {
+  const quoteTwoWheelerElite = await calculateDynamicFareQuote({
+    pickup: { lat: 26.8505, lng: 81.0065, city: 'Lucknow' },
+    drop: { lat: 26.8854, lng: 80.9452, city: 'Lucknow' },
+    vehicleType: 'TWO_WHEELER',
+    weightKg: 12,
+    promoCode: 'ELITE20',
+  });
+  assert.equal(quoteTwoWheelerElite.selectedQuote.vehicle.type, 'TWO_WHEELER');
+  assert.equal(quoteTwoWheelerElite.selectedQuote.pricing.promoDiscount, 0);
+  assert.equal(quoteTwoWheelerElite.appliedPromoCode, undefined);
+  assert.ok(quoteTwoWheelerElite.promoError?.includes('applies only to'));
+
+  const quoteTwoWheelerPortex50 = await calculateDynamicFareQuote({
+    pickup: { lat: 26.8505, lng: 81.0065, city: 'Lucknow' },
+    drop: { lat: 26.852, lng: 81.008, city: 'Lucknow' },
+    vehicleType: 'TWO_WHEELER',
+    weightKg: 2,
+    promoCode: 'PORTEX50',
+  });
+  assert.equal(quoteTwoWheelerPortex50.selectedQuote.pricing.promoDiscount, 0);
+  assert.equal(quoteTwoWheelerPortex50.appliedPromoCode, undefined);
+  assert.ok(quoteTwoWheelerPortex50.promoError?.includes('minimum fare'));
+
+  const quoteTataAceElite = await calculateDynamicFareQuote({
+    pickup: { lat: 26.8505, lng: 81.0065, city: 'Lucknow' },
+    drop: { lat: 26.91, lng: 80.92, city: 'Lucknow' },
+    vehicleType: 'TATA_ACE_MINI_TRUCK',
+    weightKg: 120,
+    needLoadingHelper: true,
+    promoCode: 'ELITE20',
+  });
+  assert.equal(quoteTataAceElite.selectedQuote.vehicle.type, 'TATA_ACE_MINI_TRUCK');
+  assert.equal(quoteTataAceElite.appliedPromoCode, 'ELITE20');
+  assert.equal(quoteTataAceElite.promoError, undefined);
+  assert.ok(quoteTataAceElite.selectedQuote.pricing.promoDiscount > 0);
+});

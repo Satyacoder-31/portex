@@ -55,6 +55,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const pickup = body.pickup || {};
     const drop = body.drop || {};
@@ -120,6 +121,7 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const { id, action, vehicleType, rating, feedback, reason, driverId } = body;
     if (!id) {

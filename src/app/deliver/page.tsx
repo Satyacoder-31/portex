@@ -118,7 +118,27 @@ export default function DeliverPage() {
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromoCode, setAppliedPromoCode] = useState('');
   const [promoMessage, setPromoMessage] = useState<string | null>(null);
+  const [promoIsError, setPromoIsError] = useState(false);
+  const [promoApplyTick, setPromoApplyTick] = useState(0);
   const [noSuitableVehicle, setNoSuitableVehicle] = useState(false);
+
+  const applyPromoCode = (override?: string) => {
+    const code = (override !== undefined ? override : promoInput).trim().toUpperCase();
+    setPromoInput(code);
+    setAppliedPromoCode(code);
+    if (!code) {
+      setPromoMessage(null);
+      setPromoIsError(false);
+    }
+    setPromoApplyTick(t => t + 1);
+  };
+
+  const clearPromoCode = () => {
+    setPromoInput('');
+    setAppliedPromoCode('');
+    setPromoMessage(null);
+    setPromoIsError(false);
+  };
 
   const combinedWeightKg = Math.round(
     Math.max(0.5, cargoItems.reduce((sum, it) => sum + (Number(it.weightKg) || 0) * Math.max(1, Number(it.quantity) || 1), 0)) * 100
@@ -249,8 +269,25 @@ export default function DeliverPage() {
           setDurationMins(data.durationMins);
           setRouteSource(data.routeSource || 'OLA_MAPS');
           setNoSuitableVehicle(Boolean(data.noSuitableVehicle));
-          setPromoMessage(data.promoError || (data.appliedPromoCode ? `Promo ${data.appliedPromoCode} applied!` : null));
           const currentQ = nextQuotes.find((q: any) => q.vehicle.type === selectedVehicleType);
+          const effectiveQ =
+            currentQ && currentQ.isCompatible
+              ? currentQ
+              : nextQuotes.find((q: any) => q.vehicle.type === data.recommendedVehicleType) || nextQuotes[0];
+          const promoSaved = Number(effectiveQ?.pricing?.promoDiscount || 0);
+          if (data.promoError) {
+            setPromoMessage(data.promoError);
+            setPromoIsError(true);
+          } else if (data.appliedPromoCode && promoSaved > 0) {
+            setPromoMessage(`Promo ${data.appliedPromoCode} applied (-₹${promoSaved.toFixed(2)})!`);
+            setPromoIsError(false);
+          } else if (appliedPromoCode) {
+            setPromoMessage(`Promo "${appliedPromoCode}" is not eligible for the selected vehicle or minimum fare.`);
+            setPromoIsError(true);
+          } else {
+            setPromoMessage(null);
+            setPromoIsError(false);
+          }
           if ((!currentQ || !currentQ.isCompatible) && data.recommendedVehicleType) {
             setSelectedVehicleType(data.recommendedVehicleType);
           }
@@ -281,6 +318,7 @@ export default function DeliverPage() {
     cargoItems,
     needLoadingHelper,
     appliedPromoCode,
+    promoApplyTick,
     selectedVehicleType,
   ]);
 
@@ -1254,27 +1292,70 @@ export default function DeliverPage() {
             </div>
 
             {/* Promo Code Input */}
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={promoInput}
-                  onChange={e => setPromoInput(e.target.value.toUpperCase())}
-                  placeholder="Promo code (PORTEX50 / ELITE20)"
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
-                />
+            <div className="space-y-1.5">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={promoInput}
+                    onChange={e => setPromoInput(e.target.value.toUpperCase())}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyPromoCode();
+                      }
+                    }}
+                    placeholder="Promo code (PORTEX50 / ELITE20)"
+                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                  {(promoInput || appliedPromoCode) && (
+                    <button
+                      type="button"
+                      onClick={clearPromoCode}
+                      aria-label="Clear promo code"
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => applyPromoCode()}
+                  disabled={quoting}
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  Apply
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setAppliedPromoCode(promoInput.trim())}
-                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer transition-colors"
-              >
-                Apply
-              </button>
+              <div className="flex flex-wrap gap-1.5 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => applyPromoCode('PORTEX50')}
+                  className="px-2 py-0.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-sky-300 border border-indigo-500/25 font-semibold cursor-pointer"
+                >
+                  PORTEX50 (₹50 off ≥ ₹200)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyPromoCode('ELITE20')}
+                  className="px-2 py-0.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-sky-300 border border-indigo-500/25 font-semibold cursor-pointer"
+                >
+                  ELITE20 (20% off 3W/Trucks ≥ ₹300)
+                </button>
+              </div>
             </div>
             {promoMessage && (
-              <p className="text-[11px] text-indigo-700 dark:text-sky-300 font-semibold">{promoMessage}</p>
+              <p
+                className={`text-[11px] font-semibold ${
+                  promoIsError
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-teal-600 dark:text-emerald-400'
+                }`}
+              >
+                {promoMessage}
+              </p>
             )}
 
             {activeQuote && (

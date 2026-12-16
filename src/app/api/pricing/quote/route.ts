@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext } from '@/lib/server/authService';
+import { syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 import type { DeliveryVehicleType } from '@/types';
 
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
       );
     }
 
+    await syncPlatformDbFromCloud();
     const auth = await getAuthContext(request);
     const quote = await calculateDynamicFareQuote({
       pickup: { lat: Number(pickup.lat), lng: Number(pickup.lng), city: pickup.city },

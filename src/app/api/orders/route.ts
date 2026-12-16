@@ -209,6 +209,7 @@ export async function POST(request: Request) {
         body.specialInstructions || `Seller pickup for Order #${orderNumber}. Escrow protected handover.`
       ),
       needLoadingHelper: Boolean(body.needLoadingHelper),
+      promoCode: body.promoCode ? String(body.promoCode) : undefined,
       paymentMethod,
       linkedOrderId: orderId,
       forceImmediatePaid: true,

@@ -15,6 +15,7 @@ import {
   LocateFixed,
   Loader2,
   CheckCircle2,
+  Tag,
 } from 'lucide-react';
 import { Listing, DeliveryVehicleType } from '@/types';
 import { usePortex } from '@/lib/store/portexStore';
@@ -63,6 +64,29 @@ export default function RequestDeliveryModal({
   const [distanceKm, setDistanceKm] = useState(6.2);
   const [durationMins, setDurationMins] = useState(24);
   const [quoting, setQuoting] = useState(false);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState('');
+  const [promoMessage, setPromoMessage] = useState<string | null>(null);
+  const [promoIsError, setPromoIsError] = useState(false);
+  const [promoApplyTick, setPromoApplyTick] = useState(0);
+
+  const applyPromoCode = (override?: string) => {
+    const code = (override !== undefined ? override : promoInput).trim().toUpperCase();
+    setPromoInput(code);
+    setAppliedPromoCode(code);
+    if (!code) {
+      setPromoMessage(null);
+      setPromoIsError(false);
+    }
+    setPromoApplyTick(t => t + 1);
+  };
+
+  const clearPromoCode = () => {
+    setPromoInput('');
+    setAppliedPromoCode('');
+    setPromoMessage(null);
+    setPromoIsError(false);
+  };
 
   const effectiveProductPrice = offerPrice || listing.price;
   const platformEscrowFee = Math.round(effectiveProductPrice * 0.025 * 100) / 100;
@@ -81,6 +105,7 @@ export default function RequestDeliveryModal({
         vehicleType: selectedVehicleType,
         weightKg: listing.weightKg || 5,
         dimensions: listing.dimensions || '40 x 30 x 20 cm',
+        promoCode: appliedPromoCode || undefined,
       }),
     })
       .then(r => r.json())
@@ -91,6 +116,24 @@ export default function RequestDeliveryModal({
         if (Array.isArray(d.quotes)) {
           setQuotes(d.quotes);
           const cur = d.quotes.find((q: any) => q.vehicle.type === selectedVehicleType);
+          const effectiveQ =
+            cur && cur.isCompatible
+              ? cur
+              : d.quotes.find((q: any) => q.vehicle.type === d.recommendedVehicleType) || d.quotes[0];
+          const promoSaved = Number(effectiveQ?.pricing?.promoDiscount || 0);
+          if (d.promoError) {
+            setPromoMessage(d.promoError);
+            setPromoIsError(true);
+          } else if (d.appliedPromoCode && promoSaved > 0) {
+            setPromoMessage(`Promo ${d.appliedPromoCode} applied (-₹${promoSaved.toFixed(2)})!`);
+            setPromoIsError(false);
+          } else if (appliedPromoCode) {
+            setPromoMessage(`Promo "${appliedPromoCode}" is not eligible for the selected vehicle or minimum fare.`);
+            setPromoIsError(true);
+          } else {
+            setPromoMessage(null);
+            setPromoIsError(false);
+          }
           if ((!cur || !cur.isCompatible) && d.recommendedVehicleType) {
             setSelectedVehicleType(d.recommendedVehicleType);
           }
@@ -114,6 +157,8 @@ export default function RequestDeliveryModal({
     dropLat,
     dropLng,
     selectedVehicleType,
+    appliedPromoCode,
+    promoApplyTick,
   ]);
 
   const activeQuote =
@@ -219,6 +264,10 @@ export default function RequestDeliveryModal({
           dropCity: listing.location.city,
           dropContactPhone: contactPhone,
           vehicleType: fulfillmentMode === 'PORTER_DELIVERY' ? selectedVehicleType : undefined,
+          promoCode:
+            fulfillmentMode === 'PORTER_DELIVERY' && activeQuote?.pricing?.promoDiscount > 0
+              ? appliedPromoCode
+              : undefined,
           specialInstructions,
           paymentMethod: paymentMethod === 'CASH_ON_DELIVERY' ? 'CASH_ON_DELIVERY' : `RAZORPAY_${paymentMethod}`,
           confirmSandboxImmediate: true,
@@ -514,6 +563,59 @@ export default function RequestDeliveryModal({
             </div>
           </div>
 
+          {/* Promo Code for Porter Delivery */}
+          {fulfillmentMode === 'PORTER_DELIVERY' && (
+            <div className="space-y-1.5">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={promoInput}
+                    onChange={e => setPromoInput(e.target.value.toUpperCase())}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        applyPromoCode();
+                      }
+                    }}
+                    placeholder="Delivery promo code (PORTEX50 / ELITE20)"
+                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                  />
+                  {(promoInput || appliedPromoCode) && (
+                    <button
+                      type="button"
+                      onClick={clearPromoCode}
+                      aria-label="Clear promo code"
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => applyPromoCode()}
+                  disabled={quoting}
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                >
+                  Apply
+                </button>
+              </div>
+              {promoMessage && (
+                <p
+                  className={`text-[11px] font-semibold ${
+                    promoIsError
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-teal-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {promoMessage}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Total Breakdown */}
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white space-y-2 border border-indigo-500/25">
             <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
@@ -525,10 +627,18 @@ export default function RequestDeliveryModal({
               <span>₹{platformEscrowFee.toFixed(2)}</span>
             </div>
             {fulfillmentMode === 'PORTER_DELIVERY' ? (
-              <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
-                <span>Porter Delivery ({distanceKm} km, ~{durationMins} min, incl. GST)</span>
-                <span>₹{deliveryFee.toFixed(2)}</span>
-              </div>
+              <>
+                <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
+                  <span>Porter Delivery ({distanceKm} km, ~{durationMins} min, incl. GST)</span>
+                  <span>₹{deliveryFee.toFixed(2)}</span>
+                </div>
+                {Number(activeQuote?.pricing?.promoDiscount || 0) > 0 && (
+                  <div className="flex justify-between text-xs text-teal-600 dark:text-emerald-400 font-bold">
+                    <span>Delivery Promo ({appliedPromoCode})</span>
+                    <span>-₹{Number(activeQuote.pricing.promoDiscount).toFixed(2)}</span>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex justify-between text-xs text-emerald-600 dark:text-emerald-400 font-bold">
                 <span>Self-Pickup Logistics Fee</span>
