@@ -868,3 +868,46 @@ test('Promo validation accurately reports ineligible vehicles/min fare and appli
   assert.equal(quoteTataAceElite.promoError, undefined);
   assert.ok(quoteTataAceElite.selectedQuote.pricing.promoDiscount > 0);
 });
+
+test('normalizePlatformDatabase deduplicates near-simultaneous seller listings and promotes KYC-approved seller pending items', async () => {
+  const { normalizePlatformDatabase } = await import('@/lib/server/platformStore');
+  const db = readPlatformDb();
+  const cloned = structuredClone(db);
+  const t1 = '2026-12-16T12:34:41.686Z';
+  const t2 = '2026-12-16T12:34:32.309Z';
+
+  cloned.listings.unshift(
+    {
+      ...cloned.listings[0],
+      id: 'lst-dup-new',
+      title: 'watch',
+      price: 1748,
+      category: 'fashion',
+      sellerId: 'usr_seller_02',
+      images: ['https://example.com/watch.jpg'],
+      status: 'PENDING_APPROVAL',
+      verificationStatus: 'PENDING',
+      createdAt: t1,
+      updatedAt: t1,
+    },
+    {
+      ...cloned.listings[0],
+      id: 'lst-dup-old',
+      title: 'watch',
+      price: 1748,
+      category: 'fashion',
+      sellerId: 'usr_seller_02',
+      images: ['https://example.com/watch.jpg'],
+      status: 'PENDING_APPROVAL',
+      verificationStatus: 'PENDING',
+      createdAt: t2,
+      updatedAt: t2,
+    }
+  );
+
+  const normalized = normalizePlatformDatabase(cloned);
+  const watches = normalized.listings.filter(l => l.title === 'watch' && l.sellerId === 'usr_seller_02');
+  assert.equal(watches.length, 1);
+  assert.equal(watches[0].verificationStatus, 'APPROVED');
+  assert.equal(watches[0].status, 'ACTIVE');
+});

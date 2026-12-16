@@ -132,6 +132,42 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   db.deliveries = dedupeById(db.deliveries || []);
   db.listings = dedupeById(db.listings || []);
 
+  // Remove accidental back-to-back duplicate listings created within 60s by the double-submit bug,
+  // and promote pending listings belonging to already Admin-KYC-approved sellers.
+  const approvedSellerIds = new Set(
+    db.sellers.filter(s => s.kycStatus === 'APPROVED').map(s => s.userId)
+  );
+  const seenRecentListings: PlatformListingRecord[] = [];
+  const cleanedListings: PlatformListingRecord[] = [];
+  for (const item of db.listings) {
+    if (
+      item.verificationStatus === 'PENDING' &&
+      (item.status === 'PENDING_APPROVAL' || item.status === 'ACTIVE') &&
+      approvedSellerIds.has(item.sellerId)
+    ) {
+      item.verificationStatus = 'APPROVED';
+      item.status = 'ACTIVE';
+    }
+    const tItem = Date.parse(item.createdAt || '') || 0;
+    const isNearDuplicate = seenRecentListings.some(prev => {
+      if (
+        prev.sellerId !== item.sellerId ||
+        prev.title.trim() !== item.title.trim() ||
+        Number(prev.price) !== Number(item.price) ||
+        String(prev.category || '').toLowerCase() !== String(item.category || '').toLowerCase() ||
+        (prev.images?.[0] || '') !== (item.images?.[0] || '')
+      ) {
+        return false;
+      }
+      const tPrev = Date.parse(prev.createdAt || '') || 0;
+      return tItem > 0 && tPrev > 0 && Math.abs(tPrev - tItem) <= 60_000;
+    });
+    if (isNearDuplicate) continue;
+    seenRecentListings.push(item);
+    cleanedListings.push(item);
+  }
+  db.listings = cleanedListings;
+
   return db;
 }
 
