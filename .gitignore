@@ -10,6 +10,9 @@
 !.yarn/releases
 !.yarn/versions
 
+# uploaded profile/seller media
+/uploads/
+
 # testing
 /coverage
 

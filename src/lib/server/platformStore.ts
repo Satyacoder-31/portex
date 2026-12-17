@@ -7,6 +7,7 @@ import {
   AdminVerificationLogRecord,
   AuthOtpRecord,
   BusinessAccountRecord,
+  BuyerProfileRecord,
   DeliveryAssignmentOffer,
   DriverEarningRecord,
   DriverPartnerRecord,
@@ -32,6 +33,7 @@ import {
   PlatformSubscriptionPlan,
   PlatformSupportTicket,
   PlatformUserRecord,
+  ProfileMediaRecord,
   RecurringBookingRecord,
   ReferralTransactionRecord,
   SavedAddressRecord,
@@ -65,6 +67,8 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   db.driverEarnings = Array.isArray(db.driverEarnings) ? db.driverEarnings : [];
   db.walletTransactions = Array.isArray(db.walletTransactions) ? db.walletTransactions : [];
   db.verificationLogs = Array.isArray(db.verificationLogs) ? db.verificationLogs : [];
+  db.buyerProfiles = Array.isArray(db.buyerProfiles) ? db.buyerProfiles : [];
+  db.profileMedia = Array.isArray(db.profileMedia) ? db.profileMedia : [];
 
   db.vehicleCategories = (db.vehicleCategories || []).map(v => {
     const dims = DEFAULT_VEHICLE_DIMENSIONS_CM[v.type] || { maxLengthCm: 150, maxWidthCm: 120, maxHeightCm: 120 };
@@ -167,6 +171,25 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
     cleanedListings.push(item);
   }
   db.listings = cleanedListings;
+
+  // Guarantee every registered user has exactly one BuyerProfile (single unified account).
+  for (const usr of db.users) {
+    if (!usr?.id) continue;
+    if (!db.buyerProfiles.some(bp => bp.userId === usr.id)) {
+      const defAddr = db.addresses.find(a => a.userId === usr.id && a.isDefault) || db.addresses.find(a => a.userId === usr.id);
+      db.buyerProfiles.push({
+        id: `buyer_${usr.id}`,
+        userId: usr.id,
+        displayName: usr.fullName,
+        defaultAddressId: defAddr?.id || null,
+        preferredCity: usr.city || 'Lucknow',
+        createdAt: usr.createdAt || nowIso,
+        updatedAt: usr.updatedAt || usr.createdAt || nowIso,
+      });
+    }
+  }
+  db.buyerProfiles = dedupeById(db.buyerProfiles);
+  db.profileMedia = dedupeById(db.profileMedia);
 
   return db;
 }
@@ -300,6 +323,8 @@ export interface PlatformDatabase {
     usedAt: string | null;
   }>;
   addresses: SavedAddressRecord[];
+  buyerProfiles: BuyerProfileRecord[];
+  profileMedia: ProfileMediaRecord[];
   paymentMethods: SavedPaymentMethodRecord[];
   kycDocuments: KycDocumentRecord[];
   drivers: DriverPartnerRecord[];
@@ -2955,6 +2980,8 @@ function createInitialDatabase(): PlatformDatabase {
     enterpriseApiKeys,
     referralTransactions,
     withdrawalRequests,
+    buyerProfiles: [],
+    profileMedia: [],
   };
 }
 
@@ -3032,6 +3059,8 @@ async function getPgStatePool(): Promise<Pool | null> {
 function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
   const defaults = getInitialDatabaseDefaults();
   parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
+  parsed.buyerProfiles = Array.isArray(parsed.buyerProfiles) ? parsed.buyerProfiles : [];
+  parsed.profileMedia = Array.isArray(parsed.profileMedia) ? parsed.profileMedia : [];
   parsed.recurringBookings = Array.isArray(parsed.recurringBookings) ? parsed.recurringBookings : defaults.recurringBookings;
   parsed.enterpriseApiKeys = Array.isArray(parsed.enterpriseApiKeys) ? parsed.enterpriseApiKeys : defaults.enterpriseApiKeys;
   parsed.referralTransactions = Array.isArray(parsed.referralTransactions) ? parsed.referralTransactions : defaults.referralTransactions;
