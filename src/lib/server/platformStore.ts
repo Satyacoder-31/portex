@@ -7,7 +7,6 @@ import {
   AdminVerificationLogRecord,
   AuthOtpRecord,
   BusinessAccountRecord,
-  BuyerProfileRecord,
   DeliveryAssignmentOffer,
   DriverEarningRecord,
   DriverPartnerRecord,
@@ -33,7 +32,6 @@ import {
   PlatformSubscriptionPlan,
   PlatformSupportTicket,
   PlatformUserRecord,
-  ProfileMediaRecord,
   RecurringBookingRecord,
   ReferralTransactionRecord,
   SavedAddressRecord,
@@ -67,8 +65,6 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   db.driverEarnings = Array.isArray(db.driverEarnings) ? db.driverEarnings : [];
   db.walletTransactions = Array.isArray(db.walletTransactions) ? db.walletTransactions : [];
   db.verificationLogs = Array.isArray(db.verificationLogs) ? db.verificationLogs : [];
-  db.buyerProfiles = Array.isArray(db.buyerProfiles) ? db.buyerProfiles : [];
-  db.profileMedia = Array.isArray(db.profileMedia) ? db.profileMedia : [];
 
   db.vehicleCategories = (db.vehicleCategories || []).map(v => {
     const dims = DEFAULT_VEHICLE_DIMENSIONS_CM[v.type] || { maxLengthCm: 150, maxWidthCm: 120, maxHeightCm: 120 };
@@ -135,61 +131,6 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   db.drivers = dedupeById(db.drivers || []);
   db.deliveries = dedupeById(db.deliveries || []);
   db.listings = dedupeById(db.listings || []);
-
-  // Remove accidental back-to-back duplicate listings created within 60s by the double-submit bug,
-  // and promote pending listings belonging to already Admin-KYC-approved sellers.
-  const approvedSellerIds = new Set(
-    db.sellers.filter(s => s.kycStatus === 'APPROVED').map(s => s.userId)
-  );
-  const seenRecentListings: PlatformListingRecord[] = [];
-  const cleanedListings: PlatformListingRecord[] = [];
-  for (const item of db.listings) {
-    if (
-      item.verificationStatus === 'PENDING' &&
-      (item.status === 'PENDING_APPROVAL' || item.status === 'ACTIVE') &&
-      approvedSellerIds.has(item.sellerId)
-    ) {
-      item.verificationStatus = 'APPROVED';
-      item.status = 'ACTIVE';
-    }
-    const tItem = Date.parse(item.createdAt || '') || 0;
-    const isNearDuplicate = seenRecentListings.some(prev => {
-      if (
-        prev.sellerId !== item.sellerId ||
-        prev.title.trim() !== item.title.trim() ||
-        Number(prev.price) !== Number(item.price) ||
-        String(prev.category || '').toLowerCase() !== String(item.category || '').toLowerCase() ||
-        (prev.images?.[0] || '') !== (item.images?.[0] || '')
-      ) {
-        return false;
-      }
-      const tPrev = Date.parse(prev.createdAt || '') || 0;
-      return tItem > 0 && tPrev > 0 && Math.abs(tPrev - tItem) <= 60_000;
-    });
-    if (isNearDuplicate) continue;
-    seenRecentListings.push(item);
-    cleanedListings.push(item);
-  }
-  db.listings = cleanedListings;
-
-  // Guarantee every registered user has exactly one BuyerProfile (single unified account).
-  for (const usr of db.users) {
-    if (!usr?.id) continue;
-    if (!db.buyerProfiles.some(bp => bp.userId === usr.id)) {
-      const defAddr = db.addresses.find(a => a.userId === usr.id && a.isDefault) || db.addresses.find(a => a.userId === usr.id);
-      db.buyerProfiles.push({
-        id: `buyer_${usr.id}`,
-        userId: usr.id,
-        displayName: usr.fullName,
-        defaultAddressId: defAddr?.id || null,
-        preferredCity: usr.city || 'Lucknow',
-        createdAt: usr.createdAt || nowIso,
-        updatedAt: usr.updatedAt || usr.createdAt || nowIso,
-      });
-    }
-  }
-  db.buyerProfiles = dedupeById(db.buyerProfiles);
-  db.profileMedia = dedupeById(db.profileMedia);
 
   return db;
 }
@@ -323,8 +264,6 @@ export interface PlatformDatabase {
     usedAt: string | null;
   }>;
   addresses: SavedAddressRecord[];
-  buyerProfiles: BuyerProfileRecord[];
-  profileMedia: ProfileMediaRecord[];
   paymentMethods: SavedPaymentMethodRecord[];
   kycDocuments: KycDocumentRecord[];
   drivers: DriverPartnerRecord[];
@@ -2980,8 +2919,6 @@ function createInitialDatabase(): PlatformDatabase {
     enterpriseApiKeys,
     referralTransactions,
     withdrawalRequests,
-    buyerProfiles: [],
-    profileMedia: [],
   };
 }
 
@@ -2990,6 +2927,10 @@ declare global {
   var __portex_platform_db: PlatformDatabase | undefined;
   // eslint-disable-next-line no-var
   var __portex_blob_etag: string | undefined;
+  // eslint-disable-next-line no-var
+  var __portex_pending_flush: Promise<void> | null | undefined;
+  // eslint-disable-next-line no-var
+  var __portex_sync_inflight: Promise<PlatformDatabase> | null | undefined;
   // eslint-disable-next-line no-var
   var __portex_store_pg_pool: Pool | undefined;
   // eslint-disable-next-line no-var
@@ -3059,8 +3000,6 @@ async function getPgStatePool(): Promise<Pool | null> {
 function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
   const defaults = getInitialDatabaseDefaults();
   parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
-  parsed.buyerProfiles = Array.isArray(parsed.buyerProfiles) ? parsed.buyerProfiles : [];
-  parsed.profileMedia = Array.isArray(parsed.profileMedia) ? parsed.profileMedia : [];
   parsed.recurringBookings = Array.isArray(parsed.recurringBookings) ? parsed.recurringBookings : defaults.recurringBookings;
   parsed.enterpriseApiKeys = Array.isArray(parsed.enterpriseApiKeys) ? parsed.enterpriseApiKeys : defaults.enterpriseApiKeys;
   parsed.referralTransactions = Array.isArray(parsed.referralTransactions) ? parsed.referralTransactions : defaults.referralTransactions;
@@ -3117,228 +3056,265 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
     return readPlatformDb();
   }
 
-  // Note: Do not share Promises across requests via globalThis; Cloudflare Workers
-  // forbids resolving a Promise created in a different request context.
-  if (backend === 'SUPABASE_REST') {
-    const sb = getSupabaseRestConfig()!;
+  if (globalThis.__portex_pending_flush) {
     try {
-      const res = await fetch(
-        `${sb.url}/rest/v1/portex_platform_state?key=eq.${encodeURIComponent(CLOUD_STATE_KEY)}&select=data`,
-        {
-          headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` },
+      await globalThis.__portex_pending_flush;
+    } catch {}
+  }
+
+  if (globalThis.__portex_sync_inflight && !force) {
+    return globalThis.__portex_sync_inflight;
+  }
+
+  const run = (async () => {
+    if (backend === 'SUPABASE_REST') {
+      const sb = getSupabaseRestConfig()!;
+      try {
+        const res = await fetch(
+          `${sb.url}/rest/v1/portex_platform_state?key=eq.${encodeURIComponent(CLOUD_STATE_KEY)}&select=data`,
+          {
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` },
+            cache: 'no-store',
+          }
+        );
+        if (res.ok) {
+          const rows = (await res.json()) as Array<{ data?: PlatformDatabase }>;
+          const data = Array.isArray(rows) ? rows[0]?.data : undefined;
+          if (data && Array.isArray(data.users) && Array.isArray(data.vehicleCategories)) {
+            const normalized = hydrateParsedDatabase(data);
+            globalThis.__portex_platform_db = normalized;
+            return normalized;
+          }
+          const fresh = readPlatformDb();
+          await flushPlatformDbToCloud(fresh);
+          return fresh;
+        }
+        console.error('[PORTEX SUPABASE] Sync read failed:', res.status, await res.text());
+      } catch (err) {
+        console.error('[PORTEX SUPABASE] Sync read error:', err);
+      }
+      return readPlatformDb();
+    }
+
+    if (backend === 'POSTGRESQL') {
+      try {
+        const pool = await getPgStatePool();
+        if (pool) {
+          const res = await pool.query(`SELECT data FROM portex_platform_state WHERE key = $1 LIMIT 1`, [
+            CLOUD_STATE_KEY,
+          ]);
+          if (res.rows.length > 0 && res.rows[0].data) {
+            const parsed = res.rows[0].data as PlatformDatabase;
+            if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
+              const normalized = hydrateParsedDatabase(parsed);
+              globalThis.__portex_platform_db = normalized;
+              try {
+                fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
+              } catch {}
+              return normalized;
+            }
+          } else {
+            const fresh = readPlatformDb();
+            await flushPlatformDbToCloud(fresh);
+            return fresh;
+          }
+        }
+      } catch (err) {
+        console.error('[PORTEX PG] Sync read fallback:', err);
+      }
+      return readPlatformDb();
+    }
+
+    if (backend === 'REDIS_REST') {
+      const redis = getRedisRestConfig()!;
+      try {
+        const res = await fetch(`${redis.url}/get/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
+          headers: { Authorization: `Bearer ${redis.token}` },
           cache: 'no-store',
+        });
+        if (res.ok) {
+          const json = (await res.json()) as { result?: string | null };
+          if (typeof json.result === 'string' && json.result.length > 2) {
+            const parsed = JSON.parse(json.result) as PlatformDatabase;
+            if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
+              const normalized = hydrateParsedDatabase(parsed);
+              globalThis.__portex_platform_db = normalized;
+              try {
+                fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
+              } catch {}
+              return normalized;
+            }
+          } else if (json.result === null) {
+            const fresh = readPlatformDb();
+            await flushPlatformDbToCloud(fresh);
+            return fresh;
+          }
         }
-      );
-      if (res.ok) {
-        const rows = (await res.json()) as Array<{ data?: PlatformDatabase }>;
-        const data = Array.isArray(rows) ? rows[0]?.data : undefined;
-        if (data && Array.isArray(data.users) && Array.isArray(data.vehicleCategories)) {
-          const normalized = hydrateParsedDatabase(data);
-          globalThis.__portex_platform_db = normalized;
-          return normalized;
-        }
-        const fresh = readPlatformDb();
-        await flushPlatformDbToCloud(fresh);
-        return fresh;
+      } catch (err) {
+        console.error('[PORTEX REDIS] Sync read fallback:', err);
       }
-      console.error('[PORTEX SUPABASE] Sync read failed:', res.status, await res.text());
-    } catch (err) {
-      console.error('[PORTEX SUPABASE] Sync read error:', err);
+      return readPlatformDb();
     }
-    return readPlatformDb();
-  }
 
-  if (backend === 'POSTGRESQL') {
-    try {
-      const pool = await getPgStatePool();
-      if (pool) {
-        const res = await pool.query(`SELECT data FROM portex_platform_state WHERE key = $1 LIMIT 1`, [
-          CLOUD_STATE_KEY,
-        ]);
-        if (res.rows.length > 0 && res.rows[0].data) {
-          const parsed = res.rows[0].data as PlatformDatabase;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await blobGet(BLOB_DB_PATHNAME, {
+          access: 'private',
+          useCache: false,
+          ifNoneMatch: !force && attempt === 0 ? globalThis.__portex_blob_etag : undefined,
+        });
+
+        if (!res) {
+          const fresh = readPlatformDb();
+          await flushPlatformDbToCloud(fresh);
+          return fresh;
+        }
+
+        if (res.statusCode === 304 && globalThis.__portex_platform_db) {
+          return globalThis.__portex_platform_db;
+        }
+
+        if (res.statusCode === 200 && res.stream) {
+          const rawText = await new Response(res.stream).text();
+          const parsed = JSON.parse(rawText) as PlatformDatabase;
           if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
             const normalized = hydrateParsedDatabase(parsed);
             globalThis.__portex_platform_db = normalized;
+            globalThis.__portex_blob_etag = res.blob.etag;
             try {
               fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
             } catch {}
             return normalized;
           }
+        }
+      } catch (err: any) {
+        const msg = String(err?.message || err);
+        if (msg.includes('403')) {
+          console.error('[PORTEX BLOB] Blob store access denied (403):', msg);
+          break;
+        }
+        if (attempt === 2) {
+          console.error('[PORTEX BLOB] Sync read fallback after 3 attempts:', err);
         } else {
-          const fresh = readPlatformDb();
-          await flushPlatformDbToCloud(fresh);
-          return fresh;
+          await waitMs(150 * (attempt + 1));
         }
       }
-    } catch (err) {
-      console.error('[PORTEX PG] Sync read fallback:', err);
     }
     return readPlatformDb();
-  }
+  })();
 
-  if (backend === 'REDIS_REST') {
-    const redis = getRedisRestConfig()!;
-    try {
-      const res = await fetch(`${redis.url}/get/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
-        headers: { Authorization: `Bearer ${redis.token}` },
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const json = (await res.json()) as { result?: string | null };
-        if (typeof json.result === 'string' && json.result.length > 2) {
-          const parsed = JSON.parse(json.result) as PlatformDatabase;
-          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
-            const normalized = hydrateParsedDatabase(parsed);
-            globalThis.__portex_platform_db = normalized;
-            try {
-              fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
-            } catch {}
-            return normalized;
-          }
-        } else if (json.result === null) {
-          const fresh = readPlatformDb();
-          await flushPlatformDbToCloud(fresh);
-          return fresh;
-        }
-      }
-    } catch (err) {
-      console.error('[PORTEX REDIS] Sync read fallback:', err);
-    }
-    return readPlatformDb();
-  }
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await blobGet(BLOB_DB_PATHNAME, {
-        access: 'private',
-        useCache: false,
-        ifNoneMatch: !force && attempt === 0 ? globalThis.__portex_blob_etag : undefined,
-      });
-
-      if (!res) {
-        const fresh = readPlatformDb();
-        await flushPlatformDbToCloud(fresh);
-        return fresh;
-      }
-
-      if (res.statusCode === 304 && globalThis.__portex_platform_db) {
-        return globalThis.__portex_platform_db;
-      }
-
-      if (res.statusCode === 200 && res.stream) {
-        const rawText = await new Response(res.stream).text();
-        const parsed = JSON.parse(rawText) as PlatformDatabase;
-        if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
-          const normalized = hydrateParsedDatabase(parsed);
-          globalThis.__portex_platform_db = normalized;
-          globalThis.__portex_blob_etag = res.blob.etag;
-          try {
-            fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
-          } catch {}
-          return normalized;
-        }
-      }
-    } catch (err: any) {
-      const msg = String(err?.message || err);
-      if (msg.includes('403')) {
-        console.error('[PORTEX BLOB] Blob store access denied (403):', msg);
-        break;
-      }
-      if (attempt === 2) {
-        console.error('[PORTEX BLOB] Sync read fallback after 3 attempts:', err);
-      } else {
-        await waitMs(150 * (attempt + 1));
-      }
+  globalThis.__portex_sync_inflight = run;
+  try {
+    return await run;
+  } finally {
+    if (globalThis.__portex_sync_inflight === run) {
+      globalThis.__portex_sync_inflight = null;
     }
   }
-  return readPlatformDb();
 }
 
 export async function flushPlatformDbToCloud(explicitDb?: PlatformDatabase): Promise<void> {
   const backend = getActiveCloudBackend();
   if (backend === 'LOCAL_JSON') return;
 
-  const dbToWrite = explicitDb || readPlatformDb();
-  if (backend === 'SUPABASE_REST') {
-    const sb = getSupabaseRestConfig()!;
-    try {
-      const res = await fetch(`${sb.url}/rest/v1/portex_platform_state?on_conflict=key`, {
-        method: 'POST',
-        headers: {
-          apikey: sb.key,
-          Authorization: `Bearer ${sb.key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates,return=minimal',
-        },
-        body: JSON.stringify([
-          { key: CLOUD_STATE_KEY, data: dbToWrite, updated_at: new Date().toISOString() },
-        ]),
-      });
-      if (!res.ok) {
-        console.error('[PORTEX SUPABASE] Flush failed:', res.status, await res.text());
+  const previous = globalThis.__portex_pending_flush;
+  const run = (async () => {
+    if (previous) {
+      try {
+        await previous;
+      } catch {}
+    }
+
+    const dbToWrite = explicitDb || readPlatformDb();
+    if (backend === 'SUPABASE_REST') {
+      const sb = getSupabaseRestConfig()!;
+      try {
+        const res = await fetch(`${sb.url}/rest/v1/portex_platform_state?on_conflict=key`, {
+          method: 'POST',
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal',
+          },
+          body: JSON.stringify([
+            { key: CLOUD_STATE_KEY, data: dbToWrite, updated_at: new Date().toISOString() },
+          ]),
+        });
+        if (!res.ok) {
+          console.error('[PORTEX SUPABASE] Flush failed:', res.status, await res.text());
+        }
+      } catch (err) {
+        console.error('[PORTEX SUPABASE] Flush error:', err);
       }
-    } catch (err) {
-      console.error('[PORTEX SUPABASE] Flush error:', err);
-    }
-    return;
-  }
-
-  if (backend === 'POSTGRESQL') {
-    try {
-      const pool = await getPgStatePool();
-      if (pool) {
-        await pool.query(
-          `INSERT INTO portex_platform_state (key, data, updated_at)
-           VALUES ($1, $2::jsonb, NOW())
-           ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
-          [CLOUD_STATE_KEY, JSON.stringify(dbToWrite)]
-        );
-      }
-    } catch (err) {
-      console.error('[PORTEX PG] Failed persisting platform DB to Postgres:', err);
-    }
-    return;
-  }
-
-  if (backend === 'REDIS_REST') {
-    const redis = getRedisRestConfig()!;
-    try {
-      await fetch(`${redis.url}/set/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${redis.token}`,
-          'Content-Type': 'text/plain',
-        },
-        body: JSON.stringify(dbToWrite),
-      });
-    } catch (err) {
-      console.error('[PORTEX REDIS] Failed persisting platform DB to Redis:', err);
-    }
-    return;
-  }
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await blobPut(BLOB_DB_PATHNAME, JSON.stringify(dbToWrite), {
-        access: 'private',
-        allowOverwrite: true,
-        addRandomSuffix: false,
-        contentType: 'application/json',
-      });
-      globalThis.__portex_blob_etag = res.etag;
       return;
-    } catch (err: any) {
-      const msg = String(err?.message || err);
-      if (msg.includes('403')) {
-        console.error('[PORTEX BLOB] Blob store write denied (403):', msg);
+    }
+
+    if (backend === 'POSTGRESQL') {
+      try {
+        const pool = await getPgStatePool();
+        if (pool) {
+          await pool.query(
+            `INSERT INTO portex_platform_state (key, data, updated_at)
+             VALUES ($1, $2::jsonb, NOW())
+             ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+            [CLOUD_STATE_KEY, JSON.stringify(dbToWrite)]
+          );
+        }
+      } catch (err) {
+        console.error('[PORTEX PG] Failed persisting platform DB to Postgres:', err);
+      }
+      return;
+    }
+
+    if (backend === 'REDIS_REST') {
+      const redis = getRedisRestConfig()!;
+      try {
+        await fetch(`${redis.url}/set/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${redis.token}`,
+            'Content-Type': 'text/plain',
+          },
+          body: JSON.stringify(dbToWrite),
+        });
+      } catch (err) {
+        console.error('[PORTEX REDIS] Failed persisting platform DB to Redis:', err);
+      }
+      return;
+    }
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await blobPut(BLOB_DB_PATHNAME, JSON.stringify(dbToWrite), {
+          access: 'private',
+          allowOverwrite: true,
+          addRandomSuffix: false,
+          contentType: 'application/json',
+        });
+        globalThis.__portex_blob_etag = res.etag;
         return;
+      } catch (err: any) {
+        const msg = String(err?.message || err);
+        if (msg.includes('403')) {
+          console.error('[PORTEX BLOB] Blob store write denied (403):', msg);
+          return;
+        }
+        if (attempt === 2) {
+          console.error('[PORTEX BLOB] Failed persisting platform DB to Vercel Blob after 3 attempts:', err);
+        } else {
+          await waitMs(200 * (attempt + 1));
+        }
       }
-      if (attempt === 2) {
-        console.error('[PORTEX BLOB] Failed persisting platform DB to Vercel Blob after 3 attempts:', err);
-      } else {
-        await waitMs(200 * (attempt + 1));
-      }
+    }
+  })();
+
+  globalThis.__portex_pending_flush = run;
+  try {
+    await run;
+  } finally {
+    if (globalThis.__portex_pending_flush === run) {
+      globalThis.__portex_pending_flush = null;
     }
   }
 }

@@ -43,40 +43,9 @@ export interface SavedAddressRecord {
   pincode: string;
   lat: number;
   lng: number;
-  recipientName?: string;
-  mobile?: string;
   contactName?: string;
   contactPhone?: string;
   isDefault: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface BuyerProfileRecord {
-  id: string;
-  userId: string;
-  displayName: string;
-  defaultAddressId?: string | null;
-  preferredCity: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type ProfileImageKind = 'USER_PROFILE' | 'SELLER_PROFILE' | 'SHOP_LOGO';
-
-export interface ProfileMediaRecord {
-  id: string;
-  userId: string;
-  kind: ProfileImageKind;
-  folder: 'profiles' | 'sellers' | 'shop_logos';
-  filename: string;
-  storagePath: string;
-  publicUrl: string;
-  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
-  sizeBytes: number;
-  dataBase64?: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface SavedPaymentMethodRecord {
@@ -97,12 +66,7 @@ export interface PlatformUserRecord {
   passwordHash: string;
   avatarUrl: string;
   role: UserRole;
-  gender?: 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY' | '';
-  dateOfBirth?: string;
-  address?: string;
   city: string;
-  state?: string;
-  pincode?: string;
   isVerified: boolean;
   phoneVerified: boolean;
   emailVerified: boolean;
@@ -124,7 +88,6 @@ export interface PlatformUserRecord {
     whatsapp: boolean;
   };
   createdAt: string;
-  updatedAt?: string;
 }
 
 export interface PlatformSessionRecord {
@@ -242,19 +205,11 @@ export interface DriverPartnerRecord {
 export interface SellerPartnerRecord {
   id: string;
   userId: string;
-  sellerName?: string;
   storeName: string;
-  description?: string;
   badgeType: string;
   kycStatus: KycApprovalStatus;
   address?: string;
-  city?: string;
-  state?: string;
-  pincode?: string;
-  contactNumber?: string;
-  businessEmail?: string;
   profilePhotoUrl?: string;
-  shopLogoUrl?: string;
   identityDocType?: string;
   identityDocNumber?: string;
   identityDocUrl?: string;
@@ -271,8 +226,6 @@ export interface SellerPartnerRecord {
   totalRevenue: number;
   responseRate: number;
   trustScore: number;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export interface VehicleCategoryConfig {

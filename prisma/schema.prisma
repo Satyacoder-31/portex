@@ -149,7 +149,6 @@ model User {
 
   sessions            UserSession[]
   profile             Profile?
-  buyerProfile        BuyerProfile?
   sellerProfile       Seller?
   driverProfile       Driver?
   kycDocuments        KycDocument[]
@@ -217,10 +216,6 @@ model Profile {
   id           String  @id @default(uuid())
   userId       String  @unique
   user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  profileImage String?
-  gender       String?
-  dateOfBirth  String?
-  address      String?
   bio          String?
   city         String?
   state        String?
@@ -232,32 +227,11 @@ model Profile {
   savedMethods Json?   // Masked tokenized payment methods
 }
 
-model BuyerProfile {
-  id               String   @id @default(uuid())
-  userId           String   @unique
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  displayName      String
-  defaultAddressId String?
-  preferredCity    String   @default("Lucknow")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-}
-
 model Seller {
   id              String    @id @default(uuid())
   userId          String    @unique
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  sellerName      String?
   storeName       String
-  description     String?
-  sellerImage     String?
-  shopLogo        String?
-  contactNumber   String?
-  businessEmail   String?
-  businessAddress String?
-  city            String?
-  state           String?
-  pincode         String?
   badgeType       String    @default("STANDARD_SELLER")
   responseRate    Float     @default(98.5)
   avgResponseTime String    @default("< 15 mins")
@@ -271,8 +245,6 @@ model Seller {
   gstin           String?
   totalSalesCount Int       @default(0)
   totalRevenue    Decimal   @default(0) @db.Decimal(12, 2)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
   settlements     SellerSettlement[]
 }
 
@@ -788,21 +760,18 @@ model Favorite {
 }
 
 model Address {
-  id            String   @id @default(uuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tag           String   @default("Home")
-  recipientName String?
-  mobile        String?
-  line1         String
-  line2         String?
-  city          String
-  state         String
-  pincode       String
-  lat           Float?
-  lng           Float?
-  isDefault     Boolean  @default(false)
-  createdAt     DateTime @default(now())
+  id        String  @id @default(uuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tag       String  @default("Home")
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  lat       Float?
+  lng       Float?
+  isDefault Boolean @default(false)
 }
 
 model Review {

@@ -567,14 +567,6 @@ export default function Navbar() {
                         <span>Admin &amp; Business GST</span>
                       </Link>
                       <Link
-                        href="/profile"
-                        onClick={() => setShowProfileDropdown(false)}
-                        className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 dark:text-sky-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
-                      >
-                        <UserIcon className="w-4 h-4 text-indigo-500" />
-                        <span>Buyer &amp; Seller Profile</span>
-                      </Link>
-                      <Link
                         href="/dashboard?tab=profile"
                         onClick={() => setShowProfileDropdown(false)}
                         className="w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 flex items-center gap-2 transition-colors"
@@ -752,18 +744,6 @@ export default function Navbar() {
                       </span>
                     </div>
                     <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </Link>
-
-                  <Link
-                    href="/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full py-2 px-3 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-sky-300 font-bold text-xs rounded-xl flex items-center justify-between transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <UserIcon className="w-4 h-4 text-indigo-500" />
-                      <span>Buyer &amp; Seller Profile</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
                   </Link>
 
                   <Link
