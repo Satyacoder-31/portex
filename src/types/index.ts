@@ -2,7 +2,7 @@ export type UserRole = 'BUYER' | 'SELLER' | 'DRIVER' | 'ADMIN' | 'ENTERPRISE';
 
 export type ListingCondition = 'BRAND_NEW' | 'LIKE_NEW' | 'EXCELLENT' | 'GOOD' | 'FAIR';
 
-export type ListingStatus = 'ACTIVE' | 'RESERVED' | 'SOLD' | 'EXPIRED';
+export type ListingStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'ACTIVE' | 'PAUSED' | 'RESERVED' | 'SOLD' | 'EXPIRED' | 'REJECTED';
 
 export type DeliveryVehicleType =
   | 'TWO_WHEELER'

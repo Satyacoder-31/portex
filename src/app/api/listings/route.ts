@@ -270,7 +270,7 @@ export async function PATCH(request: Request) {
       if (typeof partial.description === 'string') target.description = partial.description;
       if (typeof partial.price === 'number') target.price = partial.price;
       if (partial.recommendedVehicle) target.recommendedVehicle = partial.recommendedVehicle;
-      if (partial.status && ['ACTIVE', 'PAUSED', 'DRAFT'].includes(partial.status)) {
+      if (partial.status && ['ACTIVE', 'PAUSED', 'DRAFT', 'SOLD'].includes(partial.status)) {
         if (partial.status === 'ACTIVE' && target.verificationStatus !== 'APPROVED' && !isAdmin) {
           return { ok: false, status: 400, error: 'Listing requires Admin approval before publishing.' };
         }

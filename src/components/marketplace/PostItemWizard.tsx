@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   X,
+  Check,
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
@@ -1013,52 +1014,28 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
 
         {/* Step 8: Publish & Success Screen */}
         {step === 8 && (
-          <div className="text-center py-6 space-y-5 animate-in fade-in">
+          <div className="text-center py-10 px-4 space-y-6 animate-in fade-in">
             {publishedListingId ? (
-              <div className="space-y-4">
-                <div className="w-16 h-16 rounded-full bg-indigo-500/20 text-indigo-500 flex items-center justify-center mx-auto shadow-lg">
-                  <Sparkles className="w-10 h-10" />
+              <div className="max-w-md mx-auto space-y-5">
+                <div className="w-24 h-24 rounded-full bg-teal-700 dark:bg-teal-600 text-white flex items-center justify-center mx-auto shadow-xl shadow-teal-700/25">
+                  <Check className="w-12 h-12 stroke-[3]" />
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400 font-bold text-xs border border-indigo-500/30 mx-auto">
-                  <span>
+
+                <div className="space-y-1.5">
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-teal-700 dark:text-teal-400 tracking-tight">
+                    Congratulations!
+                  </h3>
+                  <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    Your Ad posting is completed
+                  </p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
                     {publishedVerificationStatus === 'APPROVED'
-                      ? 'Live on Buyer Marketplace'
-                      : 'Awaiting Admin Verification'}
-                  </span>
+                      ? 'Your ad is now live on TradeSquare!'
+                      : 'It will be live soon...'}
+                  </p>
                 </div>
-                <h3 className="text-2xl font-black text-slate-900 dark:text-white">
-                  {publishedVerificationStatus === 'APPROVED'
-                    ? 'Product Published to Marketplace!'
-                    : 'Product Submitted for Admin Verification!'}
-                </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  {publishedVerificationStatus === 'APPROVED'
-                    ? 'Your listing is now live on the Buyer Marketplace and ready for instant PORTEX Cargo pickup or self-pickup orders.'
-                    : 'Your product has been submitted and queued for Admin review. Once verified, it will automatically go LIVE to buyers in the marketplace.'}
-                </p>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3 flex-wrap">
-                  <Link
-                    href={`/listings/${publishedListingId}`}
-                    onClick={() => { if (onClose) onClose(); }}
-                    className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>
-                      {publishedVerificationStatus === 'APPROVED'
-                        ? 'View Live Listing'
-                        : 'View Pending Submission'}
-                    </span>
-                  </Link>
-
-                  <Link
-                    href="/dashboard?tab=seller"
-                    onClick={() => { if (onClose) onClose(); }}
-                    className="w-full sm:w-auto px-5 py-3 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 text-slate-900 dark:text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2"
-                  >
-                    <span>Seller Hub &amp; Verification</span>
-                  </Link>
-
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-4 flex-wrap">
                   <button
                     type="button"
                     onClick={() => {
@@ -1066,9 +1043,35 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                       router.push('/dashboard?tab=listings');
                       if (onClose) onClose();
                     }}
-                    className="w-full sm:w-auto px-5 py-3 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-200 cursor-pointer"
+                    className="w-full sm:w-auto px-6 py-3 bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
-                    <span>Manage in Seller Dashboard</span>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Go to My Ads</span>
+                  </button>
+
+                  <Link
+                    href={`/listings/${publishedListingId}`}
+                    onClick={() => { if (onClose) onClose(); }}
+                    className="w-full sm:w-auto px-5 py-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 flex items-center justify-center gap-1.5"
+                  >
+                    <Eye className="w-4 h-4 text-teal-600" />
+                    <span>{publishedVerificationStatus === 'APPROVED' ? 'Preview Live Ad' : 'View Ad Status'}</span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      submitIdRef.current = null;
+                      setPublishedListingId(null);
+                      setTitle('');
+                      setDescription('');
+                      setPrice('');
+                      setOriginalPrice('');
+                      setStep(1);
+                    }}
+                    className="w-full sm:w-auto px-4 py-3 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400 cursor-pointer"
+                  >
+                    + Post Another Ad
                   </button>
                 </div>
               </div>

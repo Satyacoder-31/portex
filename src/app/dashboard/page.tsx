@@ -34,6 +34,9 @@ import {
   Save,
   X,
   Building2,
+  Search,
+  MoreVertical,
+  Phone,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import ListingCard from '@/components/marketplace/ListingCard';
@@ -67,9 +70,11 @@ function DashboardContent() {
     refreshAuthContext,
     switchProfileMode,
     listings,
+    updateListing,
     deleteListing,
     verifyListing,
     favorites,
+    conversations,
     deliveries,
     updateDeliveryStatus,
     openAuthModal,
@@ -86,6 +91,54 @@ function DashboardContent() {
   const [activeTab, setActiveTab] = useState<string>(urlTab || 'profile');
   const [selectedInvoiceBooking, setSelectedInvoiceBooking] = useState<DeliveryBooking | null>(null);
   const [cancellingBookingId, setCancellingBookingId] = useState<string | null>(null);
+  const [adsSearchOpen, setAdsSearchOpen] = useState(false);
+  const [adsSearchQuery, setAdsSearchQuery] = useState('');
+  const [adsStatusFilter, setAdsStatusFilter] = useState<'ALL' | 'ACTIVE' | 'PENDING' | 'SOLD' | 'PAUSED'>('ALL');
+  const [openAdMenuId, setOpenAdMenuId] = useState<string | null>(null);
+  const [packagesModalListing, setPackagesModalListing] = useState<{ id: string; title: string } | null>(null);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<any[]>([]);
+  const [activeSubPlan, setActiveSubPlan] = useState<any>(null);
+  const [loadingPlans, setLoadingPlans] = useState(false);
+  const [subscribingCode, setSubscribingCode] = useState<string | null>(null);
+
+  const openPackagesModal = async (listing: { id: string; title: string }) => {
+    setPackagesModalListing(listing);
+    setLoadingPlans(true);
+    try {
+      const res = await fetch('/api/subscriptions', { cache: 'no-store' });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSubscriptionPlans(data.plans || []);
+        setActiveSubPlan(data.activeSubscription || null);
+      }
+    } catch {
+      // keep existing state
+    } finally {
+      setLoadingPlans(false);
+    }
+  };
+
+  const handleSubscribePlan = async (planCode: string) => {
+    setSubscribingCode(planCode);
+    try {
+      const res = await fetch('/api/subscriptions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planCode, paymentMethod: 'UPI' }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Could not activate package.');
+        return;
+      }
+      setActiveSubPlan(data.subscription || null);
+      showToast(`Activated ${data.subscription?.planName || planCode} package!`);
+    } catch {
+      showToast('Network error activating package.');
+    } finally {
+      setSubscribingCode(null);
+    }
+  };
 
   const handleCancelBookingFromDashboard = async (deliveryId: string) => {
     setCancellingBookingId(deliveryId);
@@ -1383,13 +1436,42 @@ function DashboardContent() {
       {/* ========================================================
           COMMON / BUYER SPECIFIC TABS
          ======================================================== */}
-      {activeTab === 'listings' && (
+      {activeTab === 'listings' && (() => {
+        const formatAdDate = (isoStr?: string) => {
+          const d = isoStr ? new Date(isoStr) : new Date();
+          if (Number.isNaN(d.getTime())) return '18 DEC 2026';
+          return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+        };
+
+        const filteredMyListings = myListings.filter(item => {
+          const verif = item.verificationStatus || 'APPROVED';
+          const matchesQuery =
+            !adsSearchQuery.trim() ||
+            item.title.toLowerCase().includes(adsSearchQuery.trim().toLowerCase()) ||
+            item.category.toLowerCase().includes(adsSearchQuery.trim().toLowerCase());
+          if (!matchesQuery) return false;
+          if (adsStatusFilter === 'ALL') return true;
+          if (adsStatusFilter === 'PENDING') return verif === 'PENDING' && item.status !== 'SOLD';
+          if (adsStatusFilter === 'SOLD') return item.status === 'SOLD';
+          if (adsStatusFilter === 'PAUSED') return item.status === 'PAUSED' || verif === 'REJECTED';
+          if (adsStatusFilter === 'ACTIVE') return verif === 'APPROVED' && item.status === 'ACTIVE';
+          return true;
+        });
+
+        return (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              My Ads &amp; Active Store Catalog ({myListings.length})
-            </h3>
-            <div className="flex items-center gap-2">
+          {/* OLX-Style My Ads Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-zinc-800">
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-extrabold text-lg sm:text-xl text-slate-900 dark:text-white tracking-tight">
+                My Ads
+              </h3>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-slate-300 text-xs font-bold">
+                {myListings.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
               {(sellerData?.sellerProfile?.kycStatus || ctxSellerProfile?.kycStatus) !== 'APPROVED' && (
                 <button
                   type="button"
@@ -1399,86 +1481,266 @@ function DashboardContent() {
                   Complete Seller KYC to Publish
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => setAdsSearchOpen(prev => !prev)}
+                className="p-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-zinc-800 cursor-pointer"
+                title="Search My Ads"
+              >
+                <Search className="w-4 h-4" />
+              </button>
               <Link
                 href="/sell"
-                className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-sm"
+                className="py-2 px-3.5 bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-extrabold rounded-xl flex items-center gap-1.5 shadow-sm"
               >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>+ Post Ad</span>
+                <PlusCircle className="w-4 h-4" />
+                <span>Post Ad</span>
               </Link>
             </div>
           </div>
 
-          {myListings.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {myListings.map(item => {
-                const isApproved = (item.verificationStatus || 'APPROVED') === 'APPROVED';
+          {/* Search & Status Filter Strip */}
+          {(adsSearchOpen || adsSearchQuery) && (
+            <div className="relative animate-in fade-in">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+              <input
+                type="text"
+                value={adsSearchQuery}
+                onChange={e => setAdsSearchQuery(e.target.value)}
+                placeholder="Search your ads by title or category..."
+                className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+              {adsSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setAdsSearchQuery('')}
+                  className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {([
+              { id: 'ALL', label: `All (${myListings.length})` },
+              { id: 'ACTIVE', label: 'Active' },
+              { id: 'PENDING', label: 'Pending' },
+              { id: 'PAUSED', label: 'Paused / Rejected' },
+              { id: 'SOLD', label: 'Sold' },
+            ] as const).map(f => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setAdsStatusFilter(f.id)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                  adsStatusFilter === f.id
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
+                    : 'bg-white dark:bg-zinc-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          {filteredMyListings.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {filteredMyListings.map(item => {
+                const verif = item.verificationStatus || 'APPROVED';
                 const isSold = item.status === 'SOLD';
+                const isPaused = item.status === 'PAUSED' || item.status === 'DRAFT';
+                const isRejected = verif === 'REJECTED';
+                const isPending = verif === 'PENDING' && !isSold && !isRejected;
+                const isLive = verif === 'APPROVED' && item.status === 'ACTIVE';
+
+                const createdTs = item.createdAt ? new Date(item.createdAt).getTime() : Date.now();
+                const expiryIso =
+                  item.expiresAt ||
+                  new Date((Number.isNaN(createdTs) ? Date.now() : createdTs) + 30 * 86400 * 1000).toISOString();
+
+                const statusBadge = isSold
+                  ? { label: 'SOLD', cls: 'bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-200', note: 'This item has been marked as sold' }
+                  : isRejected
+                  ? { label: 'REJECTED', cls: 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300', note: 'Rejected during moderation review — check details' }
+                  : isPending
+                  ? { label: 'PENDING', cls: 'bg-slate-200/90 dark:bg-zinc-700/80 text-slate-700 dark:text-slate-200', note: 'This ad is being processed and it will be live soon' }
+                  : isPaused
+                  ? { label: 'PAUSED', cls: 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300', note: 'This ad is paused and hidden from TradeSquare buyers' }
+                  : { label: 'ACTIVE', cls: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300', note: 'This ad is active and visible on TradeSquare' };
+
+                const imgSrc =
+                  item.images[0] ||
+                  'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=600&q=80';
+                const listingChatsCount = conversations.filter(c => c.listingId === item.id).length;
 
                 return (
                   <div
                     key={item.id}
-                    className="bg-white dark:bg-[#0e0e12] rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-sm hover:border-indigo-500/40 transition-all flex flex-col justify-between"
+                    className="bg-white dark:bg-[#121318] rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-visible shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative"
                   >
-                    <div className="relative aspect-video">
+                    {/* Top Blurred-Backdrop Image Hero + Date Validity Banner */}
+                    <div className="relative h-44 bg-zinc-900 rounded-t-2xl overflow-hidden">
                       <img
-                        src={item.images[0] || 'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=600&q=80'}
+                        src={imgSrc}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-45"
+                      />
+                      <img
+                        src={imgSrc}
                         alt={item.title}
                         onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=600&q=80';
+                          (e.currentTarget as HTMLImageElement).src =
+                            'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=600&q=80';
                         }}
-                        className="w-full h-full object-cover"
+                        className="relative z-10 w-full h-full object-contain"
                       />
-                      <div className="absolute top-2 left-2 flex items-center gap-1 flex-wrap">
-                        {isSold ? (
-                          <span className="bg-zinc-800 text-sky-300 text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm border border-indigo-500/40">
-                            ✓ SOLD &amp; CLOSED
-                          </span>
-                        ) : isApproved ? (
-                          <span className="bg-emerald-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm">
-                            ✓ LIVE ON BUYER SITE
-                          </span>
-                        ) : (
-                          <span className="bg-indigo-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1 animate-pulse">
-                            ⏳ PENDING ADMIN APPROVAL
-                          </span>
-                        )}
+                      <div className="absolute top-0 inset-x-0 z-20 bg-black/55 backdrop-blur-xs py-1 px-3 text-center text-[11px] font-bold tracking-wide text-white uppercase">
+                        FROM: {formatAdDate(item.createdAt)} - TO: {formatAdDate(expiryIso)}
                       </div>
                     </div>
 
-                    <div className="p-3 space-y-1">
-                      <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">
-                        {item.title}
-                      </h4>
-                      <div className="text-sm font-black text-indigo-500 dark:text-sky-400 font-mono">
-                        ₹{item.price.toLocaleString('en-IN')}
+                    {/* Card Body */}
+                    <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="space-y-2.5">
+                        {/* Status Pill + Three-Dot Menu */}
+                        <div className="flex items-center justify-between gap-2 relative">
+                          <span className={`px-3 py-0.5 rounded-full text-[11px] font-extrabold tracking-wide uppercase ${statusBadge.cls}`}>
+                            {statusBadge.label}
+                          </span>
+
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() => setOpenAdMenuId(prev => (prev === item.id ? null : item.id))}
+                              className="p-1.5 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                              aria-label="Ad options"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+
+                            {openAdMenuId === item.id && (
+                              <div className="absolute right-0 top-8 z-30 w-44 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 shadow-xl py-1 text-xs font-semibold">
+                                <Link
+                                  href={`/listings/${item.id}`}
+                                  onClick={() => setOpenAdMenuId(null)}
+                                  className="block px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-800"
+                                >
+                                  View Ad Details
+                                </Link>
+                                {!isSold && verif === 'APPROVED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      updateListing(item.id, { status: isPaused ? 'ACTIVE' : 'PAUSED' });
+                                      setOpenAdMenuId(null);
+                                      showToast(isPaused ? 'Ad activated on TradeSquare.' : 'Ad paused.');
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                                  >
+                                    {isPaused ? 'Activate Ad' : 'Pause Ad'}
+                                  </button>
+                                )}
+                                {!isSold && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      updateListing(item.id, { status: 'SOLD' });
+                                      setOpenAdMenuId(null);
+                                      showToast('Marked ad as Sold!');
+                                    }}
+                                    className="w-full text-left px-3 py-2 text-emerald-700 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                                  >
+                                    Mark as Sold
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenAdMenuId(null);
+                                    deleteListing(item.id);
+                                    showToast('Listing removed from My Ads');
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                                >
+                                  Delete Ad
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Vertical Bar Status Note */}
+                        <div className="border-l-2 border-slate-300 dark:border-zinc-700 pl-2.5 text-xs text-slate-600 dark:text-slate-300">
+                          {statusBadge.note}
+                        </div>
+
+                        {/* Price & Title */}
+                        <div>
+                          <div className="text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
+                            ₹ {item.price.toLocaleString('en-IN')}
+                          </div>
+                          <h4 className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
+                            {item.title}
+                          </h4>
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="p-3 pt-0 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          deleteListing(item.id);
-                          showToast('Listing removed from catalog');
-                        }}
-                        className="flex-1 py-1.5 text-[11px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
-                      >
-                        Delete
-                      </button>
+                      <div className="space-y-3 pt-1">
+                        {/* 4-Column OLX Stats Bar */}
+                        <div className="grid grid-cols-4 bg-slate-100 dark:bg-zinc-800/75 rounded-xl py-2.5 px-1 text-center">
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-slate-900 dark:text-white">{item.views ?? 0}</div>
+                            <div className="flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                              <Eye className="w-3 h-3" />
+                              <span>Views</span>
+                            </div>
+                          </div>
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-slate-900 dark:text-white">{listingChatsCount}</div>
+                            <div className="flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                              <MessageSquare className="w-3 h-3" />
+                              <span>Chats</span>
+                            </div>
+                          </div>
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-rose-700 dark:text-rose-400">0</div>
+                            <div className="flex items-center justify-center gap-1 text-[11px] text-rose-700/80 dark:text-rose-400/90">
+                              <Phone className="w-3 h-3" />
+                              <span>Calls</span>
+                            </div>
+                          </div>
+                          <div className="space-y-0.5">
+                            <div className="text-sm font-bold text-slate-900 dark:text-white">{item.likes ?? 0}</div>
+                            <div className="flex items-center justify-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                              <Heart className="w-3 h-3" />
+                              <span>Wishlist</span>
+                            </div>
+                          </div>
+                        </div>
 
-                      {!isApproved && !isSold ? (
-                        <span className="flex-1 py-1.5 text-center text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800">
-                          Awaiting Admin Approval
-                        </span>
-                      ) : (
-                        <Link
-                          href={`/listings/${item.id}`}
-                          className="flex-1 py-1.5 text-center text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors shadow-xs"
-                        >
-                          View Live &rarr;
-                        </Link>
-                      )}
+                        {/* View all packages button */}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openPackagesModal({ id: item.id, title: item.title })}
+                            className="flex-1 py-2.5 px-3 rounded-xl border-2 border-blue-800/80 dark:border-sky-400/70 text-blue-900 dark:text-sky-300 font-extrabold text-xs hover:bg-blue-50 dark:hover:bg-sky-950/30 transition-colors cursor-pointer"
+                          >
+                            View all packages
+                          </button>
+                          {isLive && (
+                            <Link
+                              href={`/listings/${item.id}`}
+                              className="py-2.5 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs flex items-center justify-center"
+                              title="Open live listing"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1486,14 +1748,110 @@ function DashboardContent() {
             </div>
           ) : (
             <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-2">
-              <p className="text-xs text-slate-500">No active listings yet.</p>
-              <Link href="/sell" className="inline-block py-2 px-4 bg-blue-600 text-white text-xs font-bold rounded-xl">
-                Post Your First Ad
+              <p className="text-xs text-slate-500">
+                {myListings.length === 0 ? 'No ads posted yet.' : 'No ads match your current search or filter.'}
+              </p>
+              <Link href="/sell" className="inline-block py-2 px-4 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl">
+                + Post Your First Ad
               </Link>
             </div>
           )}
+
+          {/* Boost & Packages Modal */}
+          {packagesModalListing && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
+              <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 dark:border-zinc-800 shadow-2xl space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="text-base font-black text-slate-900 dark:text-white">
+                      Seller Ad Packages &amp; Boost Plans
+                    </h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      For ad: <strong className="text-slate-800 dark:text-slate-200">{packagesModalListing.title}</strong>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPackagesModalListing(null)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {activeSubPlan && (
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 font-bold">
+                    Current Plan: {activeSubPlan.planName} (Active)
+                  </div>
+                )}
+
+                {loadingPlans ? (
+                  <div className="py-6 text-center text-xs text-slate-500">Loading available packages...</div>
+                ) : subscriptionPlans.length > 0 ? (
+                  <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    {subscriptionPlans.map((plan: any) => {
+                      const isCurrent = activeSubPlan?.planCode === plan.code;
+                      return (
+                        <div
+                          key={plan.code}
+                          className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-slate-50/70 dark:bg-zinc-800/50 flex items-center justify-between gap-3"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="font-extrabold text-sm text-slate-900 dark:text-white">{plan.name}</span>
+                              {plan.discountPercent > 0 && (
+                                <span className="px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-300 text-[10px] font-bold">
+                                  {plan.discountPercent}% Delivery Savings
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {plan.description || `${plan.durationDays} days validity`}
+                            </p>
+                          </div>
+
+                          <div className="text-right shrink-0 space-y-1">
+                            <div className="text-sm font-black text-slate-900 dark:text-white">
+                              ₹{Number(plan.priceMonthly || 0).toLocaleString('en-IN')}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isCurrent || subscribingCode === plan.code}
+                              onClick={() => handleSubscribePlan(plan.code)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
+                                isCurrent
+                                  ? 'bg-emerald-600/20 text-emerald-500 cursor-default'
+                                  : 'bg-blue-700 hover:bg-blue-800 text-white'
+                              }`}
+                            >
+                              {isCurrent ? 'Active' : subscribingCode === plan.code ? 'Activating...' : 'Select Plan'}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-zinc-800 text-xs text-slate-500">
+                    Standard 30-day free ad validity is currently active for all PORTEX listings.
+                  </div>
+                )}
+
+                <div className="flex justify-end pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setPackagesModalListing(null)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
       {(activeTab === 'deliveries' || activeTab === 'trips') && (
         <div className="space-y-4">
