@@ -45,7 +45,7 @@ function LoginForm() {
   const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
 
   // Sign In State
-  const [loginIdentifier, setLoginIdentifier] = useState('krishna.verma@example.com');
+  const [loginIdentifier, setLoginIdentifier] = useState('priya.patel@patelhome.in');
   const [loginPassword, setLoginPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -68,7 +68,8 @@ function LoginForm() {
   const [sandbox2faHint, setSandbox2faHint] = useState<string | null>(null);
 
   // Register Form State
-  const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole || 'BUYER');
+  const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole === 'SELLER' ? 'BUYER' : (initialRole || 'BUYER'));
+  const [includeSellerSetup, setIncludeSellerSetup] = useState(initialRole === 'SELLER');
   const [fullName, setFullName] = useState('');
   const [regPhone, setRegPhone] = useState('+91 ');
   const [regEmail, setRegEmail] = useState('');
@@ -121,7 +122,7 @@ function LoginForm() {
       case 'DRIVER':
         return '/driver';
       case 'SELLER':
-        return '/dashboard?tab=listings';
+        return '/dashboard';
       case 'ENTERPRISE':
         return '/deliver';
       case 'BUYER':
@@ -355,13 +356,17 @@ function LoginForm() {
       return;
     }
 
+    const effectiveRole: UserRole = selectedRole === 'BUYER' && includeSellerSetup ? 'SELLER' : selectedRole;
+    const isMarketplaceSeller = effectiveRole === 'SELLER';
+
     setLoading(true);
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          role: selectedRole,
+          role: effectiveRole,
+          activateBuyerToo: isMarketplaceSeller ? true : undefined,
           fullName: fullName.trim(),
           phone: regPhone.trim(),
           email: regEmail.trim().toLowerCase(),
@@ -370,12 +375,12 @@ function LoginForm() {
           businessName: businessName || undefined,
           gstin: gstin || undefined,
           storeName: sellerStoreName || undefined,
-          sellerType: selectedRole === 'SELLER' ? sellerType : undefined,
+          sellerType: isMarketplaceSeller ? sellerType : undefined,
           storeDescription: sellerDescription || undefined,
           address: sellerAddress || undefined,
-          buyerPhotoUrl: selectedRole === 'BUYER' && buyerPhotoUrl ? buyerPhotoUrl : undefined,
-          sellerPhotoUrl: selectedRole === 'SELLER' && sellerPhotoUrl ? sellerPhotoUrl : undefined,
-          shopLogoUrl: selectedRole === 'SELLER' && shopLogoUrl ? shopLogoUrl : undefined,
+          buyerPhotoUrl: (selectedRole === 'BUYER' || isMarketplaceSeller) && buyerPhotoUrl ? buyerPhotoUrl : undefined,
+          sellerPhotoUrl: isMarketplaceSeller && sellerPhotoUrl ? sellerPhotoUrl : undefined,
+          shopLogoUrl: isMarketplaceSeller && shopLogoUrl ? shopLogoUrl : undefined,
           upiId: sellerUpi || undefined,
           panNumber: selectedRole === 'DRIVER' ? driverPan : sellerPan,
           bankAccountNo: selectedRole === 'DRIVER' ? driverBankAcc : sellerBankAcc,
@@ -397,7 +402,7 @@ function LoginForm() {
         setErrorMessage(data.error || 'Registration failed.');
         return;
       }
-      const mapped = syncServerUserToClient(data, selectedRole);
+      const mapped = syncServerUserToClient(data, effectiveRole);
       registerUser(mapped);
       confetti({ particleCount: 95, spread: 85, origin: { y: 0.6 } });
       if (data.pendingApproval) {
@@ -586,7 +591,7 @@ function LoginForm() {
                   Welcome back
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Enter your credentials to access your PORTEX workspace
+                  One unified OLX-style login for Buyers &amp; Sellers, plus Fleet Drivers &amp; B2B Partners
                 </p>
               </div>
 
@@ -626,29 +631,20 @@ function LoginForm() {
                   </div>
                 </div>
 
-                {/* 5-Role Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {/* Unified Marketplace + Role Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {[
                     {
-                      role: 'BUYER' as UserRole,
-                      title: 'Consumer Buyer',
-                      badge: '🛒 Buyer Persona',
-                      badgeStyle: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
-                      email: 'krishna.verma@example.com',
-                      password: 'password123',
-                      dest: '/marketplace',
-                      desc: 'Browse TradeSquare items, make offers, book PORTEX Cargo delivery',
-                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'krishna.verma@example.com') || registeredUsers[0],
-                    },
-                    {
                       role: 'SELLER' as UserRole,
-                      title: 'Verified Seller',
-                      badge: '🏪 Merchant Store',
+                      title: 'Marketplace Account (Buyer & Seller)',
+                      badge: '🛍️ Buyer & Seller · Unified OLX Login',
                       badgeStyle: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
                       email: 'priya.patel@patelhome.in',
                       password: 'password123',
-                      dest: '/dashboard?tab=listings',
-                      desc: 'Post pre-owned goods for admin verification, manage listings',
+                      dest: '/dashboard',
+                      desc: 'Buy items, post ads, manage store KYC & book deliveries in 1 account',
+                      secondaryLabel: 'Shopper-only demo (Krishna Verma)',
+                      secondaryEmail: 'krishna.verma@example.com',
                       userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'priya.patel@patelhome.in') || registeredUsers[1],
                     },
                     {
@@ -738,26 +734,37 @@ function LoginForm() {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="grid grid-cols-2 gap-1.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleAutoFill(item.email, item.password, (item as any).demo2fa)}
-                            className="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-zinc-300 hover:text-white text-[10px] font-bold border border-slate-700/80 flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                            title="Auto-fill email and password in the login form"
-                          >
-                            <Copy className="w-3 h-3 text-zinc-400" />
-                            <span>Auto-Fill</span>
-                          </button>
+                        <div className="space-y-1.5 pt-1">
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleAutoFill(item.email, item.password, (item as any).demo2fa)}
+                              className="py-1.5 px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-zinc-300 hover:text-white text-[10px] font-bold border border-slate-700/80 flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                              title="Auto-fill email and password in the login form"
+                            >
+                              <Copy className="w-3 h-3 text-zinc-400" />
+                              <span>Auto-Fill</span>
+                            </button>
 
-                          <button
-                            type="button"
-                            onClick={() => handleQuickDemoLogin(item.email, item.password, (item as any).demo2fa)}
-                            className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
-                            title={`One-tap direct login as ${item.title}`}
-                          >
-                            <Zap className="w-3 h-3 fill-white" />
-                            <span>1-Tap Login</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickDemoLogin(item.email, item.password, (item as any).demo2fa)}
+                              className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
+                              title={`One-tap direct login as ${item.title}`}
+                            >
+                              <Zap className="w-3 h-3 fill-white" />
+                              <span>1-Tap Login</span>
+                            </button>
+                          </div>
+                          {(item as any).secondaryEmail && (
+                            <button
+                              type="button"
+                              onClick={() => handleQuickDemoLogin((item as any).secondaryEmail, item.password)}
+                              className="w-full py-1 px-2 rounded-lg bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 text-[10px] font-semibold border border-blue-500/30 flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            >
+                              <span>1-Tap {(item as any).secondaryLabel}</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -801,7 +808,7 @@ function LoginForm() {
                               <div>
                                 <div className="flex items-center justify-between gap-1 mb-1">
                                   <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-500/15 text-teal-300 border border-teal-500/30">
-                                    {acc.role}
+                                    {acc.role === 'BUYER' || acc.role === 'SELLER' ? 'BUYER & SELLER' : acc.role}
                                   </span>
                                   <span className="text-[10px] font-bold text-amber-300">
                                     {acc.isVerified ? 'Verified' : 'KYC Pending Review'}
@@ -983,11 +990,6 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
-                    onClick={() => {
-                      if (!otpSent) {
-                        setErrorMessage('Click "Send OTP" first to receive your 4-digit login code.');
-                      }
-                    }}
                     className="w-full py-3 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
@@ -1124,42 +1126,26 @@ function LoginForm() {
                 </div>
               )}
 
-              {/* Role / Account Type Selector (4 Options) */}
+              {/* Unified OLX-Style Role / Account Type Selector */}
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                   Choose Account Type
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedRole('BUYER')}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'BUYER'
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${(selectedRole === 'BUYER' || selectedRole === 'SELLER')
                         ? 'border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 shadow-sm'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <ShoppingBag className="w-4 h-4 text-blue-600" />
-                      {selectedRole === 'BUYER' && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />}
+                      {(selectedRole === 'BUYER' || selectedRole === 'SELLER') && <CheckCircle2 className="w-3.5 h-3.5 text-blue-600" />}
                     </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Buyer</div>
-                    <div className="text-[10px] text-slate-500">Shop, send &amp; track parcels</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRole('SELLER')}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'SELLER'
-                        ? 'border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Banknote className="w-4 h-4 text-purple-600" />
-                      {selectedRole === 'SELLER' && <CheckCircle2 className="w-3.5 h-3.5 text-purple-600" />}
-                    </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Seller</div>
-                    <div className="text-[10px] text-slate-500">Sell products · UPI payouts</div>
+                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Buyer &amp; Seller</div>
+                    <div className="text-[10px] text-slate-500">Shop, post ads &amp; book cargo in 1 account</div>
                   </button>
 
                   <button
@@ -1195,7 +1181,7 @@ function LoginForm() {
                   </button>
                 </div>
                 <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  Drivers can accept every PORTEX service, including B2B commercial runs. Pick PORTEX Services for bulk freight, monthly billing and GST credit.
+                  Just like OLX, one Buyer &amp; Seller account lets you browse deals and manage your Seller Store together with separate profile photos.
                 </p>
               </div>
 
@@ -1361,40 +1347,59 @@ function LoginForm() {
                   </div>
                 )}
 
-                {selectedRole === 'BUYER' && (
-                  <div className="p-3 bg-blue-50/60 dark:bg-blue-950/20 rounded-xl border border-blue-500/20 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      {buyerPhotoUrl ? (
-                        <img src={buyerPhotoUrl} alt="Buyer photo" className="w-10 h-10 rounded-xl object-cover border border-blue-400" />
-                      ) : (
-                        <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-slate-800 flex items-center justify-center text-blue-600 text-xs font-bold">
-                          Photo
+                {(selectedRole === 'BUYER' || selectedRole === 'SELLER') && (
+                  <div className="space-y-2.5">
+                    <div className="p-3 bg-blue-50/60 dark:bg-blue-950/20 rounded-xl border border-blue-500/20 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        {buyerPhotoUrl ? (
+                          <img src={buyerPhotoUrl} alt="Buyer photo" className="w-10 h-10 rounded-xl object-cover border border-blue-400" />
+                        ) : (
+                          <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-slate-800 flex items-center justify-center text-blue-600 text-xs font-bold">
+                            Photo
+                          </div>
+                        )}
+                        <div>
+                          <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Personal / Buyer Profile Photo (Optional)</div>
+                          <div className="text-[10px] text-slate-500">Stored independently from any Seller store photo</div>
                         </div>
-                      )}
-                      <div>
-                        <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Buyer Profile Photo (Optional)</div>
-                        <div className="text-[10px] text-slate-500">Personal photo stored independently for your Buyer profile</div>
                       </div>
+                      <label className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0">
+                        {buyerPhotoUrl ? 'Change' : 'Upload Photo'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              const url = await compressImageFile(f, 400, 400, 0.85);
+                              setBuyerPhotoUrl(url);
+                            }
+                          }}
+                        />
+                      </label>
                     </div>
-                    <label className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0">
-                      {buyerPhotoUrl ? 'Change' : 'Upload Photo'}
+
+                    <label className="p-3 rounded-xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-500/30 flex items-center justify-between gap-3 cursor-pointer">
+                      <div>
+                        <div className="text-[11px] font-extrabold text-purple-800 dark:text-purple-300">
+                          Activate Seller Store &amp; Payouts now (Optional)
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Leave unchecked to start shopping &amp; activate selling anytime in your Dashboard
+                        </div>
+                      </div>
                       <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async e => {
-                          const f = e.target.files?.[0];
-                          if (f) {
-                            const url = await compressImageFile(f, 400, 400, 0.85);
-                            setBuyerPhotoUrl(url);
-                          }
-                        }}
+                        type="checkbox"
+                        checked={includeSellerSetup}
+                        onChange={e => setIncludeSellerSetup(e.target.checked)}
+                        className="rounded text-purple-600 focus:ring-purple-500 w-4 h-4 shrink-0"
                       />
                     </label>
                   </div>
                 )}
 
-                {selectedRole === 'SELLER' && (
+                {(selectedRole === 'SELLER' || (selectedRole === 'BUYER' && includeSellerSetup)) && (
                   <div className="p-3 bg-purple-50/60 dark:bg-purple-950/20 rounded-xl border border-purple-500/20 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="sm:col-span-2 flex items-center justify-between gap-2 pb-1">
                       <span className="text-[11px] font-extrabold text-purple-700 dark:text-purple-300 uppercase">Seller Account Type</span>

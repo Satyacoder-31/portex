@@ -248,6 +248,7 @@ export default function AuthModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           role: computedRole,
+          activateBuyerToo: computedRole === 'SELLER' ? true : undefined,
           fullName: fullName.trim(),
           phone: phone.trim(),
           email: email.trim().toLowerCase(),
@@ -457,7 +458,7 @@ export default function AuthModal({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  Works for Porter parcel shippers, marketplace sellers, drivers, and buyers.
+                  One unified OLX-style login for Marketplace Buyers &amp; Sellers, Porter parcel shippers, and fleet drivers.
                 </p>
               </div>
 

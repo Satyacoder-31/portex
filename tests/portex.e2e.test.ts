@@ -1402,3 +1402,61 @@ test('Unified Buyer & Seller account linking, independent images, mode switching
   assert.equal(activateBuyerData.sellerProfile.profilePhotoUrl, sellerPhoto1);
   assert.equal(activateBuyerData.sellerProfile.storeName, 'Meera Crafts');
 });
+
+test('14. Merged OLX login & unified Buyer+Seller registration work on one account', async () => {
+  const { POST: registerPost } = await import('@/app/api/auth/register/route');
+  const { POST: loginPost } = await import('@/app/api/auth/login/route');
+  // Merged Marketplace demo user logs in with both SELLER & BUYER enabled
+  const demoLoginRes = await loginPost(
+    new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        method: 'password',
+        identifier: 'priya.patel@patelhome.in',
+        password: 'password123',
+      }),
+    })
+  );
+  assert.equal(demoLoginRes.status, 200);
+  const demoLoginData = await demoLoginRes.json();
+  assert.equal(demoLoginData.success, true);
+  assert.ok(demoLoginData.enabledRoles.includes('SELLER'));
+  assert.ok(demoLoginData.enabledRoles.includes('BUYER'));
+  assert.ok(demoLoginData.buyerProfile);
+  assert.ok(demoLoginData.sellerProfile);
+
+  // Unified Buyer & Seller registration (activateBuyerToo: true) creates independent profiles
+  const unifiedEmail = `olx.merged.${Date.now()}@portex.in`;
+  const buyerPhoto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const sellerPhoto = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  const unifiedRegRes = await registerPost(
+    new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'SELLER',
+        activateBuyerToo: true,
+        sellerType: 'BUSINESS',
+        fullName: 'Vikram Unified',
+        storeName: 'Vikram Vintage Hub',
+        email: unifiedEmail,
+        phone: `+91 96${String(Date.now()).slice(-8)}`,
+        password: 'password123',
+        city: 'Lucknow',
+        buyerPhotoUrl: buyerPhoto,
+        sellerPhotoUrl: sellerPhoto,
+        upiId: 'vikram@okicici',
+        panNumber: 'VIKRM1234K',
+      }),
+    })
+  );
+  assert.equal(unifiedRegRes.status, 201);
+  const unifiedRegData = await unifiedRegRes.json();
+  assert.ok(unifiedRegData.enabledRoles.includes('SELLER'));
+  assert.ok(unifiedRegData.enabledRoles.includes('BUYER'));
+  assert.equal(unifiedRegData.buyerProfile.profilePhotoUrl, buyerPhoto);
+  assert.equal(unifiedRegData.sellerProfile.profilePhotoUrl, sellerPhoto);
+  assert.equal(unifiedRegData.sellerProfile.storeName, 'Vikram Vintage Hub');
+});
