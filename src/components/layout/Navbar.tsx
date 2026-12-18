@@ -91,7 +91,7 @@ export default function Navbar() {
           setUnreadNotifs(d.unreadCount || 0);
         }
       }
-    } catch {}
+    } catch { }
   }, []);
 
   useEffect(() => {
@@ -99,22 +99,22 @@ export default function Navbar() {
       loadNotifications();
       const timer = setInterval(loadNotifications, 12000);
       const activeDisplayName =
-    userRole === 'ENTERPRISE'
-      ? businessProfile?.companyName || currentUser.name
-      : userRole === 'SELLER'
-      ? sellerProfile?.storeName || currentUser.name
-      : buyerProfile?.displayName || currentUser.name;
-  const activeDisplayAvatar =
-    userRole === 'ENTERPRISE'
-      ? businessProfile?.businessLogoUrl || currentUser.avatar
-      : userRole === 'SELLER'
-      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
-      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
-  const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
-    enabledRoles.includes(r)
-  );
+        userRole === 'ENTERPRISE'
+          ? businessProfile?.companyName || currentUser.name
+          : userRole === 'SELLER'
+            ? sellerProfile?.storeName || currentUser.name
+            : buyerProfile?.displayName || currentUser.name;
+      const activeDisplayAvatar =
+        userRole === 'ENTERPRISE'
+          ? businessProfile?.businessLogoUrl || currentUser.avatar
+          : userRole === 'SELLER'
+            ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+            : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+      const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
+        enabledRoles.includes(r)
+      );
 
-  return () => clearInterval(timer);
+      return () => clearInterval(timer);
     }
   }, [isLoggedIn, loadNotifications]);
 
@@ -125,22 +125,22 @@ export default function Navbar() {
     };
     window.addEventListener('beforeinstallprompt', handler);
     const activeDisplayName =
-    userRole === 'ENTERPRISE'
-      ? businessProfile?.companyName || currentUser.name
-      : userRole === 'SELLER'
-      ? sellerProfile?.storeName || currentUser.name
-      : buyerProfile?.displayName || currentUser.name;
-  const activeDisplayAvatar =
-    userRole === 'ENTERPRISE'
-      ? businessProfile?.businessLogoUrl || currentUser.avatar
-      : userRole === 'SELLER'
-      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
-      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
-  const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
-    enabledRoles.includes(r)
-  );
+      userRole === 'ENTERPRISE'
+        ? businessProfile?.companyName || currentUser.name
+        : userRole === 'SELLER'
+          ? sellerProfile?.storeName || currentUser.name
+          : buyerProfile?.displayName || currentUser.name;
+    const activeDisplayAvatar =
+      userRole === 'ENTERPRISE'
+        ? businessProfile?.businessLogoUrl || currentUser.avatar
+        : userRole === 'SELLER'
+          ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+          : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+    const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
+      enabledRoles.includes(r)
+    );
 
-  return () => window.removeEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
   // Close dropdowns on outside click
@@ -158,22 +158,22 @@ export default function Navbar() {
     }
     document.addEventListener('mousedown', handleClickOutside);
     const activeDisplayName =
-    userRole === 'ENTERPRISE'
-      ? businessProfile?.companyName || currentUser.name
-      : userRole === 'SELLER'
-      ? sellerProfile?.storeName || currentUser.name
-      : buyerProfile?.displayName || currentUser.name;
-  const activeDisplayAvatar =
-    userRole === 'ENTERPRISE'
-      ? businessProfile?.businessLogoUrl || currentUser.avatar
-      : userRole === 'SELLER'
-      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
-      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
-  const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
-    enabledRoles.includes(r)
-  );
+      userRole === 'ENTERPRISE'
+        ? businessProfile?.companyName || currentUser.name
+        : userRole === 'SELLER'
+          ? sellerProfile?.storeName || currentUser.name
+          : buyerProfile?.displayName || currentUser.name;
+    const activeDisplayAvatar =
+      userRole === 'ENTERPRISE'
+        ? businessProfile?.businessLogoUrl || currentUser.avatar
+        : userRole === 'SELLER'
+          ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+          : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+    const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
+      enabledRoles.includes(r)
+    );
 
-  return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   // Close mobile drawer on route change
@@ -247,14 +247,14 @@ export default function Navbar() {
     userRole === 'ENTERPRISE'
       ? businessProfile?.companyName || currentUser.name
       : userRole === 'SELLER'
-      ? sellerProfile?.storeName || currentUser.name
-      : buyerProfile?.displayName || currentUser.name;
+        ? sellerProfile?.storeName || currentUser.name
+        : buyerProfile?.displayName || currentUser.name;
   const activeDisplayAvatar =
     userRole === 'ENTERPRISE'
       ? businessProfile?.businessLogoUrl || currentUser.avatar
       : userRole === 'SELLER'
-      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
-      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+        ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+        : buyerProfile?.profilePhotoUrl || currentUser.avatar;
   const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
     enabledRoles.includes(r)
   );
@@ -308,11 +308,10 @@ export default function Navbar() {
                         setSelectedCity(c.name);
                         setShowCityDropdown(false);
                       }}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-colors ${
-                        selectedCity === c.name
-                          ? 'bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FF9800] font-bold'
-                          : 'text-[#142033] dark:text-[#B7C2D0] hover:bg-[#EEF2F7] dark:hover:bg-[#17263B]'
-                      }`}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs flex items-center justify-between transition-colors ${selectedCity === c.name
+                        ? 'bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FF9800] font-bold'
+                        : 'text-[#142033] dark:text-[#B7C2D0] hover:bg-[#EEF2F7] dark:hover:bg-[#17263B]'
+                        }`}
                     >
                       <div>
                         <div>{c.name}</div>
@@ -343,11 +342,10 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${
-                    isActive
-                      ? 'bg-[#FF9800] text-[#0B1424] font-extrabold shadow-sm'
-                      : 'text-white/85 hover:text-[#FF9800] hover:bg-[#17263B]'
-                  }`}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap ${isActive
+                    ? 'bg-[#FF9800] text-[#0B1424] font-extrabold shadow-sm'
+                    : 'text-white/85 hover:text-[#FF9800] hover:bg-[#17263B]'
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -437,11 +435,10 @@ export default function Navbar() {
                             key={n.id}
                             href={n.actionUrl || '/dashboard'}
                             onClick={() => setShowNotifDropdown(false)}
-                            className={`block p-2.5 rounded-xl border transition-colors ${
-                              n.isRead
-                                ? 'bg-[#F5F7FA] dark:bg-[#0B1424]/50 border-transparent'
-                                : 'bg-[#FF9800]/10 dark:bg-[#17263B] border-[#FF9800]/30'
-                            }`}
+                            className={`block p-2.5 rounded-xl border transition-colors ${n.isRead
+                              ? 'bg-[#F5F7FA] dark:bg-[#0B1424]/50 border-transparent'
+                              : 'bg-[#FF9800]/10 dark:bg-[#17263B] border-[#FF9800]/30'
+                              }`}
                           >
                             <div className="font-bold text-[#142033] dark:text-white">{n.title}</div>
                             <div className="text-[11px] text-[#64748B] dark:text-[#B7C2D0] mt-0.5 line-clamp-2">{n.message}</div>
@@ -567,11 +564,10 @@ export default function Navbar() {
                                 router.push('/marketplace');
                               }
                             }}
-                            className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                              userRole === 'BUYER'
-                                ? 'bg-[#FF9800] text-[#0B1424] shadow-xs font-extrabold'
-                                : 'text-[#64748B] dark:text-[#B7C2D0] hover:bg-white dark:hover:bg-[#17263B]'
-                            }`}
+                            className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${userRole === 'BUYER'
+                              ? 'bg-[#FF9800] text-[#0B1424] shadow-xs font-extrabold'
+                              : 'text-[#64748B] dark:text-[#B7C2D0] hover:bg-white dark:hover:bg-[#17263B]'
+                              }`}
                           >
                             Buyer
                           </button>
@@ -586,11 +582,10 @@ export default function Navbar() {
                                 router.push('/dashboard?tab=listings');
                               }
                             }}
-                            className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                              userRole === 'SELLER'
-                                ? 'bg-[#FF9800] text-[#0B1424] shadow-xs font-extrabold'
-                                : 'text-[#64748B] dark:text-[#B7C2D0] hover:bg-white dark:hover:bg-[#17263B]'
-                            }`}
+                            className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${userRole === 'SELLER'
+                              ? 'bg-[#FF9800] text-[#0B1424] shadow-xs font-extrabold'
+                              : 'text-[#64748B] dark:text-[#B7C2D0] hover:bg-white dark:hover:bg-[#17263B]'
+                              }`}
                           >
                             Seller
                           </button>
@@ -605,11 +600,10 @@ export default function Navbar() {
                                 router.push('/business');
                               }
                             }}
-                            className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                              userRole === 'ENTERPRISE'
-                                ? 'bg-[#FF9800] text-[#0B1424] shadow-xs font-extrabold'
-                                : 'text-[#64748B] dark:text-[#B7C2D0] hover:bg-white dark:hover:bg-[#17263B]'
-                            }`}
+                            className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${userRole === 'ENTERPRISE'
+                              ? 'bg-[#FF9800] text-[#0B1424] shadow-xs font-extrabold'
+                              : 'text-[#64748B] dark:text-[#B7C2D0] hover:bg-white dark:hover:bg-[#17263B]'
+                              }`}
                           >
                             B2B
                           </button>
@@ -619,45 +613,45 @@ export default function Navbar() {
 
                     {(userRole === 'BUYER' || userRole === 'SELLER' || userRole === 'ENTERPRISE') &&
                       (!enabledRoles.includes('BUYER') || !enabledRoles.includes('SELLER') || !enabledRoles.includes('ENTERPRISE')) && (
-                      <div className="mb-2 p-2 rounded-xl bg-[#EEF2F7] dark:bg-[#0B1424] border border-slate-200 dark:border-[#17263B] space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-[#B7C2D0] px-1">
-                          <span>Link Profiles to Same Account</span>
-                          <span className="text-[#F57C00] dark:text-[#FF9800]">
-                            {commerceRoles.length}/3 Active
-                          </span>
+                        <div className="mb-2 p-2 rounded-xl bg-[#EEF2F7] dark:bg-[#0B1424] border border-slate-200 dark:border-[#17263B] space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-[#B7C2D0] px-1">
+                            <span>Link Profiles to Same Account</span>
+                            <span className="text-[#F57C00] dark:text-[#FF9800]">
+                              {commerceRoles.length}/3 Active
+                            </span>
+                          </div>
+                          {!enabledRoles.includes('BUYER') && (
+                            <Link
+                              href="/dashboard?tab=profile#activate-buyer"
+                              onClick={() => setShowProfileDropdown(false)}
+                              className="w-full py-1.5 px-2.5 rounded-lg bg-[#0B1424] hover:bg-[#17263B] text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-xs"
+                            >
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                              <span>Activate Buyer Profile</span>
+                            </Link>
+                          )}
+                          {!enabledRoles.includes('SELLER') && (
+                            <Link
+                              href="/dashboard?tab=profile#become-seller"
+                              onClick={() => setShowProfileDropdown(false)}
+                              className="w-full py-1.5 px-2.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-xs"
+                            >
+                              <Banknote className="w-3.5 h-3.5" />
+                              <span>Become a Seller (Post &amp; Earn)</span>
+                            </Link>
+                          )}
+                          {!enabledRoles.includes('ENTERPRISE') && (
+                            <Link
+                              href="/dashboard?tab=profile#activate-business"
+                              onClick={() => setShowProfileDropdown(false)}
+                              className="w-full py-1.5 px-2.5 rounded-lg bg-[#17263B] hover:bg-[#0B1424] text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-xs border border-[#FF9800]/30"
+                            >
+                              <Building2 className="w-3.5 h-3.5 text-[#FF9800]" />
+                              <span>Activate Business (B2B) Profile</span>
+                            </Link>
+                          )}
                         </div>
-                        {!enabledRoles.includes('BUYER') && (
-                          <Link
-                            href="/dashboard?tab=profile#activate-buyer"
-                            onClick={() => setShowProfileDropdown(false)}
-                            className="w-full py-1.5 px-2.5 rounded-lg bg-[#0B1424] hover:bg-[#17263B] text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-xs"
-                          >
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                            <span>Activate Buyer Profile</span>
-                          </Link>
-                        )}
-                        {!enabledRoles.includes('SELLER') && (
-                          <Link
-                            href="/dashboard?tab=profile#become-seller"
-                            onClick={() => setShowProfileDropdown(false)}
-                            className="w-full py-1.5 px-2.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-xs"
-                          >
-                            <Banknote className="w-3.5 h-3.5" />
-                            <span>Become a Seller (Post &amp; Earn)</span>
-                          </Link>
-                        )}
-                        {!enabledRoles.includes('ENTERPRISE') && (
-                          <Link
-                            href="/dashboard?tab=profile#activate-business"
-                            onClick={() => setShowProfileDropdown(false)}
-                            className="w-full py-1.5 px-2.5 rounded-lg bg-[#17263B] hover:bg-[#0B1424] text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-xs border border-[#FF9800]/30"
-                          >
-                            <Building2 className="w-3.5 h-3.5 text-[#FF9800]" />
-                            <span>Activate Business (B2B) Profile</span>
-                          </Link>
-                        )}
-                      </div>
-                    )}
+                      )}
 
                     <div className="space-y-1">
                       <Link

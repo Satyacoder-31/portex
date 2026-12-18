@@ -408,8 +408,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             Array.isArray(data.enabledRoles) && data.enabledRoles.length > 0
               ? data.enabledRoles
               : Array.isArray(su.enabledRoles) && su.enabledRoles.length > 0
-              ? su.enabledRoles
-              : [su.role || 'BUYER'];
+                ? su.enabledRoles
+                : [su.role || 'BUYER'];
           const mappedUser: User = {
             id: su.id,
             name: su.fullName || su.name || 'Portex User',
@@ -945,8 +945,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             Array.isArray(data.enabledRoles) && data.enabledRoles.length > 0
               ? data.enabledRoles
               : Array.isArray(su.enabledRoles) && su.enabledRoles.length > 0
-              ? su.enabledRoles
-              : [su.role || 'BUYER'];
+                ? su.enabledRoles
+                : [su.role || 'BUYER'];
           const mappedUser: User = {
             id: su.id,
             name: su.fullName || su.name || 'Portex User',
@@ -1228,8 +1228,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
               Array.isArray(d.enabledRoles) && d.enabledRoles.length > 0
                 ? d.enabledRoles
                 : Array.isArray(d.user.enabledRoles) && d.user.enabledRoles.length > 0
-                ? d.user.enabledRoles
-                : [d.user.role];
+                  ? d.user.enabledRoles
+                  : [d.user.role];
             const mappedUser: User = {
               ...CURRENT_USER,
               id: d.user.id,
@@ -2332,8 +2332,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           Array.isArray(d.enabledRoles) && d.enabledRoles.length > 0
             ? d.enabledRoles
             : Array.isArray(d.user.enabledRoles) && d.user.enabledRoles.length > 0
-            ? d.user.enabledRoles
-            : [d.user.role];
+              ? d.user.enabledRoles
+              : [d.user.role];
         setEnabledRoles(nextRoles);
         setBuyerProfile(d.buyerProfile || null);
         setSellerProfile(d.sellerProfile || null);
@@ -2359,12 +2359,12 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             if (!getTabSessionToken()) {
               localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
             }
-          } catch {}
+          } catch { }
           return mappedUser;
         });
         setUserRole(d.user.role);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   const switchProfileMode = React.useCallback(
@@ -2399,7 +2399,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             if (!getTabSessionToken()) {
               localStorage.setItem('portex-current-user', JSON.stringify(updated));
             }
-          } catch {}
+          } catch { }
           return updated;
         });
         void syncFromServer();
@@ -2407,8 +2407,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           targetRole === 'SELLER'
             ? 'Switched to Seller Mode'
             : targetRole === 'ENTERPRISE'
-            ? 'Switched to Business (B2B) Mode'
-            : 'Switched to Buyer Mode'
+              ? 'Switched to Business (B2B) Mode'
+              : 'Switched to Buyer Mode'
         );
         return true;
       } catch {

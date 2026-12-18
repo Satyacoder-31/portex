@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -162,7 +162,7 @@ export default function BusinessPortalPage() {
           href="/login?next=/business"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black text-sm"
         >
-          <span>Sign In / Use Demo Enterprise</span>
+          <span>Sign In to PORTEX</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
       </div>

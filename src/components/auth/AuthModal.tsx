@@ -458,7 +458,7 @@ export default function AuthModal({
                   )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                  One unified OLX-style login for Marketplace Buyers &amp; Sellers, Porter parcel shippers, and fleet drivers.
+                  One unified PORTEX login for Buyers, Sellers &amp; Business (B2B) accounts, plus fleet drivers.
                 </p>
               </div>
 

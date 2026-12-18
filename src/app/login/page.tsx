@@ -614,7 +614,7 @@ function LoginForm() {
                   Welcome back
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  One unified OLX-style login for Buyers &amp; Sellers, plus Fleet Drivers &amp; B2B Partners
+                  One unified PORTEX login for Buyers, Sellers &amp; Business (B2B) accounts, plus Fleet &amp; Operations
                 </p>
               </div>
 
@@ -654,20 +654,22 @@ function LoginForm() {
                   </div>
                 </div>
 
-                {/* Unified Marketplace + Role Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* Unified Account + Fleet & Admin Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {[
                     {
                       role: 'SELLER' as UserRole,
-                      title: 'Marketplace Account (Buyer & Seller)',
-                      badge: '🛍️ Buyer & Seller · Unified OLX Login',
+                      title: 'Unified Account (Buyer · Seller · B2B)',
+                      badge: '🛍️ Buyer · Seller · B2B',
                       badgeStyle: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
                       email: 'priya.patel@patelhome.in',
                       password: 'password123',
                       dest: '/dashboard',
-                      desc: 'Buy items, post ads, manage store KYC & book deliveries in 1 account',
-                      secondaryLabel: 'Shopper-only demo (Krishna Verma)',
+                      desc: 'One account to buy, sell ads, manage GSTIN & book bulk cargo',
+                      secondaryLabel: 'Buyer (Krishna)',
                       secondaryEmail: 'krishna.verma@example.com',
+                      tertiaryLabel: 'B2B (Amit Sharma)',
+                      tertiaryEmail: 'amit.sharma@sharmalogistics.in',
                       userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'priya.patel@patelhome.in') || registeredUsers[1],
                     },
                     {
@@ -692,17 +694,6 @@ function LoginForm() {
                       dest: '/admin',
                       desc: 'Approve driver KYC & products, pricing engine, CSV & refunds',
                       userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'admin@portexlogistics.in') || registeredUsers[4],
-                    },
-                    {
-                      role: 'ENTERPRISE' as UserRole,
-                      title: 'Business (B2B) & Enterprise',
-                      badge: '🏢 B2B · Unified Login',
-                      badgeStyle: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
-                      email: 'amit.sharma@sharmalogistics.in',
-                      password: 'password123',
-                      dest: '/business',
-                      desc: 'Bulk freight, GST invoicing, B2B quotations & linked Seller/Buyer switching',
-                      userMatch: registeredUsers.find(u => u.email.toLowerCase() === 'amit.sharma@sharmalogistics.in') || registeredUsers[2],
                     },
                   ].map(item => {
                     const targetUser = item.userMatch || {
@@ -780,13 +771,24 @@ function LoginForm() {
                             </button>
                           </div>
                           {(item as any).secondaryEmail && (
-                            <button
-                              type="button"
-                              onClick={() => handleQuickDemoLogin((item as any).secondaryEmail, item.password)}
-                              className="w-full py-1 px-2 rounded-lg bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 text-[10px] font-semibold border border-blue-500/30 flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                            >
-                              <span>1-Tap {(item as any).secondaryLabel}</span>
-                            </button>
+                            <div className="grid grid-cols-2 gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleQuickDemoLogin((item as any).secondaryEmail, item.password)}
+                                className="py-1 px-1.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/60 text-blue-300 text-[10px] font-semibold border border-blue-500/30 flex items-center justify-center transition-colors cursor-pointer truncate"
+                              >
+                                <span className="truncate">{(item as any).secondaryLabel}</span>
+                              </button>
+                              {(item as any).tertiaryEmail && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickDemoLogin((item as any).tertiaryEmail, item.password)}
+                                  className="py-1 px-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 text-[10px] font-semibold border border-emerald-500/30 flex items-center justify-center transition-colors cursor-pointer truncate"
+                                >
+                                  <span className="truncate">{(item as any).tertiaryLabel}</span>
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
