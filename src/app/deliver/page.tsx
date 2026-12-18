@@ -27,10 +27,12 @@ import {
   ArrowDown,
   Store,
   X,
+  Info,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { DeliveryVehicleType } from '@/types';
 import LiveMap from '@/components/common/LiveMap';
+import VehicleIllustration from '@/components/delivery/VehicleIllustration';
 import { compressImageFile } from '@/lib/utils/imageUpload';
 import type { VehicleFareQuoteItem } from '@/lib/server/pricingEngine';
 
@@ -1195,73 +1197,170 @@ export default function DeliverPage() {
             </div>
           </div>
 
-          {/* 3. INTELLIGENT VEHICLE RECOMMENDATION (WEIGHT + DIMENSIONS MATCHING) */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Truck className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
-                <span>3. Intelligent Vehicle Match ({combinedWeightKg} kg &bull; {dimensions})</span>
-              </h2>
-              {quoting && <span className="text-[11px] text-indigo-600 dark:text-sky-400 animate-pulse">Calculating capacity &amp; fares...</span>}
-            </div>
+          {/* 3. PORTER-STYLE SELECT VEHICLE (TRANSPORT TIERS + CAPACITY MATCHING) */}
+          {(() => {
+            const dimCallout = (vType: DeliveryVehicleType | string) => {
+              const map: Record<string, string> = {
+                TWO_WHEELER: '40 CM',
+                ELECTRIC_CARGO: '90 KG · 3W',
+                THREE_WHEELER_AUTO: '500 KG',
+                TATA_ACE_MINI_TRUCK: '7.2 FT',
+                PICKUP_8FT: '8 FT',
+                TEMPO_CLOSED: '9 FT',
+                EICHER_14FT: '14 FT',
+              };
+              return map[String(vType)] || '';
+            };
+            const spotlightQuote =
+              quotes.find(q => q.vehicle.type === selectedVehicleType) ||
+              quotes.find(q => q.isCompatible) ||
+              quotes[0];
 
-            {noSuitableVehicle && (
-              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-500 dark:text-rose-300 font-bold">
-                Cargo ({combinedWeightKg} kg, {dimensions}) exceeds maximum configured capacity of all currently available vehicles. Please reduce weight/dimensions or split into multiple shipments.
-              </div>
-            )}
+            return (
+              <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                    <span>3. Select Vehicle</span>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                      ({combinedWeightKg} kg &bull; {dimensions})
+                    </span>
+                  </h2>
+                  {quoting && (
+                    <span className="text-[11px] text-indigo-600 dark:text-sky-400 animate-pulse">
+                      Calculating fares...
+                    </span>
+                  )}
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {quotes.map(q => {
-                const isSelected = q.vehicle.type === selectedVehicleType;
-                return (
-                  <button
-                    key={q.vehicle.type}
-                    type="button"
-                    disabled={!q.isCompatible}
-                    onClick={() => q.isCompatible && setSelectedVehicleType(q.vehicle.type)}
-                    className={`p-3.5 rounded-2xl border text-left transition-all flex gap-3 ${
-                      isSelected
-                        ? 'bg-indigo-500/15 border-sky-400 shadow-lg cursor-pointer'
-                        : !q.isCompatible
-                        ? 'bg-slate-50/40 dark:bg-zinc-900/40 border-indigo-100 dark:border-zinc-800 opacity-50 cursor-not-allowed'
-                        : 'bg-slate-50/80 dark:bg-zinc-900/80 border-indigo-100 dark:border-zinc-800 hover:border-indigo-400 cursor-pointer'
-                    }`}
-                  >
-                    <img
-                      src={q.vehicle.imageUrl}
-                      alt={q.vehicle.name}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-indigo-200 dark:border-zinc-700"
-                    />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <span className="text-xs font-black text-slate-900 dark:text-white leading-tight block truncate">{q.vehicle.name}</span>
-                          {q.isRecommended && q.isCompatible && (
-                            <span className="inline-block mt-0.5 text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
-                              Recommended Best Fit
+                {noSuitableVehicle && (
+                  <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-500 dark:text-rose-300 font-bold">
+                    Cargo ({combinedWeightKg} kg, {dimensions}) exceeds maximum configured capacity of all currently available vehicles. Please reduce weight/dimensions or split into multiple shipments.
+                  </div>
+                )}
+
+                {/* Featured Selected Vehicle Spotlight Card (Matches Porter Select Vehicle UI) */}
+                {spotlightQuote && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-blue-50/90 via-indigo-50/40 to-white dark:from-slate-800/90 dark:via-slate-900 dark:to-zinc-900 border-2 border-blue-700 dark:border-sky-400 shadow-md space-y-3">
+                    <div className="flex items-center justify-center py-1">
+                      <VehicleIllustration
+                        vehicleType={spotlightQuote.vehicle.type}
+                        size="lg"
+                        dimensionLabel={dimCallout(spotlightQuote.vehicle.type)}
+                      />
+                    </div>
+                    <div className="flex items-end justify-between gap-3 pt-1">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                            {spotlightQuote.vehicle.name}
+                          </span>
+                          <span
+                            title={`${spotlightQuote.vehicle.dimensionsLabel} • ${spotlightQuote.vehicle.subtitle}`}
+                            className="text-slate-500 dark:text-slate-400 cursor-help"
+                          >
+                            <Info className="w-4 h-4" />
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
+                          {spotlightQuote.vehicle.maxPayloadKg} kg &bull; {spotlightQuote.pricing.driverArrivalMins} mins
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+                          ₹{Math.round(spotlightQuote.pricing.totalAmount)}
+                        </div>
+                        {(spotlightQuote.pricing.promoDiscount > 0 || spotlightQuote.pricing.membershipDiscount > 0) && (
+                          <div className="text-xs text-slate-400 line-through">
+                            ₹{Math.round(
+                              spotlightQuote.pricing.totalAmount +
+                                spotlightQuote.pricing.promoDiscount +
+                                spotlightQuote.pricing.membershipDiscount
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Compact Porter-Style Transport Selector List */}
+                <div className="divide-y divide-slate-100 dark:divide-zinc-800/80 rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden bg-white dark:bg-zinc-900/60">
+                  {quotes.map(q => {
+                    const isSelected = q.vehicle.type === selectedVehicleType;
+                    const totalSavings =
+                      (q.pricing.promoDiscount || 0) + (q.pricing.membershipDiscount || 0);
+                    const isNewBadge =
+                      q.vehicle.type === 'ELECTRIC_CARGO' || q.vehicle.type === 'EICHER_14FT';
+
+                    return (
+                      <button
+                        key={q.vehicle.type}
+                        type="button"
+                        disabled={!q.isCompatible}
+                        onClick={() => q.isCompatible && setSelectedVehicleType(q.vehicle.type)}
+                        className={`w-full px-3.5 py-3 text-left transition-all flex items-center justify-between gap-3 ${
+                          isSelected
+                            ? 'bg-blue-50/70 dark:bg-indigo-950/40 cursor-pointer'
+                            : !q.isCompatible
+                            ? 'opacity-45 cursor-not-allowed'
+                            : 'hover:bg-slate-50 dark:hover:bg-zinc-800/60 cursor-pointer'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <VehicleIllustration vehicleType={q.vehicle.type} size="sm" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                                {q.vehicle.name}
+                              </span>
+                              {isNewBadge && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-700 text-white text-[9px] font-black uppercase tracking-wider">
+                                  NEW
+                                </span>
+                              )}
+                              {q.isRecommended && q.isCompatible && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[9px] font-black uppercase">
+                                  Recommended
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+                              {q.isCompatible ? (
+                                <>
+                                  {q.vehicle.maxPayloadKg} kg &bull; {q.pricing.driverArrivalMins} mins
+                                </>
+                              ) : (
+                                <span className="text-rose-500 font-semibold">{q.compatibilityReason}</span>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {totalSavings > 0 && (
+                              <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-600 text-white">
+                                <Tag className="w-2.5 h-2.5" />
+                              </span>
+                            )}
+                            <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                              ₹{Math.round(q.pricing.totalAmount)}
+                            </span>
+                          </div>
+                          {totalSavings > 0 && (
+                            <span className="text-[11px] text-slate-400 line-through block">
+                              ₹{Math.round(q.pricing.totalAmount + totalSavings)}
                             </span>
                           )}
                         </div>
-                        <span className="text-sm font-black text-indigo-600 dark:text-sky-400 shrink-0">
-                          ₹{Math.round(q.pricing.totalAmount)}
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-slate-600 dark:text-zinc-400 line-clamp-1">{q.vehicle.dimensionsLabel} &bull; {q.vehicle.subtitle}</p>
-                      <div className="flex items-center justify-between text-[10px] pt-0.5 gap-2">
-                        <span className={q.isCompatible ? 'text-teal-600 dark:text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                          {q.isCompatible ? `Max ${q.vehicle.maxPayloadKg}kg` : q.compatibilityReason}
-                        </span>
-                        <span className="text-slate-700 dark:text-zinc-300 shrink-0">
-                          Pickup ~{q.pricing.driverArrivalMins}m &bull; {q.pricing.estimatedEtaMins}m
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {/* RIGHT COLUMN: LIVE OLA MAP PREVIEW + TRANSPARENT FARE BREAKDOWN + CHECKOUT */}
@@ -1489,7 +1588,7 @@ export default function DeliverPage() {
               ) : (
                 <>
                   <span>
-                    Confirm &amp; Book {activeQuote?.vehicle.name || 'Vehicle'} (₹
+                    Proceed with {activeQuote?.vehicle.name || 'Vehicle'} (₹
                     {activeQuote ? Math.round(activeQuote.pricing.totalAmount) : '...'})
                   </span>
                   <ArrowRight className="w-4 h-4" />

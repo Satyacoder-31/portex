@@ -23,12 +23,14 @@ import {
   Package,
   AlertTriangle,
   Camera,
+  Info,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { compressImageFile } from '@/lib/utils/imageUpload';
 import confetti from 'canvas-confetti';
 import OlaMapsNavigation from '@/components/delivery/OlaMapsNavigation';
 import ProofOfDeliveryModal from '@/components/delivery/ProofOfDeliveryModal';
+import VehicleIllustration from '@/components/delivery/VehicleIllustration';
 import { isVehicleMatched, getVehicleDisplayName } from '@/lib/data/mockData';
 
 export default function DriverDashboardPage() {
@@ -1214,15 +1216,27 @@ export default function DriverDashboardPage() {
       )}
 
       {/* Tab 2: Multi-Vehicle Fleet Registration & Approvals */}
-      {activeTab === 'vehicle' && (
+      {activeTab === 'vehicle' && (() => {
+        const pilotTransportTiers = [
+          { type: 'TWO_WHEELER', name: '2 Wheeler', badge: '', spec: '20 kg · Fast Bike / Scooter', dimCallout: '40 CM', defaultKg: 20 },
+          { type: 'ELECTRIC_CARGO', name: 'Mini 3W / EV Cargo', badge: 'NEW', spec: '90–500 kg · Zero Emission', dimCallout: '90 KG · 3W', defaultKg: 500 },
+          { type: 'THREE_WHEELER_AUTO', name: '3 Wheeler', badge: '', spec: '400–500 kg · Urban Auto', dimCallout: '500 KG', defaultKg: 400 },
+          { type: 'TATA_ACE_MINI_TRUCK', name: 'Tata Ace Mini Truck', badge: 'POPULAR', spec: '750 kg · 7.2 ft bay', dimCallout: '7.2 FT', defaultKg: 750 },
+          { type: 'PICKUP_8FT', name: 'Pickup 8ft', badge: '', spec: '1250 kg · 8.5 ft bay', dimCallout: '8 FT', defaultKg: 1250 },
+          { type: 'TEMPO_CLOSED', name: 'Closed Container 9ft', badge: '', spec: '1500 kg · Weatherproof', dimCallout: '9 FT', defaultKg: 1500 },
+          { type: 'EICHER_14FT', name: '14ft Heavy Truck', badge: 'NEW', spec: '3500 kg · Enterprise Freight', dimCallout: '14 FT', defaultKg: 3500 },
+        ];
+        const selectedTier = pilotTransportTiers.find(t => t.type === newVehType) || pilotTransportTiers[0];
+
+        return (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
               <h3 className="font-bold text-base text-slate-900 dark:text-white">
-                Registered Vehicles ({serverDriver?.vehicles?.length || 1})
+                Pilot Fleet &amp; Transport Categories ({serverDriver?.vehicles?.length || 1} Registered)
               </h3>
               <p className="text-xs text-slate-500">
-                Register multiple vehicles. Each vehicle requires individual Admin RC, Insurance &amp; Fitness approval before receiving dispatch orders.
+                Select or register Porter-style transport tiers for your Pilot profile. Admin RC, Insurance &amp; Fitness approval is required per vehicle.
               </p>
             </div>
             <button
@@ -1230,8 +1244,88 @@ export default function DriverDashboardPage() {
               onClick={() => setShowAddVehicle(!showAddVehicle)}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-black cursor-pointer"
             >
-              {showAddVehicle ? 'Close Form' : '+ Register Additional Vehicle'}
+              {showAddVehicle ? 'Close Registration Form' : '+ Register Additional Vehicle'}
             </button>
+          </div>
+
+          {/* Porter-Style Pilot Transport Categories Reference & Quick Picker */}
+          <div className="space-y-3">
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-blue-50/90 via-indigo-50/30 to-white dark:from-slate-800/90 dark:to-zinc-900 border-2 border-blue-700 dark:border-sky-400 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <VehicleIllustration
+                  vehicleType={selectedTier.type}
+                  size="lg"
+                  dimensionLabel={selectedTier.dimCallout}
+                />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-base font-black text-slate-900 dark:text-white">
+                      {selectedTier.name}
+                    </span>
+                    <Info className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                    {selectedTier.badge && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-700 text-white text-[9px] font-black uppercase">
+                        {selectedTier.badge}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
+                    {selectedTier.spec}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddVehicle(true)}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-xs shadow-sm cursor-pointer"
+              >
+                Register {selectedTier.name}
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50/40 dark:bg-slate-950/40">
+              {pilotTransportTiers.map(tier => {
+                const isSelected = newVehType === tier.type;
+                return (
+                  <button
+                    key={tier.type}
+                    type="button"
+                    onClick={() => {
+                      setNewVehType(tier.type);
+                      setNewVehPayload(tier.defaultKg);
+                      setShowAddVehicle(true);
+                    }}
+                    className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-blue-50/80 dark:bg-indigo-950/40'
+                        : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <VehicleIllustration vehicleType={tier.type} size="sm" />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                            {tier.name}
+                          </span>
+                          {tier.badge && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-700 text-white text-[9px] font-black uppercase">
+                              {tier.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {tier.spec}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-bold text-blue-700 dark:text-sky-400 shrink-0">
+                      {isSelected ? 'Selected ✓' : 'Select →'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {showAddVehicle && (
@@ -1432,8 +1526,10 @@ export default function DriverDashboardPage() {
                 key={veh.id}
                 className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-start gap-3">
+                  <VehicleIllustration vehicleType={veh.vehicleType} size="sm" />
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-black text-sm text-slate-900 dark:text-white">{veh.vehicleModel}</span>
                     <span className="font-mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-sky-300 font-bold text-[10px]">
                       {veh.regNumber}
@@ -1563,6 +1659,7 @@ export default function DriverDashboardPage() {
                       </div>
                     </form>
                   )}
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -1657,7 +1754,8 @@ export default function DriverDashboardPage() {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Tab 3: KYC & License */}
       {activeTab === 'kyc' && (
