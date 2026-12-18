@@ -244,8 +244,23 @@ export function attachSessionCookies(
 }
 
 export function clearSessionCookies(response: NextResponse): NextResponse {
-  response.cookies.set(SESSION_COOKIE_NAME, '', { path: '/', maxAge: 0 });
-  response.cookies.set('portex_role_hint', '', { path: '/', maxAge: 0 });
+  const isProd = process.env.NODE_ENV === 'production';
+  response.cookies.set(SESSION_COOKIE_NAME, '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    maxAge: 0,
+    expires: new Date(0),
+  });
+  response.cookies.set('portex_role_hint', '', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: isProd,
+    path: '/',
+    maxAge: 0,
+    expires: new Date(0),
+  });
   return response;
 }
 

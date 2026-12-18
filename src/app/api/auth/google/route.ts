@@ -104,6 +104,7 @@ export async function POST(request: Request) {
     await flushPlatformDbToCloud();
     const res = NextResponse.json({
       success: true,
+      sessionToken: signedToken,
       user: sanitizeUser(user, latestDb),
       enabledRoles,
       buyerProfile,

@@ -157,7 +157,7 @@ export default function AuthModal({
         setModalError(data.error || 'Demo sign in failed.');
         return;
       }
-      loginUser(mapServerUser(data.user));
+      loginUser(mapServerUser(data.user), data.sessionToken);
       confetti({ particleCount: 50, spread: 60, origin: { y: 0.6 } });
       handleClose();
     } catch {
@@ -212,7 +212,7 @@ export default function AuthModal({
         setModalError(data.error || 'Sign in failed. Check your credentials.');
         return;
       }
-      loginUser(mapServerUser(data.user));
+      loginUser(mapServerUser(data.user), data.sessionToken);
       confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
       handleClose();
     } catch {
@@ -300,7 +300,7 @@ export default function AuthModal({
           preferredPayment,
           kycVerified,
         },
-      });
+      }, data.sessionToken);
       confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
       handleClose();
     } catch {

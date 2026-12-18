@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
@@ -46,6 +46,7 @@ export default function DriverDashboardPage() {
     currentUser,
     userRole,
     setUserRole,
+    isLoggedIn,
     showToast,
   } = usePortex();
 
@@ -300,6 +301,29 @@ export default function DriverDashboardPage() {
       return false;
     }
   };
+
+  if (!isLoggedIn) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-[#101D32] rounded-3xl border border-slate-200 dark:border-[#17263B] shadow-xl text-center space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-[#FF9800]/15 text-[#FF9800] flex items-center justify-center mx-auto">
+          <Truck className="w-8 h-8" />
+        </div>
+        <h2 className="text-xl font-black text-slate-900 dark:text-white">Driver Partner Sign In Required</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-300">
+          Please sign in with your Driver Partner account to access live dispatches, earnings, and vehicle KYC controls.
+        </p>
+        <div className="pt-2 flex flex-col gap-2">
+          <Link
+            href="/login?role=DRIVER&next=/driver"
+            className="w-full py-3 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md shadow-[#FF9800]/20"
+          >
+            <span>Sign In as Driver Partner</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">

@@ -202,7 +202,7 @@ export default function AdminPage() {
         isVerified: true,
         rating: 5.0,
         totalDeals: 0,
-      });
+      }, d.sessionToken);
       setAuthError(null);
       await loadAdminData();
     } catch {
@@ -263,7 +263,7 @@ export default function AdminPage() {
         isVerified: true,
         rating: 5,
         totalDeals: 0,
-      });
+      }, d.sessionToken);
       await syncFromServer();
       setAuthError(null);
       await loadAdminData();

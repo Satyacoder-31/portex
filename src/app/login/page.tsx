@@ -177,7 +177,7 @@ function LoginForm() {
         return;
       }
       const mapped = syncServerUserToClient(data);
-      loginUser(mapped);
+      loginUser(mapped, data.sessionToken);
       confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
     } catch {
@@ -224,7 +224,7 @@ function LoginForm() {
         return;
       }
       const mapped = syncServerUserToClient(data);
-      loginUser(mapped);
+      loginUser(mapped, data.sessionToken);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
     } catch {
@@ -263,7 +263,7 @@ function LoginForm() {
         return;
       }
       const mapped = syncServerUserToClient(data);
-      loginUser(mapped);
+      loginUser(mapped, data.sessionToken);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
     } catch {
@@ -320,7 +320,7 @@ function LoginForm() {
         return;
       }
       const mapped = syncServerUserToClient(data);
-      loginUser(mapped);
+      loginUser(mapped, data.sessionToken);
       confetti({ particleCount: 65, spread: 75, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
     } catch {
@@ -403,7 +403,7 @@ function LoginForm() {
         return;
       }
       const mapped = syncServerUserToClient(data, effectiveRole);
-      registerUser(mapped);
+      registerUser(mapped, data.sessionToken);
       confetti({ particleCount: 95, spread: 85, origin: { y: 0.6 } });
       if (data.pendingApproval) {
         showToast('Account registered! KYC submitted for Admin verification.');

@@ -721,9 +721,10 @@ export default function Navbar() {
 
                       {/* Log Out Button */}
                       <button
+                        type="button"
                         onClick={() => {
-                          logoutUser();
                           setShowProfileDropdown(false);
+                          void logoutUser();
                         }}
                         className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-[#DC4545] hover:bg-[#DC4545]/10 flex items-center gap-2 transition-colors cursor-pointer border-t border-slate-200 dark:border-[#17263B] mt-1 pt-2"
                       >
@@ -875,9 +876,10 @@ export default function Navbar() {
                   </Link>
 
                   <button
+                    type="button"
                     onClick={() => {
-                      logoutUser();
                       setMobileMenuOpen(false);
+                      void logoutUser();
                     }}
                     className="w-full py-2.5 px-3 bg-[#DC4545]/10 text-[#DC4545] font-bold text-xs rounded-xl border border-[#DC4545]/30 flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                   >

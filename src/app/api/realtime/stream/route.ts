@@ -6,7 +6,17 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const deliveryId = searchParams.get('deliveryId') || undefined;
-  const auth = await getAuthContext(request);
+  const queryToken = searchParams.get('token')?.trim();
+  const effectiveRequest =
+    queryToken && !request.headers.get('authorization')
+      ? new Request(request.url, {
+          headers: {
+            ...Object.fromEntries(request.headers.entries()),
+            Authorization: `Bearer ${queryToken}`,
+          },
+        })
+      : request;
+  const auth = await getAuthContext(effectiveRequest);
   const viewerId = auth?.user.id;
   const viewerRole = auth?.user.role;
 

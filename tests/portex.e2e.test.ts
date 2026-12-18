@@ -1460,3 +1460,102 @@ test('14. Merged OLX login & unified Buyer+Seller registration work on one accou
   assert.equal(unifiedRegData.sellerProfile.profilePhotoUrl, sellerPhoto);
   assert.equal(unifiedRegData.sellerProfile.storeName, 'Vikram Vintage Hub');
 });
+
+test('15. Independent multi-window Bearer sessions and clean Seller logout without affecting other windows', async () => {
+  const { POST: loginPost } = await import('@/app/api/auth/login/route');
+  const { POST: logoutPost } = await import('@/app/api/auth/logout/route');
+  const { GET: meGet } = await import('@/app/api/auth/me/route');
+
+  const sellerLoginRes = await loginPost(
+    new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        method: 'password',
+        identifier: 'priya.patel@patelhome.in',
+        password: 'password123',
+      }),
+    })
+  );
+  assert.equal(sellerLoginRes.status, 200);
+  const sellerData = await sellerLoginRes.json();
+  assert.ok(sellerData.sessionToken);
+
+  const buyerLoginRes = await loginPost(
+    new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        method: 'password',
+        identifier: 'krishna.verma@example.com',
+        password: 'password123',
+      }),
+    })
+  );
+  assert.equal(buyerLoginRes.status, 200);
+  const buyerData = await buyerLoginRes.json();
+  assert.ok(buyerData.sessionToken);
+  assert.notEqual(sellerData.sessionToken, buyerData.sessionToken);
+
+  // Window 1 uses Seller Bearer token even if shared cookie holds Buyer token
+  const win1Me = await (
+    await meGet(
+      new Request('http://localhost/api/auth/me', {
+        headers: {
+          Authorization: `Bearer ${sellerData.sessionToken}`,
+          cookie: `portex_session=${buyerData.sessionToken}`,
+        },
+      })
+    )
+  ).json();
+  assert.equal(win1Me.authenticated, true);
+  assert.equal(win1Me.user.email, 'priya.patel@patelhome.in');
+
+  // Window 2 uses Buyer Bearer token independently
+  const win2Me = await (
+    await meGet(
+      new Request('http://localhost/api/auth/me', {
+        headers: {
+          Authorization: `Bearer ${buyerData.sessionToken}`,
+          cookie: `portex_session=${sellerData.sessionToken}`,
+        },
+      })
+    )
+  ).json();
+  assert.equal(win2Me.authenticated, true);
+  assert.equal(win2Me.user.email, 'krishna.verma@example.com');
+
+  // Logging out Window 1 (Seller) revokes Seller session and expires cookies, while Buyer stays logged in
+  const logoutRes = await logoutPost(
+    new Request('http://localhost/api/auth/logout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${sellerData.sessionToken}`,
+      },
+      body: JSON.stringify({ allSessions: false }),
+    })
+  );
+  assert.equal(logoutRes.status, 200);
+  const setCookieHeader = logoutRes.headers.get('set-cookie') || '';
+  assert.ok(setCookieHeader.includes('portex_session=;'));
+
+  const win1AfterLogout = await (
+    await meGet(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${sellerData.sessionToken}` },
+      })
+    )
+  ).json();
+  assert.equal(win1AfterLogout.authenticated, false);
+
+  const win2StillAlive = await (
+    await meGet(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${buyerData.sessionToken}` },
+      })
+    )
+  ).json();
+  assert.equal(win2StillAlive.authenticated, true);
+  assert.equal(win2StillAlive.user.email, 'krishna.verma@example.com');
+});

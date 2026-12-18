@@ -446,6 +446,7 @@ export async function POST(request: Request) {
       await flushPlatformDbToCloud();
       const res = NextResponse.json({
         success: true,
+        sessionToken: signedToken,
         user: linked.user,
         enabledRoles: linked.enabledRoles,
         buyerProfile: linked.buyerProfile,
@@ -541,6 +542,7 @@ export async function POST(request: Request) {
       await flushPlatformDbToCloud();
       const res = NextResponse.json({
         success: true,
+        sessionToken: signedToken,
         user: linked.user,
         enabledRoles: linked.enabledRoles,
         buyerProfile: linked.buyerProfile,
@@ -590,6 +592,7 @@ export async function POST(request: Request) {
       await flushPlatformDbToCloud();
       const res = NextResponse.json({
         success: true,
+        sessionToken: signedToken,
         user: switched.user,
         enabledRoles: switched.enabledRoles,
         buyerProfile: switched.buyerProfile,
@@ -628,7 +631,7 @@ export async function POST(request: Request) {
 
     if (action === 'refreshSession') {
       const { session, signedToken } = createSessionForUser(auth.user, request);
-      const res = NextResponse.json({ success: true, sessionId: session.id, user: sanitizeUser(auth.user) });
+      const res = NextResponse.json({ success: true, sessionToken: signedToken, sessionId: session.id, user: sanitizeUser(auth.user) });
       return attachSessionCookies(res, signedToken, auth.user.role);
     }
 

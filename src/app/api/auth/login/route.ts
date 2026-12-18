@@ -132,6 +132,7 @@ export async function POST(request: Request) {
 
     const res = NextResponse.json({
       success: true,
+      sessionToken: signedToken,
       user: sanitizeUser(user, db),
       enabledRoles,
       buyerProfile,

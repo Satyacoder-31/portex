@@ -31,6 +31,20 @@ import {
   getVehicleDisplayName,
 } from '@/lib/data/mockData';
 
+import {
+  getTabCurrentUser,
+  getTabSessionToken,
+  installTabFetchInterceptor,
+  isTabLoggedOut,
+  markTabLoggedOut,
+  setTabSession,
+  updateTabCurrentUser,
+} from '@/lib/client/tabSession';
+
+if (typeof window !== 'undefined') {
+  installTabFetchInterceptor();
+}
+
 const dedupeListingsById = (items: Listing[]): Listing[] => {
   const seen = new Set<string>();
   const out: Listing[] = [];
@@ -152,9 +166,9 @@ interface PortexStoreContextType {
   openAuthModal: (tab?: 'login' | 'register', intent?: 'PORTER_PARCEL' | 'MARKETPLACE' | 'ALL_IN_ONE') => void;
   closeAuthModal: () => void;
   registeredUsers: User[];
-  registerUser: (userData: User) => void;
-  loginUser: (user: User) => void;
-  logoutUser: () => void;
+  registerUser: (userData: User, sessionToken?: string) => void;
+  loginUser: (user: User, sessionToken?: string) => void;
+  logoutUser: () => Promise<void>;
   updateUserProfile: (updates: Partial<User>) => void;
   enabledRoles: UserRole[];
   buyerProfile: BuyerProfile | null;
@@ -281,11 +295,41 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem('portex_schema_v2', 'true');
       }
 
-      const savedLoggedIn = localStorage.getItem('portex-is-logged-in');
-      if (savedLoggedIn === 'false') {
+      const tabLoggedOut = isTabLoggedOut();
+      const tabUser = getTabCurrentUser<User>();
+      const tabToken = getTabSessionToken();
+
+      if (tabLoggedOut) {
         setIsLoggedIn(false);
-      } else if (savedLoggedIn === 'true') {
+        setCurrentUser(CURRENT_USER);
+        setUserRole('BUYER');
+      } else if (tabUser && tabUser.id) {
+        setCurrentUser(tabUser);
+        if (tabUser.role) setUserRole(tabUser.role);
+        setEnabledRoles(
+          Array.isArray(tabUser.enabledRoles) && tabUser.enabledRoles.length > 0
+            ? tabUser.enabledRoles
+            : [tabUser.role || 'BUYER']
+        );
+        if (tabUser.buyerProfile !== undefined) setBuyerProfile(tabUser.buyerProfile);
+        if (tabUser.sellerProfile !== undefined) setSellerProfile(tabUser.sellerProfile);
         setIsLoggedIn(true);
+      } else {
+        const savedLoggedIn = localStorage.getItem('portex-is-logged-in');
+        if (savedLoggedIn === 'false') {
+          setIsLoggedIn(false);
+        } else if (savedLoggedIn === 'true') {
+          setIsLoggedIn(true);
+        }
+
+        const savedUserStr = localStorage.getItem('portex-current-user');
+        if (savedUserStr) {
+          const parsed = JSON.parse(savedUserStr);
+          if (parsed && parsed.id) {
+            setCurrentUser(parsed);
+            if (parsed.role) setUserRole(parsed.role);
+          }
+        }
       }
 
       const savedUsersStr = localStorage.getItem('portex-registered-users');
@@ -296,13 +340,9 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      const savedUserStr = localStorage.getItem('portex-current-user');
-      if (savedUserStr) {
-        const parsed = JSON.parse(savedUserStr);
-        if (parsed && parsed.id) {
-          setCurrentUser(parsed);
-          if (parsed.role) setUserRole(parsed.role);
-        }
+      if (tabToken && tabLoggedOut) {
+        // unreachable unless cleared mid-flight; ensure clean state
+        markTabLoggedOut();
       }
 
       const savedAccountsStr = localStorage.getItem('portex-google-accounts');
@@ -342,18 +382,33 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
+        if (isTabLoggedOut() && !getTabSessionToken()) {
+          setIsLoggedIn(false);
+          return;
+        }
         const res = await fetch('/api/auth/me', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
+        if (isTabLoggedOut() && !getTabSessionToken()) {
+          setIsLoggedIn(false);
+          return;
+        }
         if (data?.authenticated && data?.user) {
           const su = data.user;
+          const nextRoles: UserRole[] =
+            Array.isArray(data.enabledRoles) && data.enabledRoles.length > 0
+              ? data.enabledRoles
+              : Array.isArray(su.enabledRoles) && su.enabledRoles.length > 0
+              ? su.enabledRoles
+              : [su.role || 'BUYER'];
           const mappedUser: User = {
             id: su.id,
             name: su.fullName || su.name || 'Portex User',
             email: su.email,
             phone: su.phone || '+91 98000 00000',
             role: su.role || 'BUYER',
+            enabledRoles: nextRoles,
             avatar:
               su.avatarUrl ||
               'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
@@ -362,13 +417,21 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             rating: 4.9,
             totalDeals: 10,
             userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+            buyerProfile: data.buyerProfile ?? null,
+            sellerProfile: data.sellerProfile ?? null,
           };
           setCurrentUser(mappedUser);
           setUserRole(mappedUser.role);
+          setEnabledRoles(nextRoles);
+          setBuyerProfile(data.buyerProfile || null);
+          setSellerProfile(data.sellerProfile || null);
           setIsLoggedIn(true);
+          updateTabCurrentUser(mappedUser);
           try {
-            localStorage.setItem('portex-is-logged-in', 'true');
-            localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+            if (!getTabSessionToken()) {
+              localStorage.setItem('portex-is-logged-in', 'true');
+              localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+            }
           } catch {
             // ignore
           }
@@ -531,15 +594,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     }
 
     const handleStorageEvent = (e: StorageEvent) => {
-      if (e.key === 'portex_deliveries' && e.newValue) {
-        try {
-          setDeliveries(JSON.parse(e.newValue));
-        } catch { }
-      } else if (e.key === 'portex_listings' && e.newValue) {
+      if (e.key === 'portex_listings' && e.newValue) {
         try {
           setListings(dedupeListingsById(JSON.parse(e.newValue)));
         } catch { }
-      } else if (e.key === 'portex_incoming_dispatch' && e.newValue) {
+      } else if (e.key === 'portex_incoming_dispatch' && e.newValue && userRole === 'DRIVER') {
         try {
           setIncomingJob(JSON.parse(e.newValue));
         } catch { }
@@ -588,7 +647,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const registerUser = (userData: User) => {
+  const registerUser = (userData: User, sessionToken?: string) => {
     persistUserDirectorySync(userData);
     setRegisteredUsers(prev => {
       const existingIdx = prev.findIndex(
@@ -610,10 +669,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
 
-    loginUser(userData);
+    loginUser(userData, sessionToken);
   };
 
-  const loginUser = (user: User) => {
+  const loginUser = (user: User, sessionToken?: string) => {
+    setTabSession(sessionToken || getTabSessionToken(), user);
     try {
       localStorage.setItem('portex-is-logged-in', 'true');
       localStorage.setItem('portex-current-user', JSON.stringify(user));
@@ -747,27 +807,48 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     showToast('Removed account from device');
   };
 
-  const logoutUser = () => {
+  const logoutUser = async () => {
+    const activeTabToken = getTabSessionToken();
+    markTabLoggedOut();
     try {
-      fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allSessions: false }) }).catch(() => { });
       localStorage.setItem('portex-is-logged-in', 'false');
       localStorage.removeItem('portex-current-user');
     } catch {
       // ignore
     }
     setIsLoggedIn(false);
+    setCurrentUser(CURRENT_USER);
+    setUserRole('BUYER');
     setBuyerProfile(null);
     setSellerProfile(null);
     setEnabledRoles([]);
     showToast('Logged out. You have signed out successfully.');
+
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2500);
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(activeTabToken ? { Authorization: `Bearer ${activeTabToken}` } : {}),
+        },
+        body: JSON.stringify({ allSessions: false }),
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timeout));
+    } catch {
+      // Always finish client-side sign-out navigation even if offline
+    }
+
     if (typeof window !== 'undefined') {
-      window.location.href = '/login';
+      window.location.assign('/login?loggedOut=1');
     }
   };
 
   const updateUserProfile = (updates: Partial<User>) => {
     setCurrentUser(prev => {
       const updated = { ...prev, ...updates };
+      updateTabCurrentUser(updated);
       try {
         localStorage.setItem('portex-current-user', JSON.stringify(updated));
       } catch {
@@ -828,18 +909,33 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
+        if (isTabLoggedOut() && !getTabSessionToken()) {
+          setIsLoggedIn(false);
+          return;
+        }
         const res = await fetch('/api/auth/me', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (cancelled) return;
+        if (isTabLoggedOut() && !getTabSessionToken()) {
+          setIsLoggedIn(false);
+          return;
+        }
         if (data?.authenticated && data?.user) {
           const su = data.user;
+          const nextRoles: UserRole[] =
+            Array.isArray(data.enabledRoles) && data.enabledRoles.length > 0
+              ? data.enabledRoles
+              : Array.isArray(su.enabledRoles) && su.enabledRoles.length > 0
+              ? su.enabledRoles
+              : [su.role || 'BUYER'];
           const mappedUser: User = {
             id: su.id,
             name: su.fullName || su.name || 'Portex User',
             email: su.email,
             phone: su.phone || '+91 98000 00000',
             role: su.role || 'BUYER',
+            enabledRoles: nextRoles,
             avatar:
               su.avatarUrl ||
               'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
@@ -848,13 +944,21 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             rating: 4.9,
             totalDeals: 10,
             userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+            buyerProfile: data.buyerProfile ?? null,
+            sellerProfile: data.sellerProfile ?? null,
           };
           setCurrentUser(mappedUser);
           setUserRole(mappedUser.role);
+          setEnabledRoles(nextRoles);
+          setBuyerProfile(data.buyerProfile || null);
+          setSellerProfile(data.sellerProfile || null);
           setIsLoggedIn(true);
+          updateTabCurrentUser(mappedUser);
           try {
-            localStorage.setItem('portex-is-logged-in', 'true');
-            localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+            if (!getTabSessionToken()) {
+              localStorage.setItem('portex-is-logged-in', 'true');
+              localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+            }
           } catch {
             // ignore
           }
@@ -1086,42 +1190,53 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', handleFocus);
     const intervalId = setInterval(syncFromServer, 8000);
 
-    // Sync real HTTP-only backend session on initial load
-    fetch('/api/auth/me', { cache: 'no-store' })
-      .then(r => r.json())
-      .then(d => {
-        if (d.success && d.authenticated && d.user) {
-          const mappedUser: User = {
-            ...CURRENT_USER,
-            id: d.user.id,
-            name: d.user.fullName,
-            email: d.user.email,
-            phone: d.user.phone,
-            role: d.user.role,
-            avatar: d.user.avatarUrl || CURRENT_USER.avatar,
-            city: d.user.city || 'Lucknow',
-            isVerified: d.user.isVerified,
-          };
-          setCurrentUser(mappedUser);
-          setUserRole(d.user.role);
-          setEnabledRoles(
-            Array.isArray(d.enabledRoles) && d.enabledRoles.length > 0
-              ? d.enabledRoles
-              : Array.isArray(d.user.enabledRoles) && d.user.enabledRoles.length > 0
-              ? d.user.enabledRoles
-              : [d.user.role]
-          );
-          setBuyerProfile(d.buyerProfile || null);
-          setSellerProfile(d.sellerProfile || null);
-          setIsLoggedIn(true);
-          void syncFromServer();
-        }
-      })
-      .catch(() => { });
+    // Sync real session on initial load (using per-window Bearer token when active)
+    if (!isTabLoggedOut() || getTabSessionToken()) {
+      fetch('/api/auth/me', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(d => {
+          if (isTabLoggedOut() && !getTabSessionToken()) return;
+          if (d.success && d.authenticated && d.user) {
+            const nextRoles: UserRole[] =
+              Array.isArray(d.enabledRoles) && d.enabledRoles.length > 0
+                ? d.enabledRoles
+                : Array.isArray(d.user.enabledRoles) && d.user.enabledRoles.length > 0
+                ? d.user.enabledRoles
+                : [d.user.role];
+            const mappedUser: User = {
+              ...CURRENT_USER,
+              id: d.user.id,
+              name: d.user.fullName,
+              email: d.user.email,
+              phone: d.user.phone,
+              role: d.user.role,
+              enabledRoles: nextRoles,
+              avatar: d.user.avatarUrl || CURRENT_USER.avatar,
+              city: d.user.city || 'Lucknow',
+              isVerified: d.user.isVerified,
+              buyerProfile: d.buyerProfile || null,
+              sellerProfile: d.sellerProfile || null,
+            };
+            setCurrentUser(mappedUser);
+            setUserRole(d.user.role);
+            setEnabledRoles(nextRoles);
+            setBuyerProfile(d.buyerProfile || null);
+            setSellerProfile(d.sellerProfile || null);
+            setIsLoggedIn(true);
+            updateTabCurrentUser(mappedUser);
+            void syncFromServer();
+          }
+        })
+        .catch(() => { });
+    }
 
     let sse: EventSource | null = null;
     try {
-      sse = new EventSource('/api/realtime/stream');
+      const sseToken = getTabSessionToken();
+      const sseUrl = sseToken
+        ? `/api/realtime/stream?token=${encodeURIComponent(sseToken)}`
+        : '/api/realtime/stream';
+      sse = new EventSource(sseUrl);
       sse.addEventListener('delivery:update', () => syncFromServer());
       sse.addEventListener('dispatch:offer', (e: MessageEvent) => {
         try {
@@ -2195,8 +2310,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             buyerProfile: d.buyerProfile || null,
             sellerProfile: d.sellerProfile || null,
           };
+          updateTabCurrentUser(mappedUser);
           try {
-            localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+            if (!getTabSessionToken()) {
+              localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+            }
           } catch {}
           return mappedUser;
         });
@@ -2230,8 +2348,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             buyerProfile: d.buyerProfile !== undefined ? d.buyerProfile : prev.buyerProfile,
             sellerProfile: d.sellerProfile !== undefined ? d.sellerProfile : prev.sellerProfile,
           };
+          setTabSession(d.sessionToken || getTabSessionToken(), updated);
           try {
-            localStorage.setItem('portex-current-user', JSON.stringify(updated));
+            if (!getTabSessionToken()) {
+              localStorage.setItem('portex-current-user', JSON.stringify(updated));
+            }
           } catch {}
           return updated;
         });
