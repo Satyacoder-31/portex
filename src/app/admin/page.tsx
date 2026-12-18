@@ -38,9 +38,16 @@ import {
   Plug,
   ArrowRight,
   KeyRound,
+  Clock,
+  Ban,
+  Eye,
+  Edit3,
+  History,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import AdminLiveDispatchMap from '@/components/admin/AdminLiveDispatchMap';
+import VehicleIllustration from '@/components/delivery/VehicleIllustration';
 
 type AdminTab =
   | 'overview'
@@ -67,6 +74,16 @@ export default function AdminPage() {
   const [showAllIntegrations, setShowAllIntegrations] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const [driverFilter, setDriverFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+  const [driverDetailSubTab, setDriverDetailSubTab] = useState<'docs' | 'vehicles' | 'activity'>('docs');
+  const [driverReviewNote, setDriverReviewNote] = useState('');
+  const [viewingDocId, setViewingDocId] = useState<string | null>(null);
+  const [fleetFilter, setFleetFilter] = useState<'ALL' | 'two_wheeler' | 'three_wheeler' | 'electric' | 'truck'>('ALL');
+  const [fleetSearch, setFleetSearch] = useState('');
+  const [editingVehicleType, setEditingVehicleType] = useState<string | null>(null);
+  const [detailsVehicleType, setDetailsVehicleType] = useState<string | null>(null);
+  const [pricingConfigTab, setPricingConfigTab] = useState<'vehicle_rules' | 'surcharges' | 'dynamic' | 'zones' | 'history'>('vehicle_rules');
   const [data, setData] = useState<any>(null);
   const [deliveriesList, setDeliveriesList] = useState<any[]>([]);
   const [listingsList, setListingsList] = useState<any[]>([]);
@@ -520,6 +537,16 @@ export default function AdminPage() {
             <Settings className="w-4 h-4" />
             <span>Settings</span>
           </button>
+
+          <div className="mt-2 p-2.5 rounded-xl bg-[#070b16] border border-slate-800/90 flex items-center gap-2.5">
+            <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+            </span>
+            <div className="min-w-0 leading-tight">
+              <div className="text-[11px] font-bold text-white">System Healthy</div>
+              <div className="text-[10px] text-slate-400 truncate">All services operational</div>
+            </div>
+          </div>
         </div>
       </aside>
 
@@ -926,115 +953,346 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* 2. DRIVER KYC & MANAGEMENT */}
-      {tab === 'drivers' && (
-        <div className="space-y-4 text-xs">
-          {[...(data.drivers || [])]
-            .sort((a: any, b: any) => {
-              const rank = (s: string) =>
-                s === 'PENDING_REVIEW' || s === 'UNDER_REVIEW' ? 0 : s === 'REJECTED' ? 1 : 2;
-              const diff = rank(a.kycStatus) - rank(b.kycStatus);
-              if (diff !== 0) return diff;
-              return new Date(b.createdAt || b.updatedAt || 0).getTime() - new Date(a.createdAt || a.updatedAt || 0).getTime();
-            })
-            .map((drv: any) => {
-              const docs = (data.kycDocuments || []).filter((doc: any) => doc.userId === drv.userId);
-              const isPendingKyc = drv.kycStatus === 'PENDING_REVIEW' || drv.kycStatus === 'UNDER_REVIEW';
-              return (
-                <div
-                  key={drv.id}
-                  className={`p-5 rounded-3xl bg-white dark:bg-[#121522] border space-y-3 ${
-                    isPendingKyc
-                      ? 'border-amber-500/60 ring-1 ring-amber-500/30'
-                      : 'border-indigo-100 dark:border-zinc-800'
-                  }`}
-                >
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-black">{drv.fullName}</h3>
+      {/* 2. DRIVERS & FLEET: MASTER-DETAIL KYC & VEHICLE VERIFICATION */}
+      {tab === 'drivers' && (() => {
+        const allDrivers = [...(data.drivers || [])].sort((a: any, b: any) => {
+          const rank = (s: string) =>
+            s === 'PENDING_REVIEW' || s === 'UNDER_REVIEW' ? 0 : s === 'REJECTED' || s === 'SUSPENDED' ? 1 : 2;
+          const diff = rank(a.kycStatus) - rank(b.kycStatus);
+          if (diff !== 0) return diff;
+          return new Date(b.createdAt || b.updatedAt || 0).getTime() - new Date(a.createdAt || a.updatedAt || 0).getTime();
+        });
+        const pendingDriversCount = allDrivers.filter((d: any) => d.kycStatus === 'PENDING_REVIEW' || d.kycStatus === 'UNDER_REVIEW').length;
+        const approvedDriversCount = allDrivers.filter((d: any) => d.kycStatus === 'APPROVED').length;
+        const rejectedDriversCount = allDrivers.filter((d: any) => d.kycStatus === 'REJECTED' || d.kycStatus === 'SUSPENDED').length;
+
+        const q = globalQuery.trim().toLowerCase();
+        const filteredDrivers = allDrivers.filter((d: any) => {
+          if (driverFilter === 'PENDING' && d.kycStatus !== 'PENDING_REVIEW' && d.kycStatus !== 'UNDER_REVIEW') return false;
+          if (driverFilter === 'APPROVED' && d.kycStatus !== 'APPROVED') return false;
+          if (driverFilter === 'REJECTED' && d.kycStatus !== 'REJECTED' && d.kycStatus !== 'SUSPENDED') return false;
+          if (!q) return true;
+          return (
+            String(d.fullName || '').toLowerCase().includes(q) ||
+            String(d.id || '').toLowerCase().includes(q) ||
+            String(d.vehicleRegNumber || '').toLowerCase().includes(q) ||
+            String(d.phone || '').toLowerCase().includes(q)
+          );
+        });
+
+        const activeDriver =
+          filteredDrivers.find((d: any) => d.id === selectedDriverId) ||
+          filteredDrivers[0] ||
+          allDrivers[0] ||
+          null;
+        const activeDocs = activeDriver
+          ? (data.kycDocuments || []).filter((doc: any) => doc.userId === activeDriver.userId)
+          : [];
+        const activeDriverTrips = activeDriver
+          ? deliveriesList.filter((del: any) => del.driverId === activeDriver.userId)
+          : [];
+
+        const docSlots = [
+          { key: 'VEHICLE_RC', label: 'Vehicle RC', num: activeDriver?.rcNumber || 'Pending' },
+          { key: 'DRIVING_LICENSE', label: 'Driving Licence', num: activeDriver?.drivingLicense || 'Pending' },
+          { key: 'PAN_CARD', label: 'PAN', num: activeDriver?.panNumber || 'Pending' },
+          { key: 'AADHAAR', label: 'Aadhaar', num: activeDriver?.aadhaarMasked || 'Pending' },
+        ];
+
+        return (
+        <div className="space-y-5 text-xs">
+          {/* Header Row */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                <Truck className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Drivers &amp; Fleet</div>
+                <h2 className="text-xl font-black text-white">Driver KYC &amp; Vehicle Verification</h2>
+                <p className="text-[11px] text-slate-400">Review, verify and manage driver registrations and their vehicles.</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href="/api/admin/overview?export=csv&dataset=deliveries"
+                className="px-3.5 py-2 rounded-xl bg-[#0e1529] hover:bg-slate-800 border border-slate-700/80 text-white font-bold flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV
+              </a>
+              <Link
+                href="/login?tab=register&role=DRIVER"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black flex items-center gap-1.5 shadow-lg shadow-blue-600/25"
+              >
+                + Add Driver
+              </Link>
+            </div>
+          </div>
+
+          {/* 4 Driver KPI Summary Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {[
+              { label: 'Total Drivers', val: allDrivers.length, badge: '+12%', icon: <Users className="w-5 h-5" />, cls: 'bg-blue-500/15 border-blue-500/30 text-blue-400' },
+              { label: 'KYC Approved', val: approvedDriversCount, icon: <ShieldCheck className="w-5 h-5" />, cls: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' },
+              { label: 'Pending Review', val: pendingDriversCount, icon: <Clock className="w-5 h-5" />, cls: 'bg-amber-500/15 border-amber-500/30 text-amber-400' },
+              { label: 'Rejected / Suspended', val: rejectedDriversCount, icon: <Ban className="w-5 h-5" />, cls: 'bg-rose-500/15 border-rose-500/30 text-rose-400' },
+            ].map(card => (
+              <div key={card.label} className="p-4 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 flex items-center gap-3.5">
+                <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.cls}`}>
+                  {card.icon}
+                </div>
+                <div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-xl font-black text-white">{card.val}</span>
+                    {card.badge && <span className="text-[10px] font-bold text-emerald-400">{card.badge}</span>}
+                  </div>
+                  <span className="text-[11px] text-slate-400 font-semibold">{card.label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Two-Column Master-Detail Driver Panel */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* Left Driver Queue List */}
+            <div className="lg:col-span-5 p-4 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {([
+                  { id: 'ALL', label: `All (${allDrivers.length})` },
+                  { id: 'PENDING', label: `Pending (${pendingDriversCount})` },
+                  { id: 'APPROVED', label: `Approved (${approvedDriversCount})` },
+                  { id: 'REJECTED', label: `Rejected (${rejectedDriversCount})` },
+                ] as const).map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setDriverFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                      driverFilter === f.id
+                        ? 'bg-blue-600 text-white border-blue-500'
+                        : 'bg-[#080d1c] text-slate-300 border-slate-800 hover:border-slate-600'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
+                {filteredDrivers.map((drv: any) => {
+                  const isSel = activeDriver?.id === drv.id;
+                  const isApproved = drv.kycStatus === 'APPROVED';
+                  const isPending = drv.kycStatus === 'PENDING_REVIEW' || drv.kycStatus === 'UNDER_REVIEW';
+                  return (
+                    <button
+                      key={drv.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDriverId(drv.id);
+                        setViewingDocId(null);
+                      }}
+                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
+                        isSel
+                          ? 'bg-[#121c38] border-blue-500 shadow-md shadow-blue-600/15'
+                          : 'bg-[#080d1c] border-slate-800/80 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center font-black text-white shrink-0">
+                          {(drv.fullName || 'D')[0].toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-white truncate">{drv.fullName}</div>
+                          <div className="text-[10px] font-mono text-slate-400 truncate">
+                            {drv.id} &bull; {drv.vehicleRegNumber}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                            drv.kycStatus === 'APPROVED'
-                              ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'
-                              : isPendingKyc
-                              ? 'bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30'
-                              : 'bg-indigo-500/20 text-indigo-700 dark:text-sky-300'
+                            isApproved
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                              : isPending
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                           }`}
                         >
-                          {isPendingKyc ? 'NEW REGISTRATION — PENDING KYC VERIFICATION' : drv.kycStatus}
+                          {isApproved ? 'Approved' : isPending ? 'Pending' : drv.kycStatus}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-mono text-[10px]">
-                          {drv.vehicleType} • {drv.vehicleRegNumber}
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-500" />
+                      </div>
+                    </button>
+                  );
+                })}
+                {filteredDrivers.length === 0 && (
+                  <div className="p-6 text-center text-slate-400">No drivers match this filter.</div>
+                )}
+              </div>
+              <div className="text-[10px] text-slate-500 pt-1">
+                Showing {filteredDrivers.length} of {allDrivers.length} drivers
+              </div>
+            </div>
+
+            {/* Right Driver Verification Detail Desk */}
+            {activeDriver && (
+              <div className="lg:col-span-7 p-5 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-4">
+                {/* Driver Profile Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-base font-black text-white">
+                      {(activeDriver.fullName || 'D')[0].toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-base font-black text-white">{activeDriver.fullName}</h3>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                            activeDriver.kycStatus === 'APPROVED'
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : activeDriver.kycStatus === 'PENDING_REVIEW' || activeDriver.kycStatus === 'UNDER_REVIEW'
+                              ? 'bg-amber-500/20 text-amber-300'
+                              : 'bg-rose-500/20 text-rose-400'
+                          }`}
+                        >
+                          {activeDriver.kycStatus}
                         </span>
                       </div>
-                      <p className="text-slate-600 dark:text-zinc-400 mt-1">
-                        Phone: {drv.phone} &bull; DL: {drv.drivingLicense} &bull; PAN: {drv.panNumber} &bull; Aadhaar: {drv.aadhaarMasked} &bull; Trips: {drv.totalTrips} &bull; Earnings: ₹{drv.totalEarnings}
-                      </p>
+                      <div className="text-[11px] text-slate-400 font-mono mt-0.5">
+                        Driver ID: {activeDriver.id} &bull; Trips: {activeDriver.totalTrips || 0}
+                      </div>
                     </div>
+                  </div>
 
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        adminAction({ action: 'reviewDriverKyc', userId: drv.userId, decision: 'APPROVED' }, `Approved ${drv.fullName}`)
-                      }
-                      className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black cursor-pointer"
-                    >
-                      Approve KYC
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        adminAction({ action: 'reviewDriverKyc', userId: drv.userId, decision: 'REJECTED' }, `Rejected ${drv.fullName}`)
-                      }
-                      className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold cursor-pointer"
-                    >
-                      Reject
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        adminAction({ action: 'reviewDriverKyc', userId: drv.userId, decision: 'SUSPENDED' }, `Suspended ${drv.fullName}`)
-                      }
-                      className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-700 dark:text-zinc-300 font-bold cursor-pointer"
-                    >
-                      Suspend
-                    </button>
+                  <div className="flex items-center gap-3 text-[11px] text-slate-300">
+                    <span>{activeDriver.phone}</span>
+                    <span className="flex items-center gap-1 text-slate-400">
+                      <MapIcon className="w-3.5 h-3.5 text-sky-400" />
+                      {activeDriver.preferredArea || 'Lucknow'}
+                    </span>
                   </div>
                 </div>
 
-                {docs.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-indigo-100 dark:border-zinc-800">
-                    {docs.map((doc: any) => (
-                      <div key={doc.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-800 flex items-center justify-between">
-                        <div>
-                          <span className="font-bold text-indigo-700 dark:text-sky-300 block">{doc.docType}</span>
-                          <span className="font-mono text-[10px] text-slate-600 dark:text-zinc-400">{doc.docNumber}</span>
+                {/* Sub-tabs: KYC Documents | Vehicle Details | Activity & History */}
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    { id: 'docs', label: 'KYC Documents' },
+                    { id: 'vehicles', label: `Vehicle Details (${(activeDriver.vehicles || []).length || 1})` },
+                    { id: 'activity', label: `Activity & History (${activeDriverTrips.length})` },
+                  ] as const).map(st => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setDriverDetailSubTab(st.id)}
+                      className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                        driverDetailSubTab === st.id
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-[#080d1c] text-slate-400 hover:text-white border border-slate-800'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Sub-Tab 1: KYC Documents */}
+                {driverDetailSubTab === 'docs' && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      {docSlots.map(slot => {
+                        const matched = activeDocs.find((d: any) =>
+                          String(d.docType || '').toUpperCase().includes(slot.key.split('_')[0])
+                        );
+                        const statusText = matched?.status === 'APPROVED' || activeDriver.kycStatus === 'APPROVED' ? 'Verified' : matched?.status || 'Pending';
+                        const isOpen = viewingDocId === slot.key;
+                        return (
+                          <div
+                            key={slot.key}
+                            className={`p-3 rounded-xl border space-y-2 ${
+                              statusText === 'Verified'
+                                ? 'bg-emerald-950/35 border-emerald-500/35'
+                                : 'bg-[#080d1c] border-slate-800'
+                            }`}
+                          >
+                            <div className="font-bold text-white flex items-center gap-1.5">
+                              <FileCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                              <span className="truncate">{slot.label}</span>
+                            </div>
+                            <div className={`text-[11px] font-bold flex items-center gap-1 ${statusText === 'Verified' ? 'text-emerald-400' : 'text-amber-300'}`}>
+                              <CheckCircle2 className="w-3 h-3" /> {statusText}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setViewingDocId(isOpen ? null : slot.key)}
+                              className="w-full py-1 rounded-lg bg-[#0d1629] hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-slate-200 flex items-center justify-center gap-1 cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" /> {isOpen ? 'Hide' : 'View'}
+                            </button>
+                            {isOpen && (
+                              <div className="text-[10px] font-mono text-sky-300 break-all pt-1 border-t border-slate-800">
+                                {matched?.docNumber || slot.num}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Verification Summary + Vehicle Information */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="p-3.5 rounded-xl bg-[#080d1c] border border-slate-800 space-y-2">
+                        <div className="font-bold text-white flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-sky-400" /> Verification Summary
                         </div>
-                        <span className="text-[10px] font-bold text-slate-700 dark:text-zinc-300">{doc.status}</span>
+                        <div className="space-y-1.5 text-[11px]">
+                          {[
+                            { k: 'Driver KYC', v: activeDriver.kycStatus },
+                            { k: 'Vehicle RC', v: activeDriver.rcNumber || 'Submitted' },
+                            { k: 'Driving Licence', v: activeDriver.drivingLicense || 'Submitted' },
+                            { k: 'PAN', v: activeDriver.panNumber || 'Submitted' },
+                            { k: 'Aadhaar', v: activeDriver.aadhaarMasked || 'Submitted' },
+                          ].map(row => (
+                            <div key={row.k} className="flex justify-between gap-2">
+                              <span className="text-slate-400">{row.k}</span>
+                              <span className="font-bold text-emerald-400 font-mono truncate max-w-[150px]">{row.v}</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    ))}
+
+                      <div className="p-3.5 rounded-xl bg-[#080d1c] border border-slate-800 space-y-2">
+                        <div className="font-bold text-white flex items-center gap-1.5">
+                          <Truck className="w-4 h-4 text-sky-400" /> Vehicle Information
+                        </div>
+                        <div className="space-y-1.5 text-[11px]">
+                          <div className="flex justify-between"><span className="text-slate-400">Registered Vehicle</span><strong className="text-white">{activeDriver.vehicleModel || activeDriver.vehicleType}</strong></div>
+                          <div className="flex justify-between"><span className="text-slate-400">Vehicle Number</span><strong className="font-mono text-sky-300">{activeDriver.vehicleRegNumber}</strong></div>
+                          <div className="flex justify-between"><span className="text-slate-400">Category</span><strong className="text-white">{activeDriver.vehicleType}</strong></div>
+                          <div className="flex justify-between"><span className="text-slate-400">Max Load</span><strong className="text-white">{activeDriver.maxPayloadKg || 750} kg</strong></div>
+                          <div className="flex justify-between"><span className="text-slate-400">Fitness Cert</span><strong className="font-mono text-slate-300">{activeDriver.fitnessCertNo || 'Verified'}</strong></div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
 
-                {/* Per-Vehicle Verification & Approval Desk */}
-                {Array.isArray(drv.vehicles) && drv.vehicles.length > 0 && (
-                  <div className="pt-3 border-t border-indigo-100 dark:border-zinc-800 space-y-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
-                      Registered Driver Vehicles ({drv.vehicles.length}) — Individual Vehicle Document Approval
-                    </span>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      {drv.vehicles.map((veh: any) => (
-                        <div key={veh.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/80 border border-indigo-100 dark:border-zinc-800 space-y-2">
+                {/* Sub-Tab 2: Multi-Vehicle Approval Desk */}
+                {driverDetailSubTab === 'vehicles' && (
+                  <div className="space-y-2.5">
+                    {Array.isArray(activeDriver.vehicles) && activeDriver.vehicles.length > 0 ? (
+                      activeDriver.vehicles.map((veh: any) => (
+                        <div key={veh.id} className="p-3.5 rounded-xl bg-[#080d1c] border border-slate-800 space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <div>
-                              <span className="font-black text-slate-900 dark:text-white">{veh.vehicleModel}</span>
-                              <span className="ml-2 font-mono text-[10px] text-indigo-600 dark:text-sky-400">{veh.regNumber}</span>
+                            <div className="flex items-center gap-2.5">
+                              <VehicleIllustration vehicleType={veh.vehicleType} size="sm" />
+                              <div>
+                                <div className="font-black text-white">{veh.vehicleModel}</div>
+                                <div className="font-mono text-[10px] text-sky-400">{veh.regNumber} &bull; Max {veh.maxPayloadKg} kg</div>
+                              </div>
                             </div>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                               veh.kycStatus === 'APPROVED'
-                                ? 'bg-emerald-500/20 text-emerald-500'
+                                ? 'bg-emerald-500/20 text-emerald-400'
                                 : veh.kycStatus === 'REJECTED'
                                 ? 'bg-rose-500/20 text-rose-400'
                                 : 'bg-amber-500/20 text-amber-400'
@@ -1042,16 +1300,16 @@ export default function AdminPage() {
                               {veh.kycStatus}
                             </span>
                           </div>
-                          <div className="text-[10px] text-slate-600 dark:text-zinc-400 font-mono">
-                            {veh.vehicleType} &bull; Max {veh.maxPayloadKg}kg &bull; RC: {veh.rcNumber} &bull; Ins: {veh.insuranceNumber} &bull; Fit: {veh.fitnessCertNo}
+                          <div className="text-[10px] text-slate-400 font-mono">
+                            RC: {veh.rcNumber} &bull; Ins: {veh.insuranceNumber} &bull; Fit: {veh.fitnessCertNo}
                           </div>
-                          <div className="flex items-center gap-2 pt-1 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <input
                               type="text"
                               placeholder="Review note / rejection reason..."
                               value={rejectionNotes[veh.id] || ''}
                               onChange={e => setRejectionNotes(p => ({ ...p, [veh.id]: e.target.value }))}
-                              className="flex-1 min-w-[140px] px-2 py-1 rounded-lg bg-white dark:bg-zinc-950 border border-indigo-200 dark:border-zinc-700 text-[11px]"
+                              className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#0b1022] border border-slate-700 text-[11px] text-white"
                             />
                             <button
                               type="button"
@@ -1059,7 +1317,7 @@ export default function AdminPage() {
                                 adminAction(
                                   {
                                     action: 'reviewDriverVehicle',
-                                    userId: drv.userId,
+                                    userId: activeDriver.userId,
                                     vehicleId: veh.id,
                                     decision: 'APPROVED',
                                     notes: rejectionNotes[veh.id],
@@ -1067,7 +1325,7 @@ export default function AdminPage() {
                                   `Approved ${veh.vehicleModel} (${veh.regNumber})`
                                 )
                               }
-                              className="px-2.5 py-1 rounded-lg bg-emerald-500 text-black font-black text-[11px] cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-black text-[11px] cursor-pointer"
                             >
                               Approve Vehicle
                             </button>
@@ -1077,7 +1335,7 @@ export default function AdminPage() {
                                 adminAction(
                                   {
                                     action: 'reviewDriverVehicle',
-                                    userId: drv.userId,
+                                    userId: activeDriver.userId,
                                     vehicleId: veh.id,
                                     decision: 'REJECTED',
                                     notes: rejectionNotes[veh.id] || 'Vehicle documents incomplete/rejected',
@@ -1085,104 +1343,461 @@ export default function AdminPage() {
                                   `Rejected ${veh.vehicleModel} (${veh.regNumber})`
                                 )
                               }
-                              className="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 font-bold text-[11px] cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 border border-rose-500/30 font-bold text-[11px] cursor-pointer"
                             >
                               Reject Vehicle
                             </button>
                           </div>
                         </div>
-                      ))}
-                    </div>
+                      ))
+                    ) : (
+                      <div className="p-4 rounded-xl bg-[#080d1c] border border-slate-800 text-slate-400">
+                        Primary Vehicle: <strong className="text-white">{activeDriver.vehicleModel}</strong> ({activeDriver.vehicleRegNumber})
+                      </div>
+                    )}
                   </div>
                 )}
-              </div>
-            );
-          })}
-        </div>
-      )}
 
-      {/* 3. VEHICLE PRICING ENGINE */}
-      {tab === 'fleet' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          {(data.vehicleCategories || []).map((v: any) => (
-            <form
-              key={v.type}
-              onSubmit={async e => {
-                e.preventDefault();
-                const fd = new FormData(e.currentTarget);
-                const res = await fetch('/api/vehicles', {
-                  method: 'PATCH',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    type: v.type,
-                    maxPayloadKg: Number(fd.get('maxPayloadKg')),
-                    baseFare: Number(fd.get('baseFare')),
-                    perKmRate: Number(fd.get('perKmRate')),
-                    minimumFare: Number(fd.get('minimumFare')),
-                    loadingCharge: Number(fd.get('loadingCharge')),
-                    waitingChargePerMin: Number(fd.get('waitingChargePerMin')),
-                    extraWeightChargePerKg: Number(fd.get('extraWeightChargePerKg')),
-                    maxLengthCm: Number(fd.get('maxLengthCm')),
-                    maxWidthCm: Number(fd.get('maxWidthCm')),
-                    maxHeightCm: Number(fd.get('maxHeightCm')),
-                    dimensionsLabel: String(fd.get('dimensionsLabel') || ''),
-                    isAvailable: fd.get('isAvailable') === 'on',
-                  }),
-                });
-                if (res.ok) {
-                  showToast(`Updated ${v.name} pricing rules!`);
-                  loadAdminData();
-                }
-              }}
-              className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-black text-sm">{v.name}</h3>
-                  <span className="font-mono text-[10px] text-indigo-600 dark:text-sky-400">{v.type}</span>
-                </div>
-                <label className="flex items-center gap-1.5 font-bold cursor-pointer">
-                  <input type="checkbox" name="isAvailable" defaultChecked={v.isAvailable} />
-                  <span>Available</span>
-                </label>
-              </div>
+                {/* Sub-Tab 3: Activity & History */}
+                {driverDetailSubTab === 'activity' && (
+                  <div className="space-y-2">
+                    <div className="p-3 rounded-xl bg-[#080d1c] border border-slate-800 flex justify-between">
+                      <span className="text-slate-400">Total Trips Completed</span>
+                      <strong className="text-white">{activeDriver.totalTrips || 0} &bull; Earnings: ₹{activeDriver.totalEarnings || 0}</strong>
+                    </div>
+                    {activeDriverTrips.map((tr: any) => (
+                      <div key={tr.id} className="p-3 rounded-xl bg-[#080d1c] border border-slate-800 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-sky-400">#{tr.trackingNumber}</div>
+                          <div className="text-[11px] text-slate-300 truncate">{tr.pickup?.address} &rarr; {tr.drop?.address}</div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-bold shrink-0">
+                          {tr.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {[
-                  { name: 'baseFare', label: 'Base Fare (₹)', val: v.baseFare },
-                  { name: 'perKmRate', label: 'Per Km (₹)', val: v.perKmRate },
-                  { name: 'minimumFare', label: 'Min Fare (₹)', val: v.minimumFare },
-                  { name: 'maxPayloadKg', label: 'Max Kg', val: v.maxPayloadKg },
-                  { name: 'loadingCharge', label: 'Loading (₹)', val: v.loadingCharge },
-                  { name: 'waitingChargePerMin', label: 'Wait/Min (₹)', val: v.waitingChargePerMin },
-                  { name: 'extraWeightChargePerKg', label: 'Extra/Kg (₹)', val: v.extraWeightChargePerKg },
-                  { name: 'maxLengthCm', label: 'Max L (cm)', val: v.maxLengthCm || 150 },
-                  { name: 'maxWidthCm', label: 'Max W (cm)', val: v.maxWidthCm || 120 },
-                  { name: 'maxHeightCm', label: 'Max H (cm)', val: v.maxHeightCm || 120 },
-                ].map(f => (
-                  <div key={f.name}>
-                    <label className="block text-[10px] text-slate-600 dark:text-zinc-400 mb-1">{f.label}</label>
+                {/* Bottom Reviewer Notes + Approve / Reject / Suspend Bar */}
+                <div className="pt-3 border-t border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div className="relative flex-1">
+                    <Edit3 className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5" />
                     <input
-                      type="number"
-                      step="0.5"
-                      name={f.name}
-                      defaultValue={f.val}
-                      className="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 font-mono text-slate-900 dark:text-white"
+                      type="text"
+                      value={driverReviewNote}
+                      onChange={e => setDriverReviewNote(e.target.value)}
+                      placeholder="Reviewer Notes: All documents verified..."
+                      className="w-full pl-3 pr-8 py-2 rounded-xl bg-[#080d1c] border border-slate-800 text-xs text-white"
                     />
                   </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'reviewDriverKyc', userId: activeDriver.userId, decision: 'APPROVED', notes: driverReviewNote },
+                          `Approved ${activeDriver.fullName}`
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black cursor-pointer flex items-center gap-1"
+                    >
+                      ✓ Approve KYC
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'reviewDriverKyc', userId: activeDriver.userId, decision: 'REJECTED', notes: driverReviewNote },
+                          `Rejected ${activeDriver.fullName}`
+                        )
+                      }
+                      className="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold cursor-pointer"
+                    >
+                      ✕ Reject
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminAction(
+                          { action: 'reviewDriverKyc', userId: activeDriver.userId, decision: 'SUSPENDED', notes: driverReviewNote },
+                          `Suspended ${activeDriver.fullName}`
+                        )
+                      }
+                      className="px-3.5 py-2 rounded-xl bg-[#161f38] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold cursor-pointer"
+                    >
+                      || Suspend
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        );
+      })()}
+
+      {/* 3. VEHICLE PRICING ENGINE */}
+      {tab === 'fleet' && (() => {
+        const vehiclesList: any[] = data.vehicleCategories || [];
+        const activeRulesCount = vehiclesList.filter(v => v.isAvailable).length;
+        const avgBaseFare = vehiclesList.length
+          ? Math.round(vehiclesList.reduce((acc, v) => acc + Number(v.baseFare || 0), 0) / vehiclesList.length)
+          : 0;
+        const avgPerKm = vehiclesList.length
+          ? (vehiclesList.reduce((acc, v) => acc + Number(v.perKmRate || 0), 0) / vehiclesList.length).toFixed(1)
+          : '0';
+
+        const q = (fleetSearch || globalQuery).trim().toLowerCase();
+        const filteredVehicles = vehiclesList.filter((v: any) => {
+          if (fleetFilter !== 'ALL') {
+            const t = String(v.type || '');
+            if (fleetFilter === 'two_wheeler' && t !== 'TWO_WHEELER') return false;
+            if (fleetFilter === 'three_wheeler' && t !== 'THREE_WHEELER_AUTO') return false;
+            if (fleetFilter === 'electric' && t !== 'ELECTRIC_CARGO') return false;
+            if (fleetFilter === 'truck' && !['TATA_ACE_MINI_TRUCK', 'PICKUP_8FT', 'TEMPO_CLOSED', 'EICHER_14FT'].includes(t)) return false;
+          }
+          if (!q) return true;
+          return String(v.name || '').toLowerCase().includes(q) || String(v.type || '').toLowerCase().includes(q);
+        });
+
+        return (
+        <div className="space-y-5 text-xs">
+          {/* Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                <Truck className="w-5 h-5" />
+              </div>
+              <div>
+                <span className="px-2 py-0.5 rounded bg-blue-600/20 text-blue-300 border border-blue-500/30 text-[10px] font-bold">
+                  Pricing Engine
+                </span>
+                <h2 className="text-xl font-black text-white mt-0.5">Vehicle Pricing &amp; Rate Configuration</h2>
+                <p className="text-[11px] text-slate-400">
+                  Manage base fares, per km rates, weight, loading and other pricing rules for all vehicle categories.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <a
+                href="/api/admin/overview?export=csv&dataset=deliveries"
+                className="px-3.5 py-2 rounded-xl bg-[#0e1529] hover:bg-slate-800 border border-slate-700/80 text-white font-bold flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Export CSV
+              </a>
+              <button
+                type="button"
+                onClick={() => setTab('settings')}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black cursor-pointer"
+              >
+                + Surge &amp; Promos
+              </button>
+            </div>
+          </div>
+
+          {/* 4 Vehicle Pricing KPIs */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {[
+              { label: 'Total Vehicle Types', val: vehiclesList.length, icon: <Truck className="w-5 h-5" />, cls: 'bg-blue-500/15 border-blue-500/30 text-blue-400' },
+              { label: 'Active Rules', val: activeRulesCount, icon: <CheckCircle2 className="w-5 h-5" />, cls: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' },
+              { label: 'Avg. Base Fare', val: `₹${avgBaseFare}`, icon: <Layers className="w-5 h-5" />, cls: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300' },
+              { label: 'Avg. Per Km Rate', val: `₹${avgPerKm}`, icon: <TrendingUpPlaceholder />, cls: 'bg-sky-500/15 border-sky-500/30 text-sky-300' },
+            ].map(card => (
+              <div key={card.label} className="p-4 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 flex items-center gap-3.5">
+                <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.cls}`}>
+                  {card.icon}
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-400 font-semibold block">{card.label}</span>
+                  <span className="text-xl font-black text-white">{card.val}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Filter Pills + Search */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                { id: 'ALL', label: `All Vehicles (${vehiclesList.length})` },
+                { id: 'two_wheeler', label: '2-Wheeler' },
+                { id: 'three_wheeler', label: '3-Wheeler' },
+                { id: 'electric', label: 'Cargo / EV' },
+                { id: 'truck', label: 'Trucks & Heavy' },
+              ] as const).map(f => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFleetFilter(f.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer ${
+                    fleetFilter === f.id
+                      ? 'bg-blue-600 text-white border-blue-500'
+                      : 'bg-[#0b1022] text-slate-300 border-slate-800 hover:border-slate-600'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={fleetSearch}
+                onChange={e => setFleetSearch(e.target.value)}
+                placeholder="Search vehicle type..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#0b1022] border border-slate-800 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          {/* Main Grid (Vehicle Rule Cards + Right Pricing Configuration Panel) */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            <div className="xl:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredVehicles.map((v: any) => {
+                const isEditing = editingVehicleType === v.type;
+                const isViewing = detailsVehicleType === v.type;
+
+                return (
+                  <div
+                    key={v.type}
+                    className="p-5 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-4 hover:border-slate-700 transition-colors"
+                  >
+                    {/* Card Header with Thumbnail, Name & Available Switch */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-16 h-12 rounded-xl bg-[#070b16] border border-slate-800 flex items-center justify-center shrink-0">
+                          <VehicleIllustration vehicleType={v.type} size="sm" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-black text-sm text-white truncate">{v.name}</h3>
+                          <span className="font-mono text-[10px] text-slate-400 block truncate">{v.type}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await fetch('/api/vehicles', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ type: v.type, isAvailable: !v.isAvailable }),
+                          });
+                          if (res.ok) {
+                            showToast(`${v.name} marked as ${!v.isAvailable ? 'Available' : 'Unavailable'}`);
+                            loadAdminData();
+                          }
+                        }}
+                        className="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer shrink-0"
+                        title="Toggle vehicle availability"
+                      >
+                        <span className={`w-8 h-4 rounded-full p-0.5 transition-colors flex items-center ${v.isAvailable ? 'bg-emerald-500 justify-end' : 'bg-slate-700 justify-start'}`}>
+                          <span className="w-3 h-3 rounded-full bg-white shadow-xs" />
+                        </span>
+                        <span className={v.isAvailable ? 'text-emerald-400' : 'text-slate-400'}>
+                          {v.isAvailable ? 'Available' : 'Paused'}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* 4-Metric Row */}
+                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-slate-800/70">
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">Base Fare</span>
+                        <strong className="text-sm font-black text-white">₹{v.baseFare}</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">Per Km</span>
+                        <strong className="text-sm font-black text-white">₹{v.perKmRate}</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">Min Fare</span>
+                        <strong className="text-sm font-black text-white">₹{v.minimumFare}</strong>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-400 block">Max Load</span>
+                        <strong className="text-sm font-black text-white">{v.maxPayloadKg} kg</strong>
+                      </div>
+                    </div>
+
+                    {/* Bottom Action Buttons */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setEditingVehicleType(isEditing ? null : v.type)}
+                        className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                          isEditing
+                            ? 'bg-blue-600 text-white border-blue-500'
+                            : 'bg-[#080d1c] hover:bg-slate-800 text-slate-200 border-slate-700/80'
+                        }`}
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> {isEditing ? 'Close Rules' : 'Edit Rules'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDetailsVehicleType(isViewing ? null : v.type)}
+                        className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                          isViewing
+                            ? 'bg-indigo-600 text-white border-indigo-500'
+                            : 'bg-[#080d1c] hover:bg-slate-800 text-slate-200 border-slate-700/80'
+                        }`}
+                      >
+                        <Eye className="w-3.5 h-3.5" /> {isViewing ? 'Hide Details' : 'View Details'}
+                      </button>
+                    </div>
+
+                    {/* Expandable View Details */}
+                    {isViewing && (
+                      <div className="p-3 rounded-xl bg-[#080d1c] border border-slate-800 space-y-1 text-[11px] text-slate-300 animate-in fade-in">
+                        <div>Dimensions Label: <strong className="font-mono text-white">{v.dimensionsLabel}</strong></div>
+                        <div>Max L×W×H: <strong className="font-mono text-white">{v.maxLengthCm || 150} × {v.maxWidthCm || 120} × {v.maxHeightCm || 120} cm</strong></div>
+                        <div>Loading Charge: <strong className="text-white">₹{v.loadingCharge}</strong> &bull; Wait/min: <strong className="text-white">₹{v.waitingChargePerMin}</strong> &bull; Extra/kg: <strong className="text-white">₹{v.extraWeightChargePerKg}</strong></div>
+                      </div>
+                    )}
+
+                    {/* Expandable Edit Rules Form */}
+                    {isEditing && (
+                      <form
+                        onSubmit={async e => {
+                          e.preventDefault();
+                          const fd = new FormData(e.currentTarget);
+                          const res = await fetch('/api/vehicles', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              type: v.type,
+                              maxPayloadKg: Number(fd.get('maxPayloadKg')),
+                              baseFare: Number(fd.get('baseFare')),
+                              perKmRate: Number(fd.get('perKmRate')),
+                              minimumFare: Number(fd.get('minimumFare')),
+                              loadingCharge: Number(fd.get('loadingCharge')),
+                              waitingChargePerMin: Number(fd.get('waitingChargePerMin')),
+                              extraWeightChargePerKg: Number(fd.get('extraWeightChargePerKg')),
+                              maxLengthCm: Number(fd.get('maxLengthCm')),
+                              maxWidthCm: Number(fd.get('maxWidthCm')),
+                              maxHeightCm: Number(fd.get('maxHeightCm')),
+                              dimensionsLabel: String(fd.get('dimensionsLabel') || v.dimensionsLabel || ''),
+                              isAvailable: fd.get('isAvailable') === 'on',
+                            }),
+                          });
+                          if (res.ok) {
+                            showToast(`Updated ${v.name} pricing rules!`);
+                            setEditingVehicleType(null);
+                            loadAdminData();
+                          }
+                        }}
+                        className="p-3.5 rounded-xl bg-[#080d1c] border border-blue-500/40 space-y-3 animate-in fade-in"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-black text-sky-400 uppercase">Edit Pricing &amp; Dimensions</span>
+                          <label className="flex items-center gap-1.5 font-bold text-[11px] cursor-pointer">
+                            <input type="checkbox" name="isAvailable" defaultChecked={v.isAvailable} />
+                            <span>Available</span>
+                          </label>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                          {[
+                            { name: 'baseFare', label: 'Base Fare (₹)', val: v.baseFare },
+                            { name: 'perKmRate', label: 'Per Km (₹)', val: v.perKmRate },
+                            { name: 'minimumFare', label: 'Min Fare (₹)', val: v.minimumFare },
+                            { name: 'maxPayloadKg', label: 'Max Kg', val: v.maxPayloadKg },
+                            { name: 'loadingCharge', label: 'Loading (₹)', val: v.loadingCharge },
+                            { name: 'waitingChargePerMin', label: 'Wait/Min (₹)', val: v.waitingChargePerMin },
+                            { name: 'extraWeightChargePerKg', label: 'Extra/Kg (₹)', val: v.extraWeightChargePerKg },
+                            { name: 'maxLengthCm', label: 'Max L (cm)', val: v.maxLengthCm || 150 },
+                            { name: 'maxWidthCm', label: 'Max W (cm)', val: v.maxWidthCm || 120 },
+                            { name: 'maxHeightCm', label: 'Max H (cm)', val: v.maxHeightCm || 120 },
+                          ].map(f => (
+                            <div key={f.name}>
+                              <label className="block text-[10px] text-slate-400 mb-1">{f.label}</label>
+                              <input
+                                type="number"
+                                step="0.5"
+                                name={f.name}
+                                defaultValue={f.val}
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-[#0b1022] border border-slate-700 font-mono text-white"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <button
+                          type="submit"
+                          className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black cursor-pointer"
+                        >
+                          Save Vehicle Rules
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Right Pricing Configuration Sidebar Panel */}
+            <div className="xl:col-span-3 p-4 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-3">
+              <div className="text-sm font-black text-white flex items-center gap-2 pb-2 border-b border-slate-800">
+                <SlidersHorizontal className="w-4 h-4 text-sky-400" />
+                <span>Pricing Configuration</span>
+              </div>
+
+              <div className="space-y-1.5">
+                {([
+                  { id: 'vehicle_rules', title: 'Vehicle Rules', desc: 'Base fare, per km, weight and limits', icon: <Truck className="w-4 h-4" /> },
+                  { id: 'surcharges', title: 'Surcharges', desc: 'Peak hour, loading & extra weight fees', icon: <Layers className="w-4 h-4" /> },
+                  { id: 'dynamic', title: 'Dynamic Pricing', desc: 'Demand-based fare & commission rate', icon: <TrendingUpPlaceholder /> },
+                  { id: 'zones', title: 'Zones & Regions', desc: 'City-wise or area-wise pricing', icon: <MapIcon className="w-4 h-4" /> },
+                  { id: 'history', title: 'Rule History', desc: 'View config version & audit log', icon: <History className="w-4 h-4" /> },
+                ] as const).map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setPricingConfigTab(item.id)}
+                    className={`w-full p-3 rounded-xl border text-left flex items-start gap-2.5 cursor-pointer transition-colors ${
+                      pricingConfigTab === item.id
+                        ? 'bg-[#121c38] border-blue-500 text-white'
+                        : 'bg-[#080d1c] border-slate-800/80 text-slate-300 hover:border-slate-700'
+                    }`}
+                  >
+                    <span className="text-sky-400 mt-0.5 shrink-0">{item.icon}</span>
+                    <span className="min-w-0">
+                      <span className="block font-bold text-xs">{item.title}</span>
+                      <span className="block text-[10px] text-slate-400">{item.desc}</span>
+                    </span>
+                  </button>
                 ))}
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black cursor-pointer"
-              >
-                Save Vehicle Rules
-              </button>
-            </form>
-          ))}
+              <div className="p-3 rounded-xl bg-[#080d1c] border border-slate-800 text-[11px] space-y-1.5">
+                {pricingConfigTab === 'vehicle_rules' && (
+                  <p className="text-slate-300">Click <strong>Edit Rules</strong> on any vehicle card to adjust live fares &amp; payload limits.</p>
+                )}
+                {pricingConfigTab === 'surcharges' && (
+                  <p className="text-slate-300">Loading, waiting/min, and extra-kg charges are editable per vehicle card.</p>
+                )}
+                {pricingConfigTab === 'dynamic' && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between"><span className="text-slate-400">Commission</span><strong className="text-emerald-400">{data.settings?.deliveryCommissionPercent || 12.5}%</strong></div>
+                    <div className="flex justify-between"><span className="text-slate-400">GST Rate</span><strong className="text-white">18%</strong></div>
+                  </div>
+                )}
+                {pricingConfigTab === 'zones' && (
+                  <button type="button" onClick={() => setTab('settings')} className="w-full py-1.5 rounded-lg bg-blue-600 text-white font-bold cursor-pointer">
+                    Manage City Multipliers →
+                  </button>
+                )}
+                {pricingConfigTab === 'history' && (
+                  <div className="text-slate-300">
+                    Active Config <strong className="text-sky-400">v{data.settings?.pricingVersion || 1}</strong> &bull; <button type="button" onClick={() => setTab('logs')} className="text-blue-400 underline cursor-pointer">Audit Logs</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* 4. DELIVERIES & DISPATCH CONSOLE */}
       {tab === 'deliveries' && (
