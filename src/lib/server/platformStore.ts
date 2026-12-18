@@ -172,6 +172,7 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
       Array.isArray(usr.enabledRoles) && usr.enabledRoles.length > 0 ? usr.enabledRoles : [usr.role]
     );
     roles.add(usr.role);
+    if (usr.id === 'usr_seller_02') roles.add('BUYER');
     if (buyerUserIds.has(usr.id)) roles.add('BUYER');
     if (sellerUserIds.has(usr.id)) roles.add('SELLER');
     usr.enabledRoles = Array.from(roles);
