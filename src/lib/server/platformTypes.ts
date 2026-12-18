@@ -829,13 +829,33 @@ export interface BusinessTeamMember {
   addedAt: string;
 }
 
+export interface BusinessEnquiryRecord {
+  id: string;
+  subject: string;
+  productOrCargo: string;
+  quantity: string;
+  status: 'OPEN' | 'QUOTED' | 'ACCEPTED' | 'CLOSED';
+  createdAt: string;
+}
+
 export interface BusinessAccountRecord {
   id: string;
   ownerUserId: string;
   companyName: string;
+  businessLogoUrl?: string;
+  businessDescription?: string;
   gstin: string;
   billingEmail: string;
+  contactPhone?: string;
   billingAddress: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  verificationStatus?: KycApprovalStatus;
+  verificationNotes?: string;
+  bulkPurchasingEnabled?: boolean;
+  bulkSellingEnabled?: boolean;
+  enquiries?: BusinessEnquiryRecord[];
   creditLimit: number;
   usedCredit: number;
   billingCycle: 'WEEKLY' | 'MONTHLY';

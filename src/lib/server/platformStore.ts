@@ -161,6 +161,15 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   db.drivers = dedupeById(db.drivers || []);
   db.sellers = dedupeById(db.sellers || []);
   db.buyerProfiles = dedupeById(db.buyerProfiles || []);
+  db.businessAccounts = dedupeById(
+    (db.businessAccounts || []).map(b => ({
+      ...b,
+      verificationStatus: b.verificationStatus || 'APPROVED',
+      bulkPurchasingEnabled: b.bulkPurchasingEnabled ?? true,
+      bulkSellingEnabled: b.bulkSellingEnabled ?? false,
+      enquiries: Array.isArray(b.enquiries) ? b.enquiries : [],
+    }))
+  );
   db.deliveries = dedupeById(db.deliveries || []);
   db.listings = dedupeNearDuplicateListings(dedupeById(db.listings || []));
 
@@ -2683,9 +2692,28 @@ function createInitialDatabase(): PlatformDatabase {
       id: 'biz_sharma_01',
       ownerUserId: 'usr_porter_01',
       companyName: 'Sharma Electronics & Trade Distribution',
+      businessLogoUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=300&q=80',
+      businessDescription: 'Authorized wholesale distributor for industrial electronics, bulk parcel dispatch, and verified B2B GST invoicing.',
       gstin: '09AAECS1429B1Z2',
       billingEmail: 'billing@sharmalogistics.in',
+      contactPhone: '+91 98234 56780',
       billingAddress: 'Plot 24, Amausi Industrial Estate, Lucknow 226008',
+      city: 'Lucknow',
+      state: 'Uttar Pradesh',
+      pincode: '226008',
+      verificationStatus: 'APPROVED',
+      bulkPurchasingEnabled: true,
+      bulkSellingEnabled: true,
+      enquiries: [
+        {
+          id: 'enq_sharma_01',
+          subject: 'Monthly Commercial Fleet Rate Contract',
+          productOrCargo: 'Bulk Electronics Pallets (30x/mo)',
+          quantity: '30 Shipments / month',
+          status: 'QUOTED',
+          createdAt: nowIso,
+        },
+      ],
       creditLimit: 150000,
       usedCredit: 24800,
       billingCycle: 'MONTHLY',

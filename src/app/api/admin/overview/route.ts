@@ -459,6 +459,55 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, seller: sel });
     }
 
+    if (action === 'reviewBusinessVerification') {
+      const businessUserId = String(body.userId || body.businessId || '');
+      const decision = body.decision as 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+      const notes = body.notes ? String(body.notes) : undefined;
+
+      const biz = mutatePlatformDb(db => {
+        const target = db.businessAccounts.find(
+          b => b.ownerUserId === businessUserId || b.id === businessUserId
+        );
+        if (!target) return null;
+        target.verificationStatus = decision;
+        target.verificationNotes = notes;
+        target.updatedAt = nowIso;
+        db.kycDocuments.forEach(doc => {
+          if (doc.userId === target.ownerUserId && doc.docType === 'BUSINESS_GSTIN') {
+            doc.status = decision;
+            doc.reviewedAt = nowIso;
+            doc.reviewNotes = notes;
+          }
+        });
+        db.adminLogs.unshift({
+          id: `alog_${Date.now()}`,
+          adminId: auth.user.id,
+          adminName: auth.user.fullName,
+          action: `BUSINESS_KYC_${decision}`,
+          module: 'BUSINESS',
+          details: `Business account ${target.companyName} marked ${decision}${notes ? `: ${notes}` : ''}.`,
+          createdAt: nowIso,
+        });
+        return target;
+      });
+
+      if (!biz) return NextResponse.json({ success: false, error: 'Business account not found.' }, { status: 404 });
+
+      sendPlatformNotification({
+        userId: biz.ownerUserId,
+        title: `Business Verification ${decision}`,
+        message:
+          decision === 'APPROVED'
+            ? `Your business "${biz.companyName}" (${biz.gstin}) is verified for B2B bulk credit & wholesale features.`
+            : `Business verification status: ${decision}${notes ? ` (${notes})` : ''}.`,
+        type: 'KYC',
+        actionUrl: '/business',
+        channels: ['IN_APP', 'EMAIL'],
+      });
+
+      return NextResponse.json({ success: true, businessAccount: biz });
+    }
+
     if (action === 'resolveDispute') {
       const disputeId = String(body.disputeId || '');
       const resolutionStatus = body.status as 'RESOLVED_REFUND' | 'RESOLVED_RELEASE' | 'REJECTED';

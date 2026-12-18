@@ -14,6 +14,7 @@ import {
   ListingStatus,
   BuyerProfile,
   SellerProfileSummary,
+  BusinessProfileSummary,
 } from '@/types';
 import {
   INITIAL_LISTINGS,
@@ -173,10 +174,12 @@ interface PortexStoreContextType {
   enabledRoles: UserRole[];
   buyerProfile: BuyerProfile | null;
   sellerProfile: SellerProfileSummary | null;
+  b2bProfile: BusinessProfileSummary | null;
   setBuyerProfile: (profile: BuyerProfile | null) => void;
   setSellerProfile: (profile: SellerProfileSummary | null) => void;
+  setB2bProfile: (profile: BusinessProfileSummary | null) => void;
   refreshAuthContext: () => Promise<void>;
-  switchProfileMode: (targetRole: 'BUYER' | 'SELLER') => Promise<boolean>;
+  switchProfileMode: (targetRole: 'BUYER' | 'SELLER' | 'ENTERPRISE') => Promise<boolean>;
 
   // Google Multi-Account Management
   googleAccounts: User[];
@@ -225,6 +228,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   const [enabledRoles, setEnabledRoles] = useState<UserRole[]>(['BUYER']);
   const [buyerProfile, setBuyerProfile] = useState<BuyerProfile | null>(null);
   const [sellerProfile, setSellerProfile] = useState<SellerProfileSummary | null>(null);
+  const [businessProfileState, setBusinessProfileState] = useState<BusinessProfileSummary | null>(null);
   const [listings, setListings] = useState<Listing[]>(INITIAL_LISTINGS);
   const [favorites, setFavorites] = useState<string[]>(['lst-101']);
   const [deliveries, setDeliveries] = useState<DeliveryBooking[]>(INITIAL_DELIVERIES);
@@ -313,6 +317,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         );
         if (tabUser.buyerProfile !== undefined) setBuyerProfile(tabUser.buyerProfile);
         if (tabUser.sellerProfile !== undefined) setSellerProfile(tabUser.sellerProfile);
+        if (tabUser.businessProfile !== undefined) setBusinessProfileState(tabUser.businessProfile);
         setIsLoggedIn(true);
       } else {
         const savedLoggedIn = localStorage.getItem('portex-is-logged-in');
@@ -422,12 +427,14 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
             buyerProfile: data.buyerProfile ?? null,
             sellerProfile: data.sellerProfile ?? null,
+            businessProfile: data.businessProfile ?? null,
           };
           setCurrentUser(mappedUser);
           setUserRole(mappedUser.role);
           setEnabledRoles(nextRoles);
           setBuyerProfile(data.buyerProfile || null);
           setSellerProfile(data.sellerProfile || null);
+          setBusinessProfileState(data.businessProfile || null);
           setIsLoggedIn(true);
           updateTabCurrentUser(mappedUser);
           try {
@@ -536,6 +543,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           setEnabledRoles(['BUYER']);
           setBuyerProfile(null);
           setSellerProfile(null);
+          setBusinessProfileState(null);
           try {
             localStorage.setItem('portex-is-logged-in', 'false');
             localStorage.removeItem('portex-current-user');
@@ -956,12 +964,14 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             userIntent: su.role === 'DRIVER' || su.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
             buyerProfile: data.buyerProfile ?? null,
             sellerProfile: data.sellerProfile ?? null,
+            businessProfile: data.businessProfile ?? null,
           };
           setCurrentUser(mappedUser);
           setUserRole(mappedUser.role);
           setEnabledRoles(nextRoles);
           setBuyerProfile(data.buyerProfile || null);
           setSellerProfile(data.sellerProfile || null);
+          setBusinessProfileState(data.businessProfile || null);
           setIsLoggedIn(true);
           updateTabCurrentUser(mappedUser);
           try {
@@ -1233,12 +1243,14 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
               isVerified: d.user.isVerified,
               buyerProfile: d.buyerProfile || null,
               sellerProfile: d.sellerProfile || null,
+              businessProfile: d.businessProfile || null,
             };
             setCurrentUser(mappedUser);
             setUserRole(d.user.role);
             setEnabledRoles(nextRoles);
             setBuyerProfile(d.buyerProfile || null);
             setSellerProfile(d.sellerProfile || null);
+            setBusinessProfileState(d.businessProfile || null);
             setIsLoggedIn(true);
             updateTabCurrentUser(mappedUser);
             void syncFromServer();
@@ -1250,6 +1262,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             setEnabledRoles(['BUYER']);
             setBuyerProfile(null);
             setSellerProfile(null);
+            setBusinessProfileState(null);
             try {
               localStorage.setItem('portex-is-logged-in', 'false');
               localStorage.removeItem('portex-current-user');
@@ -2324,6 +2337,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         setEnabledRoles(nextRoles);
         setBuyerProfile(d.buyerProfile || null);
         setSellerProfile(d.sellerProfile || null);
+        setBusinessProfileState(d.businessProfile || null);
         setCurrentUser(prev => {
           const mappedUser: User = {
             ...prev,
@@ -2338,6 +2352,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             isVerified: Boolean(d.user.isVerified),
             buyerProfile: d.buyerProfile || null,
             sellerProfile: d.sellerProfile || null,
+            businessProfile: d.businessProfile || null,
           };
           updateTabCurrentUser(mappedUser);
           try {
@@ -2353,7 +2368,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const switchProfileMode = React.useCallback(
-    async (targetRole: 'BUYER' | 'SELLER'): Promise<boolean> => {
+    async (targetRole: 'BUYER' | 'SELLER' | 'ENTERPRISE'): Promise<boolean> => {
       try {
         const res = await fetch('/api/auth/me', {
           method: 'POST',
@@ -2369,6 +2384,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(d.enabledRoles)) setEnabledRoles(d.enabledRoles);
         if (d.buyerProfile !== undefined) setBuyerProfile(d.buyerProfile);
         if (d.sellerProfile !== undefined) setSellerProfile(d.sellerProfile);
+        if (d.businessProfile !== undefined) setBusinessProfileState(d.businessProfile);
         setCurrentUser(prev => {
           const updated: User = {
             ...prev,
@@ -2376,6 +2392,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             enabledRoles: d.enabledRoles || prev.enabledRoles,
             buyerProfile: d.buyerProfile !== undefined ? d.buyerProfile : prev.buyerProfile,
             sellerProfile: d.sellerProfile !== undefined ? d.sellerProfile : prev.sellerProfile,
+            businessProfile: d.businessProfile !== undefined ? d.businessProfile : prev.businessProfile,
           };
           setTabSession(d.sessionToken || getTabSessionToken(), updated);
           try {
@@ -2386,7 +2403,13 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           return updated;
         });
         void syncFromServer();
-        showToast(targetRole === 'SELLER' ? 'Switched to Seller Mode' : 'Switched to Buyer Mode');
+        showToast(
+          targetRole === 'SELLER'
+            ? 'Switched to Seller Mode'
+            : targetRole === 'ENTERPRISE'
+            ? 'Switched to Business (B2B) Mode'
+            : 'Switched to Buyer Mode'
+        );
         return true;
       } catch {
         showToast('Network error switching mode.');
@@ -2412,8 +2435,10 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         enabledRoles,
         buyerProfile,
         sellerProfile,
+        b2bProfile: businessProfileState,
         setBuyerProfile,
         setSellerProfile,
+        setB2bProfile: setBusinessProfileState,
         refreshAuthContext,
         switchProfileMode,
         favorites,

@@ -11,7 +11,7 @@ import {
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, reconcilePartnerProfiles, syncPlatformDbFromCloud, writePlatformDb } from '@/lib/server/platformStore';
 import { hashPassword, verifyPassword } from '@/lib/server/cryptoUtils';
-import type { BuyerProfileRecord, KycDocumentRecord, SellerPartnerRecord } from '@/lib/server/platformTypes';
+import type { BusinessAccountRecord, BuyerProfileRecord, KycDocumentRecord, SellerPartnerRecord } from '@/lib/server/platformTypes';
 import type { UserRole } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +32,7 @@ export async function GET(request: Request) {
   const driverProfile = db.drivers.find(d => d.userId === ctx.user.id) || null;
   const sellerProfile = db.sellers.find(s => s.userId === ctx.user.id) || null;
   const buyerProfile = db.buyerProfiles.find(b => b.userId === ctx.user.id) || null;
+  const businessProfile = db.businessAccounts.find(b => b.ownerUserId === ctx.user.id) || null;
   const enabledRoles = getEffectiveRoles(ctx.user, db);
   const addresses = db.addresses.filter(a => a.userId === ctx.user.id);
   const paymentMethods = db.paymentMethods.filter(p => p.userId === ctx.user.id);
@@ -54,6 +55,7 @@ export async function GET(request: Request) {
     buyerProfile,
     driverProfile,
     sellerProfile,
+    businessProfile,
     addresses,
     paymentMethods,
     favorites,
@@ -310,6 +312,7 @@ export async function POST(request: Request) {
         user: any;
         sellerProfile: SellerPartnerRecord;
         buyerProfile: BuyerProfileRecord | null;
+        businessProfile: BusinessAccountRecord | null;
         enabledRoles: UserRole[];
         rawUser: any;
       } | null>(db => {
@@ -420,10 +423,12 @@ export async function POST(request: Request) {
         db.kycDocuments.unshift(...docs);
 
         const buyerProfile = db.buyerProfiles.find(b => b.userId === auth.user.id) || null;
+        const businessProfile = db.businessAccounts.find(b => b.ownerUserId === auth.user.id) || null;
         return {
           user: sanitizeUser(user, db),
           sellerProfile: seller,
           buyerProfile,
+          businessProfile,
           enabledRoles: getEffectiveRoles(user, db),
           rawUser: user,
         };
@@ -451,6 +456,7 @@ export async function POST(request: Request) {
         enabledRoles: linked.enabledRoles,
         buyerProfile: linked.buyerProfile,
         sellerProfile: linked.sellerProfile,
+        businessProfile: linked.businessProfile,
       });
       return attachSessionCookies(res, signedToken, linked.rawUser.role);
     }
@@ -461,6 +467,7 @@ export async function POST(request: Request) {
         user: any;
         buyerProfile: BuyerProfileRecord;
         sellerProfile: SellerPartnerRecord | null;
+        businessProfile: BusinessAccountRecord | null;
         enabledRoles: UserRole[];
         rawUser: any;
       } | null>(db => {
@@ -525,10 +532,12 @@ export async function POST(request: Request) {
         }
 
         const sellerProfile = db.sellers.find(s => s.userId === user.id) || null;
+        const businessProfile = db.businessAccounts.find(b => b.ownerUserId === user.id) || null;
         return {
           user: sanitizeUser(user, db),
           buyerProfile: buyer,
           sellerProfile,
+          businessProfile,
           enabledRoles: getEffectiveRoles(user, db),
           rawUser: user,
         };
@@ -547,6 +556,141 @@ export async function POST(request: Request) {
         enabledRoles: linked.enabledRoles,
         buyerProfile: linked.buyerProfile,
         sellerProfile: linked.sellerProfile,
+        businessProfile: linked.businessProfile,
+      });
+      return attachSessionCookies(res, signedToken, linked.rawUser.role);
+    }
+
+    if (action === 'activateBusiness') {
+      if (typeof body.password === 'string' && body.password.length > 0 && auth.user.passwordHash) {
+        if (!verifyPassword(body.password, auth.user.passwordHash)) {
+          return NextResponse.json({ success: false, error: 'Incorrect account password.' }, { status: 401 });
+        }
+      }
+
+      const companyName = String(body.companyName || body.businessName || '').trim();
+      const billingAddress = String(body.billingAddress || body.address || '').trim();
+      const gstinUpper = body.gstin ? String(body.gstin).trim().toUpperCase() : 'UNREGISTERED';
+      if (!companyName || !billingAddress) {
+        return NextResponse.json(
+          { success: false, error: 'Company/business name and billing address are required to activate B2B profile.' },
+          { status: 400 }
+        );
+      }
+
+      const linked = mutatePlatformDb<{
+        user: any;
+        businessProfile: BusinessAccountRecord;
+        buyerProfile: BuyerProfileRecord | null;
+        sellerProfile: SellerPartnerRecord | null;
+        enabledRoles: UserRole[];
+        rawUser: any;
+      } | null>(db => {
+        const user = db.users.find(u => u.id === auth.user.id);
+        if (!user) return null;
+
+        user.enabledRoles = Array.from(new Set([...getEffectiveRoles(user, db), 'ENTERPRISE' as UserRole]));
+        user.businessName = companyName;
+        if (body.gstin) user.gstin = gstinUpper;
+        if (body.switchToBusiness !== false) {
+          user.role = 'ENTERPRISE';
+        }
+
+        let biz = db.businessAccounts.find(b => b.ownerUserId === user.id) || null;
+        const logoUrl =
+          typeof body.businessLogoUrl === 'string' && body.businessLogoUrl.trim()
+            ? body.businessLogoUrl.trim()
+            : undefined;
+
+        if (!biz) {
+          biz = {
+            id: `biz_${Date.now()}`,
+            ownerUserId: user.id,
+            companyName,
+            businessLogoUrl: logoUrl,
+            businessDescription: body.businessDescription ? String(body.businessDescription).trim() : undefined,
+            gstin: gstinUpper,
+            billingEmail: body.billingEmail ? String(body.billingEmail).trim().toLowerCase() : user.email,
+            contactPhone: body.contactPhone ? String(body.contactPhone).trim() : user.phone,
+            billingAddress,
+            city: body.city ? String(body.city).trim() : user.city,
+            state: body.state ? String(body.state).trim() : undefined,
+            pincode: body.pincode ? String(body.pincode).trim() : undefined,
+            verificationStatus: 'PENDING_REVIEW',
+            bulkPurchasingEnabled: body.bulkPurchasingEnabled !== false,
+            bulkSellingEnabled: body.bulkSellingEnabled !== false,
+            enquiries: [],
+            creditLimit: 50000,
+            usedCredit: 0,
+            billingCycle: body.billingCycle === 'WEEKLY' ? 'WEEKLY' : 'MONTHLY',
+            docks: [],
+            teamMembers: [
+              {
+                id: `tm_${Date.now()}`,
+                name: user.fullName,
+                email: user.email,
+                role: 'OWNER',
+                addedAt: nowIso,
+              },
+            ],
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          };
+          db.businessAccounts.unshift(biz);
+        } else {
+          biz.companyName = companyName;
+          biz.billingAddress = billingAddress;
+          biz.gstin = gstinUpper;
+          if (logoUrl) biz.businessLogoUrl = logoUrl;
+          if (body.businessDescription) biz.businessDescription = String(body.businessDescription).trim();
+          biz.updatedAt = nowIso;
+        }
+
+        if (!db.kycDocuments.some(d => d.userId === user.id && d.docType === 'BUSINESS_GSTIN')) {
+          db.kycDocuments.unshift({
+            id: `kyc_biz_${Date.now()}`,
+            userId: user.id,
+            docType: 'BUSINESS_GSTIN',
+            docNumber: gstinUpper,
+            fileUrl: body.businessDocUrl ? String(body.businessDocUrl) : '',
+            status: 'PENDING_REVIEW',
+            createdAt: nowIso,
+          });
+        }
+
+        return {
+          user: sanitizeUser(user, db),
+          businessProfile: biz,
+          buyerProfile: db.buyerProfiles.find(b => b.userId === user.id) || null,
+          sellerProfile: db.sellers.find(s => s.userId === user.id) || null,
+          enabledRoles: getEffectiveRoles(user, db),
+          rawUser: user,
+        };
+      });
+
+      if (!linked) {
+        return NextResponse.json({ success: false, error: 'User not found.' }, { status: 404 });
+      }
+
+      sendPlatformNotification({
+        userId: 'usr_admin_01',
+        title: `B2B Profile Linked: ${companyName}`,
+        message: `${auth.user.fullName} activated a Business (B2B) profile (${gstinUpper}) pending review.`,
+        type: 'KYC',
+        actionUrl: '/admin',
+        channels: ['IN_APP'],
+      });
+
+      const { signedToken } = createSessionForUser(linked.rawUser, request);
+      await flushPlatformDbToCloud();
+      const res = NextResponse.json({
+        success: true,
+        sessionToken: signedToken,
+        user: linked.user,
+        enabledRoles: linked.enabledRoles,
+        buyerProfile: linked.buyerProfile,
+        sellerProfile: linked.sellerProfile,
+        businessProfile: linked.businessProfile,
       });
       return attachSessionCookies(res, signedToken, linked.rawUser.role);
     }
@@ -561,6 +705,7 @@ export async function POST(request: Request) {
         enabledRoles?: UserRole[];
         buyerProfile?: BuyerProfileRecord | null;
         sellerProfile?: SellerPartnerRecord | null;
+        businessProfile?: BusinessAccountRecord | null;
         rawUser?: any;
       }>(db => {
         const user = db.users.find(u => u.id === auth.user.id);
@@ -580,6 +725,7 @@ export async function POST(request: Request) {
           enabledRoles: effectiveRoles,
           buyerProfile: db.buyerProfiles.find(b => b.userId === user.id) || null,
           sellerProfile: db.sellers.find(s => s.userId === user.id) || null,
+          businessProfile: db.businessAccounts.find(b => b.ownerUserId === user.id) || null,
           rawUser: user,
         };
       });
@@ -597,6 +743,7 @@ export async function POST(request: Request) {
         enabledRoles: switched.enabledRoles,
         buyerProfile: switched.buyerProfile,
         sellerProfile: switched.sellerProfile,
+        businessProfile: switched.businessProfile,
       });
       return attachSessionCookies(res, signedToken, switched.rawUser.role);
     }

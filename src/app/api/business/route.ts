@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireUser } from '@/lib/server/authService';
+import { requireUser, userHasRole } from '@/lib/server/authService';
 import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
@@ -60,11 +60,28 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
+  const db = readPlatformDb();
+  if (!userHasRole(auth.user, 'ENTERPRISE', db) && auth.user.role !== 'ADMIN') {
+    return NextResponse.json({
+      success: true,
+      needsActivation: true,
+      account: null,
+      recurringSchedules: [],
+      apiKeys: [],
+      deliveries: [],
+      invoiceSummary: {
+        totalShipments: 0,
+        monthSpend: 0,
+        totalGstInput: 0,
+        creditAvailable: 0,
+      },
+    });
+  }
+
   const { searchParams } = new URL(request.url);
   const exportMode = searchParams.get('export');
 
   const account = ensureBusinessAccountForUser(auth.user.id);
-  const db = readPlatformDb();
 
   const businessDeliveries = db.deliveries.filter(
     d => d.customerId === auth.user.id || d.businessAccountId === account.id
@@ -142,6 +159,14 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
+  const dbCheck = readPlatformDb();
+  if (!userHasRole(auth.user, 'ENTERPRISE', dbCheck) && auth.user.role !== 'ADMIN') {
+    return NextResponse.json(
+      { success: false, error: 'Business (B2B) profile is not activated on this account yet.' },
+      { status: 403 }
+    );
+  }
+
   const response = await (async (): Promise<NextResponse> => {
   try {
     const body = await request.json();
@@ -153,11 +178,48 @@ export async function POST(request: Request) {
       const updated = mutatePlatformDb(db => {
         const target = db.businessAccounts.find(b => b.id === account.id);
         if (!target) return null;
-        if (body.companyName) target.companyName = String(body.companyName).trim();
-        if (body.gstin) target.gstin = String(body.gstin).trim().toUpperCase();
-        if (body.billingEmail) target.billingEmail = String(body.billingEmail).trim();
-        if (body.billingAddress) target.billingAddress = String(body.billingAddress).trim();
+        if (typeof body.companyName === 'string' && body.companyName.trim()) target.companyName = body.companyName.trim();
+        if (typeof body.gstin === 'string' && body.gstin.trim()) target.gstin = body.gstin.trim().toUpperCase();
+        if (typeof body.billingEmail === 'string' && body.billingEmail.trim()) target.billingEmail = body.billingEmail.trim().toLowerCase();
+        if (typeof body.billingAddress === 'string' && body.billingAddress.trim()) target.billingAddress = body.billingAddress.trim();
+        if (typeof body.businessDescription === 'string') target.businessDescription = body.businessDescription.trim();
+        if (typeof body.contactPhone === 'string' && body.contactPhone.trim()) target.contactPhone = body.contactPhone.trim();
+        if (typeof body.city === 'string' && body.city.trim()) target.city = body.city.trim();
+        if (typeof body.state === 'string') target.state = body.state.trim();
+        if (typeof body.pincode === 'string') target.pincode = body.pincode.trim();
+        if (body.removeBusinessLogo === true) {
+          target.businessLogoUrl = undefined;
+        } else if (typeof body.businessLogoUrl === 'string' && body.businessLogoUrl.trim()) {
+          target.businessLogoUrl = body.businessLogoUrl.trim();
+        }
+        if (typeof body.bulkPurchasingEnabled === 'boolean') target.bulkPurchasingEnabled = body.bulkPurchasingEnabled;
+        if (typeof body.bulkSellingEnabled === 'boolean') target.bulkSellingEnabled = body.bulkSellingEnabled;
         if (body.billingCycle) target.billingCycle = body.billingCycle;
+        target.updatedAt = nowIso;
+        return target;
+      });
+      return NextResponse.json({ success: true, account: updated });
+    }
+
+    if (action === 'createEnquiry') {
+      const subject = String(body.subject || '').trim();
+      const productOrCargo = String(body.productOrCargo || '').trim();
+      const quantity = String(body.quantity || '1 Lot').trim();
+      if (!subject || !productOrCargo) {
+        return NextResponse.json({ success: false, error: 'Enquiry subject and product/cargo details are required.' }, { status: 400 });
+      }
+      const updated = mutatePlatformDb(db => {
+        const target = db.businessAccounts.find(b => b.id === account.id);
+        if (!target) return null;
+        if (!Array.isArray(target.enquiries)) target.enquiries = [];
+        target.enquiries.unshift({
+          id: `enq_${Date.now()}`,
+          subject,
+          productOrCargo,
+          quantity,
+          status: 'OPEN',
+          createdAt: nowIso,
+        });
         target.updatedAt = nowIso;
         return target;
       });

@@ -9,6 +9,7 @@ import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformD
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import type { DeliveryVehicleType, UserRole } from '@/types';
 import type {
+  BusinessAccountRecord,
   BuyerProfileRecord,
   DriverPartnerRecord,
   KycDocumentRecord,
@@ -49,14 +50,22 @@ export async function POST(request: Request) {
     const existingDb = await syncPlatformDbFromCloud();
     if (existingDb.users.some(u => u.email.toLowerCase() === email)) {
       return NextResponse.json(
-        { success: false, error: 'An account with this email already exists.' },
+        {
+          success: false,
+          accountExists: true,
+          error: 'An account with this email already exists. Please sign in to link Buyer, Seller, or Business (B2B) profiles under your existing PORTEX account.',
+        },
         { status: 409 }
       );
     }
     const last10 = phoneDigits.slice(-10);
     if (existingDb.users.some(u => u.phone.replace(/\D/g, '').slice(-10) === last10)) {
       return NextResponse.json(
-        { success: false, error: 'An account with this phone number already exists.' },
+        {
+          success: false,
+          accountExists: true,
+          error: 'An account with this mobile number already exists. Please sign in to link additional profiles without creating a duplicate account.',
+        },
         { status: 409 }
       );
     }
@@ -79,6 +88,10 @@ export async function POST(request: Request) {
       typeof body.shopLogoUrl === 'string' && body.shopLogoUrl.trim()
         ? body.shopLogoUrl.trim()
         : undefined;
+    const businessLogo =
+      typeof body.businessLogoUrl === 'string' && body.businessLogoUrl.trim()
+        ? body.businessLogoUrl.trim()
+        : undefined;
 
     const nowIso = new Date().toISOString();
     const userId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -88,11 +101,16 @@ export async function POST(request: Request) {
       phone,
       fullName,
       passwordHash: hashPassword(password),
-      avatarUrl: role === 'SELLER' ? (sellerPhoto || body.avatarUrl || defaultAvatar) : buyerPhoto,
+      avatarUrl:
+        role === 'SELLER'
+          ? sellerPhoto || body.avatarUrl || defaultAvatar
+          : role === 'ENTERPRISE'
+          ? businessLogo || body.avatarUrl || defaultAvatar
+          : buyerPhoto,
       role,
       enabledRoles: [role],
       city,
-      isVerified: role === 'BUYER' || role === 'ENTERPRISE',
+      isVerified: role === 'BUYER',
       phoneVerified: Boolean(body.phoneVerified),
       emailVerified: false,
       tokenVersion: 1,
@@ -101,8 +119,8 @@ export async function POST(request: Request) {
       loyaltyPoints: 50,
       referralCode: `PRTX${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
       isSuspended: false,
-      businessName: body.businessName || undefined,
-      gstin: body.gstin || undefined,
+      businessName: body.businessName || body.companyName || undefined,
+      gstin: body.gstin ? String(body.gstin).trim().toUpperCase() : undefined,
       notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
       createdAt: nowIso,
     };
@@ -110,12 +128,11 @@ export async function POST(request: Request) {
     let driverProfile: DriverPartnerRecord | null = null;
     let sellerProfile: SellerPartnerRecord | null = null;
     let buyerProfile: BuyerProfileRecord | null = null;
+    let businessProfile: BusinessAccountRecord | null = null;
     const kycDocs: KycDocumentRecord[] = [];
 
-    if (role === 'BUYER' || role === 'ENTERPRISE' || body.activateBuyerToo === true) {
-      if (!newUser.enabledRoles?.includes('BUYER') && role !== 'ENTERPRISE') {
-        newUser.enabledRoles = Array.from(new Set([...(newUser.enabledRoles || [role]), 'BUYER' as UserRole]));
-      }
+    if (role === 'BUYER' || body.activateBuyerToo === true) {
+      newUser.enabledRoles = Array.from(new Set([...(newUser.enabledRoles || [role]), 'BUYER' as UserRole]));
       buyerProfile = {
         id: `byr_${userId}`,
         userId,
@@ -214,7 +231,8 @@ export async function POST(request: Request) {
       }
     }
 
-    if (role === 'SELLER') {
+    if (role === 'SELLER' || body.activateSellerToo === true) {
+      newUser.enabledRoles = Array.from(new Set([...(newUser.enabledRoles || [role]), 'SELLER' as UserRole]));
       const sellerType = body.sellerType === 'BUSINESS' ? 'BUSINESS' : 'INDIVIDUAL';
       sellerProfile = {
         id: `sel_${Date.now()}`,
@@ -274,11 +292,65 @@ export async function POST(request: Request) {
       }
     }
 
+    if (role === 'ENTERPRISE' || body.activateBusinessToo === true) {
+      const companyName = String(body.companyName || body.businessName || `${fullName} Enterprises`).trim();
+      const gstinUpper = body.gstin ? String(body.gstin).trim().toUpperCase() : 'UNREGISTERED';
+      const billingAddress = String(body.billingAddress || body.address || `${city}, Uttar Pradesh`).trim();
+      newUser.enabledRoles = Array.from(new Set([...(newUser.enabledRoles || [role]), 'ENTERPRISE' as UserRole]));
+      newUser.businessName = companyName;
+      if (body.gstin) newUser.gstin = gstinUpper;
+
+      businessProfile = {
+        id: `biz_${Date.now()}`,
+        ownerUserId: userId,
+        companyName,
+        businessLogoUrl: businessLogo,
+        businessDescription: body.businessDescription ? String(body.businessDescription).trim() : undefined,
+        gstin: gstinUpper,
+        billingEmail: body.billingEmail ? String(body.billingEmail).trim().toLowerCase() : email,
+        contactPhone: body.businessPhone ? String(body.businessPhone).trim() : phone,
+        billingAddress,
+        city,
+        state: body.state ? String(body.state).trim() : undefined,
+        pincode: body.pincode ? String(body.pincode).trim() : undefined,
+        verificationStatus: 'PENDING_REVIEW',
+        bulkPurchasingEnabled: body.bulkPurchasingEnabled !== false,
+        bulkSellingEnabled: body.bulkSellingEnabled !== false,
+        enquiries: [],
+        creditLimit: 50000,
+        usedCredit: 0,
+        billingCycle: 'MONTHLY',
+        docks: [],
+        teamMembers: [
+          {
+            id: `tm_${Date.now()}`,
+            name: fullName,
+            email,
+            role: 'OWNER',
+            addedAt: nowIso,
+          },
+        ],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      kycDocs.push({
+        id: `kyc_biz_${Date.now()}`,
+        userId,
+        docType: 'BUSINESS_GSTIN',
+        docNumber: gstinUpper,
+        fileUrl: body.businessDocUrl ? String(body.businessDocUrl) : '',
+        status: 'PENDING_REVIEW',
+        createdAt: nowIso,
+      });
+    }
+
     mutatePlatformDb(db => {
       db.users.unshift(newUser);
       if (driverProfile) db.drivers.unshift(driverProfile);
       if (sellerProfile) db.sellers.unshift(sellerProfile);
       if (buyerProfile) db.buyerProfiles.unshift(buyerProfile);
+      if (businessProfile) db.businessAccounts.unshift(businessProfile);
       if (kycDocs.length > 0) db.kycDocuments.unshift(...kycDocs);
 
       db.userSubscriptions.push({
@@ -298,11 +370,11 @@ export async function POST(request: Request) {
       userId,
       title: `Welcome to PORTEX (${role})`,
       message:
-        role === 'DRIVER' || role === 'SELLER'
-          ? 'Your account and KYC documents are under review by Operations Admin.'
+        role === 'DRIVER' || role === 'SELLER' || role === 'ENTERPRISE'
+          ? 'Your account and verification documents are under review by Operations Admin.'
           : 'Your account is active. You can book Porter vehicles or shop Verified Marketplace deals.',
       type: 'REGISTRATION',
-      actionUrl: role === 'DRIVER' ? '/driver' : '/dashboard',
+      actionUrl: role === 'DRIVER' ? '/driver' : role === 'ENTERPRISE' ? '/business' : '/dashboard',
       channels: ['IN_APP', 'EMAIL', 'SMS'],
     });
 
@@ -317,7 +389,8 @@ export async function POST(request: Request) {
         buyerProfile,
         driverProfile,
         sellerProfile,
-        pendingApproval: role === 'DRIVER' || role === 'SELLER',
+        businessProfile,
+        pendingApproval: role === 'DRIVER' || role === 'SELLER' || role === 'ENTERPRISE',
       },
       { status: 201 }
     );

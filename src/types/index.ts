@@ -98,6 +98,31 @@ export interface SellerProfileSummary {
   trustScore: number;
 }
 
+export interface BusinessProfileSummary {
+  id: string;
+  ownerUserId: string;
+  companyName: string;
+  businessLogoUrl?: string;
+  businessDescription?: string;
+  gstin: string;
+  billingEmail: string;
+  contactPhone?: string;
+  billingAddress: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  verificationStatus?: 'NOT_SUBMITTED' | 'PENDING_REVIEW' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUSPENDED' | 'EXPIRED';
+  verificationNotes?: string;
+  bulkPurchasingEnabled?: boolean;
+  bulkSellingEnabled?: boolean;
+  creditLimit: number;
+  usedCredit: number;
+  billingCycle: 'WEEKLY' | 'MONTHLY';
+  enquiriesCount?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -116,6 +141,7 @@ export interface User {
   marketplaceProfile?: MarketplaceUserProfile;
   buyerProfile?: BuyerProfile | null;
   sellerProfile?: SellerProfileSummary | null;
+  businessProfile?: BusinessProfileSummary | null;
 }
 
 export interface Listing {

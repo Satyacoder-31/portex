@@ -1559,3 +1559,261 @@ test('15. Independent multi-window Bearer sessions and clean Seller logout witho
   assert.equal(win2StillAlive.authenticated, true);
   assert.equal(win2StillAlive.user.email, 'krishna.verma@example.com');
 });
+
+test('16. Unified Buyer, Seller & B2B single-account auth, role switching, independent images & duplicate conflict protection', async () => {
+  const { POST: registerPost } = await import('@/app/api/auth/register/route');
+  const { POST: loginPost } = await import('@/app/api/auth/login/route');
+  const { GET: meGet, POST: mePost, PATCH: mePatch } = await import('@/app/api/auth/me/route');
+  const { GET: bizGet, POST: bizPost } = await import('@/app/api/business/route');
+  const { PATCH: sellerPatch } = await import('@/app/api/seller/route');
+  const { POST: adminPost } = await import('@/app/api/admin/overview/route');
+  const { readPlatformDb } = await import('@/lib/server/platformStore');
+
+  const ts = Date.now();
+  const imgBuyer = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const imgSeller = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const imgBiz = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkWPjfDwAEfQHzp5iWAAAAAElFTkSuQmCC';
+
+  // 1. Buyer-only login & strict B2B permission enforcement
+  const krishnaRes = await (
+    await loginPost(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ method: 'password', identifier: 'krishna.verma@example.com', password: 'password123' }),
+      })
+    )
+  ).json();
+  assert.equal(krishnaRes.success, true);
+  assert.deepEqual(krishnaRes.enabledRoles, ['BUYER']);
+  const buyerOnlyBizGet = await (
+    await bizGet(new Request('http://localhost/api/business', { headers: { Authorization: `Bearer ${krishnaRes.sessionToken}` } }))
+  ).json();
+  assert.equal(buyerOnlyBizGet.needsActivation, true);
+  assert.equal(buyerOnlyBizGet.account, null);
+
+  // 2. Seller-only registration + login
+  const sellerOnlyEmail = `seller.only.${ts}@portex.in`;
+  const selRegRes = await registerPost(
+    new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'SELLER',
+        fullName: 'Asha Crafts',
+        email: sellerOnlyEmail,
+        phone: `+91 91${String(ts).slice(-8)}`,
+        password: 'password123',
+        city: 'Lucknow',
+        storeName: 'Asha Artisans',
+        panNumber: 'ASHAC1234D',
+        sellerPhotoUrl: imgSeller,
+      }),
+    })
+  );
+  assert.equal(selRegRes.status, 201);
+  const selReg = await selRegRes.json();
+  assert.deepEqual(selReg.enabledRoles, ['SELLER']);
+  assert.equal(selReg.buyerProfile, null);
+  assert.equal(selReg.businessProfile, null);
+
+  // 3. B2B-only registration + login (no Buyer/Seller until linked)
+  const b2bEmail = `b2b.only.${ts}@portex.in`;
+  const b2bRegRes = await registerPost(
+    new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'ENTERPRISE',
+        fullName: 'Rohan Procurement',
+        email: b2bEmail,
+        phone: `+91 92${String(ts).slice(-8)}`,
+        password: 'password123',
+        city: 'Lucknow',
+        companyName: 'Rohan Steel & Cargo',
+        gstin: '09ROHAN1234A1Z5',
+        billingAddress: 'Plot 8, Transport Nagar, Lucknow',
+        businessLogoUrl: imgBiz,
+        bulkPurchasingEnabled: true,
+        bulkSellingEnabled: true,
+      }),
+    })
+  );
+  assert.equal(b2bRegRes.status, 201);
+  const b2bReg = await b2bRegRes.json();
+  assert.deepEqual(b2bReg.enabledRoles, ['ENTERPRISE']);
+  assert.equal(b2bReg.buyerProfile, null);
+  assert.equal(b2bReg.sellerProfile, null);
+  assert.equal(b2bReg.businessProfile.companyName, 'Rohan Steel & Cargo');
+  assert.equal(b2bReg.businessProfile.businessLogoUrl, imgBiz);
+  assert.equal(b2bReg.businessProfile.verificationStatus, 'PENDING_REVIEW');
+
+  // 4. Duplicate registration safely blocks duplicate accounts with 409 accountExists
+  const dupRes = await registerPost(
+    new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'BUYER',
+        fullName: 'Rohan Procurement Duplicate',
+        email: b2bEmail,
+        phone: `+91 93${String(ts).slice(-8)}`,
+        password: 'password123',
+      }),
+    })
+  );
+  assert.equal(dupRes.status, 409);
+  const dupData = await dupRes.json();
+  assert.equal(dupData.accountExists, true);
+
+  // 5. Seller + B2B account linking (Asha links Business B2B)
+  const linkBizRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${selReg.sessionToken}` },
+      body: JSON.stringify({
+        action: 'activateBusiness',
+        companyName: 'Asha Wholesale Imports',
+        gstin: '09ASHAB1234Z1A9',
+        billingAddress: 'Plot 12, Gomti Nagar, Lucknow',
+        businessLogoUrl: imgBiz,
+      }),
+    })
+  );
+  assert.equal(linkBizRes.status, 200);
+  const linkBizData = await linkBizRes.json();
+  assert.ok(linkBizData.enabledRoles.includes('SELLER'));
+  assert.ok(linkBizData.enabledRoles.includes('ENTERPRISE'));
+  const uidShared = linkBizData.user.id;
+
+  // 6. Account with ALL THREE roles: add Buyer profile to the exact same User ID (Buyer + Seller + B2B)
+  const linkBuyerRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${linkBizData.sessionToken}` },
+      body: JSON.stringify({
+        action: 'activateBuyer',
+        displayName: 'Asha Personal Buyer',
+        profilePhotoUrl: imgBuyer,
+        city: 'Lucknow',
+      }),
+    })
+  );
+  assert.equal(linkBuyerRes.status, 200);
+  const all3 = await linkBuyerRes.json();
+  assert.equal(all3.user.id, uidShared);
+  assert.ok(all3.enabledRoles.includes('BUYER'));
+  assert.ok(all3.enabledRoles.includes('SELLER'));
+  assert.ok(all3.enabledRoles.includes('ENTERPRISE'));
+
+  // 7. Switching seamlessly between BUYER -> SELLER -> ENTERPRISE without logging out + remembering last mode
+  for (const mode of ['BUYER', 'SELLER', 'ENTERPRISE'] as const) {
+    const swRes = await mePost(
+      new Request('http://localhost/api/auth/me', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${all3.sessionToken}` },
+        body: JSON.stringify({ action: 'switchRole', targetRole: mode }),
+      })
+    );
+    assert.equal(swRes.status, 200);
+    const swData = await swRes.json();
+    assert.equal(swData.user.role, mode);
+    assert.equal(swData.user.id, uidShared);
+  }
+  const reloginSame = await (
+    await loginPost(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ method: 'password', identifier: sellerOnlyEmail, password: 'password123' }),
+      })
+    )
+  ).json();
+  assert.equal(reloginSame.user.role, 'ENTERPRISE');
+  assert.equal(reloginSame.user.id, uidShared);
+
+  // 8. Independent images & info: updating Buyer, Seller, and B2B never overwrites the others
+  await mePatch(
+    new Request('http://localhost/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reloginSame.sessionToken}` },
+      body: JSON.stringify({ buyerProfile: { displayName: 'Asha Buyer Updated', profilePhotoUrl: imgBuyer } }),
+    })
+  );
+  await sellerPatch(
+    new Request('http://localhost/api/seller', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reloginSame.sessionToken}` },
+      body: JSON.stringify({ storeName: 'Asha Store Updated', profilePhotoUrl: imgSeller }),
+    })
+  );
+  await bizPost(
+    new Request('http://localhost/api/business', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reloginSame.sessionToken}` },
+      body: JSON.stringify({
+        action: 'saveProfile',
+        companyName: 'Asha Wholesale Updated',
+        businessLogoUrl: imgBiz,
+      }),
+    })
+  );
+  await bizPost(
+    new Request('http://localhost/api/business', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${reloginSame.sessionToken}` },
+      body: JSON.stringify({
+        action: 'createEnquiry',
+        subject: 'Bulk Handicrafts Lot',
+        productOrCargo: '100 Brass Lamps',
+        quantity: '100 Units',
+      }),
+    })
+  );
+
+  const meFinal = await (
+    await meGet(
+      new Request('http://localhost/api/auth/me', {
+        headers: { Authorization: `Bearer ${reloginSame.sessionToken}` },
+      })
+    )
+  ).json();
+  assert.equal(meFinal.buyerProfile.displayName, 'Asha Buyer Updated');
+  assert.equal(meFinal.buyerProfile.profilePhotoUrl, imgBuyer);
+  assert.equal(meFinal.sellerProfile.storeName, 'Asha Store Updated');
+  assert.equal(meFinal.sellerProfile.profilePhotoUrl, imgSeller);
+  assert.equal(meFinal.businessProfile.companyName, 'Asha Wholesale Updated');
+  assert.equal(meFinal.businessProfile.businessLogoUrl, imgBiz);
+  assert.equal(meFinal.businessProfile.enquiries.length, 1);
+
+  // 9. Admin Business Verification preserves KYC gate and updates cleanly
+  const adminLogin = await (
+    await loginPost(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: 'admin@portexlogistics.in',
+          password: 'admin123',
+          twoFactorCode: '918273',
+        }),
+      })
+    )
+  ).json();
+  const verifyBizRes = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminLogin.sessionToken}` },
+      body: JSON.stringify({ action: 'reviewBusinessVerification', userId: uidShared, decision: 'APPROVED' }),
+    })
+  );
+  assert.equal(verifyBizRes.status, 200);
+  const verifyBizData = await verifyBizRes.json();
+  assert.equal(verifyBizData.businessAccount.verificationStatus, 'APPROVED');
+
+  // 10. Existing seeded business & listing records remain intact
+  const dbCheck = readPlatformDb();
+  assert.ok(dbCheck.businessAccounts.some(b => b.id === 'biz_sharma_01'));
+  assert.ok(dbCheck.listings.length >= 4);
+});

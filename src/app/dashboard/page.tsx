@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
@@ -65,8 +65,10 @@ function DashboardContent() {
     enabledRoles,
     buyerProfile,
     sellerProfile: ctxSellerProfile,
+    b2bProfile: ctxBusinessProfile,
     setBuyerProfile: setCtxBuyerProfile,
     setSellerProfile: setCtxSellerProfile,
+    setB2bProfile: setCtxBusinessProfile,
     refreshAuthContext,
     switchProfileMode,
     listings,
@@ -231,6 +233,41 @@ function DashboardContent() {
   const [savingSellerProfile, setSavingSellerProfile] = useState(false);
   const sellerPhotoInputRef = useRef<HTMLInputElement>(null);
   const shopLogoInputRef = useRef<HTMLInputElement>(null);
+  const businessLogoInputRef = useRef<HTMLInputElement>(null);
+
+  // Business (B2B) independent profile editor & activation states
+  const [bizCompanyName, setBizCompanyName] = useState(
+    ctxBusinessProfile?.companyName || currentUser.porterProfile?.businessName || ''
+  );
+  const [bizLogoUrl, setBizLogoUrl] = useState(ctxBusinessProfile?.businessLogoUrl || '');
+  const [bizDescription, setBizDescription] = useState(ctxBusinessProfile?.businessDescription || '');
+  const [bizGstin, setBizGstin] = useState(ctxBusinessProfile?.gstin || currentUser.porterProfile?.gstin || '');
+  const [bizBillingEmail, setBizBillingEmail] = useState(ctxBusinessProfile?.billingEmail || currentUser.email || '');
+  const [bizContactPhone, setBizContactPhone] = useState(ctxBusinessProfile?.contactPhone || currentUser.phone || '');
+  const [bizBillingAddress, setBizBillingAddress] = useState(ctxBusinessProfile?.billingAddress || '');
+  const [bizCity, setBizCity] = useState(ctxBusinessProfile?.city || currentUser.city || 'Lucknow');
+  const [bizStateName, setBizStateName] = useState(ctxBusinessProfile?.state || 'Uttar Pradesh');
+  const [bizPincode, setBizPincode] = useState(ctxBusinessProfile?.pincode || '226010');
+  const [bizBulkBuy, setBizBulkBuy] = useState(ctxBusinessProfile?.bulkPurchasingEnabled !== false);
+  const [bizBulkSell, setBizBulkSell] = useState(ctxBusinessProfile?.bulkSellingEnabled !== false);
+  const [savingBusinessProfile, setSavingBusinessProfile] = useState(false);
+
+  const [activatingBusiness, setActivatingBusiness] = useState(false);
+  const [activateBusinessForm, setActivateBusinessForm] = useState({
+    companyName: '',
+    gstin: '',
+    businessDescription: '',
+    billingAddress: '',
+    city: currentUser.city || 'Lucknow',
+    state: 'Uttar Pradesh',
+    pincode: '226010',
+    billingEmail: currentUser.email || '',
+    contactPhone: currentUser.phone || '',
+    businessLogoUrl: '',
+    bulkPurchasingEnabled: true,
+    bulkSellingEnabled: true,
+    password: '',
+  });
 
   // "Become a Seller" & "Activate Buyer Profile" linking forms
   const [activatingSeller, setActivatingSeller] = useState(false);
@@ -291,6 +328,19 @@ function DashboardContent() {
         const meJson = await meRes.json();
         if (Array.isArray(meJson?.addresses)) {
           setSavedAddresses(meJson.addresses);
+        }
+        if (meJson?.businessProfile) {
+          const bp = meJson.businessProfile;
+          setBizCompanyName(prev => prev || bp.companyName || '');
+          setBizLogoUrl(prev => prev || bp.businessLogoUrl || '');
+          setBizDescription(prev => prev || bp.businessDescription || '');
+          setBizGstin(prev => prev || bp.gstin || '');
+          setBizBillingEmail(prev => prev || bp.billingEmail || '');
+          setBizContactPhone(prev => prev || bp.contactPhone || '');
+          setBizBillingAddress(prev => prev || bp.billingAddress || '');
+          setBizCity(prev => prev || bp.city || '');
+          setBizStateName(prev => prev || bp.state || '');
+          setBizPincode(prev => prev || bp.pincode || '');
         }
       }
       if (res.ok) {
@@ -602,6 +652,68 @@ function DashboardContent() {
     }
   };
 
+  const handleSaveBusinessOnly = async () => {
+    setSavingBusinessProfile(true);
+    try {
+      const res = await fetch('/api/business', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'saveProfile',
+          companyName: bizCompanyName.trim(),
+          gstin: bizGstin.trim(),
+          billingEmail: bizBillingEmail.trim(),
+          contactPhone: bizContactPhone.trim(),
+          billingAddress: bizBillingAddress.trim(),
+          businessDescription: bizDescription.trim(),
+          city: bizCity.trim(),
+          state: bizStateName.trim(),
+          pincode: bizPincode.trim(),
+          businessLogoUrl: bizLogoUrl || undefined,
+          removeBusinessLogo: !bizLogoUrl,
+          bulkPurchasingEnabled: bizBulkBuy,
+          bulkSellingEnabled: bizBulkSell,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Failed to update Business (B2B) profile.');
+        return;
+      }
+      setCtxBusinessProfile(d.account);
+      await refreshAuthContext();
+      showToast('Business (B2B) profile & logo updated independently!');
+    } finally {
+      setSavingBusinessProfile(false);
+    }
+  };
+
+  const handleActivateBusinessSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActivatingBusiness(true);
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'activateBusiness',
+          ...activateBusinessForm,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Could not activate Business (B2B) profile.');
+        return;
+      }
+      setCtxBusinessProfile(d.businessProfile);
+      await refreshAuthContext();
+      showToast('Business (B2B) profile linked to your existing PORTEX account!');
+      confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+    } finally {
+      setActivatingBusiness(false);
+    }
+  };
+
   const myListings = listings.filter(l => l.sellerId === currentUser.id);
   const favoriteListings = listings.filter(l => favorites.includes(l.id));
 
@@ -691,11 +803,19 @@ function DashboardContent() {
           <div className="relative shrink-0 flex-shrink-0">
             <img
               src={
-                userRole === 'SELLER'
+                userRole === 'ENTERPRISE'
+                  ? ctxBusinessProfile?.businessLogoUrl || currentUser.avatar
+                  : userRole === 'SELLER'
                   ? ctxSellerProfile?.profilePhotoUrl || ctxSellerProfile?.shopLogoUrl || currentUser.avatar
                   : buyerProfile?.profilePhotoUrl || currentUser.avatar
               }
-              alt={userRole === 'SELLER' ? ctxSellerProfile?.storeName || currentUser.name : buyerProfile?.displayName || currentUser.name}
+              alt={
+                userRole === 'ENTERPRISE'
+                  ? ctxBusinessProfile?.companyName || currentUser.name
+                  : userRole === 'SELLER'
+                  ? ctxSellerProfile?.storeName || currentUser.name
+                  : buyerProfile?.displayName || currentUser.name
+              }
               className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl object-cover border-2 border-[#FF9800] shadow-md"
             />
             <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 absolute -bottom-0.5 -right-0.5 border-2 border-white dark:border-slate-900" />
@@ -704,7 +824,9 @@ function DashboardContent() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-black text-slate-900 dark:text-white">
-                {userRole === 'SELLER'
+                {userRole === 'ENTERPRISE'
+                  ? ctxBusinessProfile?.companyName || currentUser.name
+                  : userRole === 'SELLER'
                   ? ctxSellerProfile?.storeName || currentUser.name
                   : buyerProfile?.displayName || currentUser.name}
               </h1>
@@ -756,30 +878,47 @@ function DashboardContent() {
 
         {/* Action Buttons Adapted to Persona */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER') && (
+          {(['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r => enabledRoles.includes(r)).length >= 2 && (
             <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => void switchProfileMode('BUYER')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                  userRole === 'BUYER'
-                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                Buyer Mode
-              </button>
-              <button
-                type="button"
-                onClick={() => void switchProfileMode('SELLER')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
-                  userRole === 'SELLER'
-                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                Seller Mode
-              </button>
+              {enabledRoles.includes('BUYER') && (
+                <button
+                  type="button"
+                  onClick={() => void switchProfileMode('BUYER')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                    userRole === 'BUYER'
+                      ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Buyer Mode
+                </button>
+              )}
+              {enabledRoles.includes('SELLER') && (
+                <button
+                  type="button"
+                  onClick={() => void switchProfileMode('SELLER')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                    userRole === 'SELLER'
+                      ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Seller Mode
+                </button>
+              )}
+              {enabledRoles.includes('ENTERPRISE') && (
+                <button
+                  type="button"
+                  onClick={() => void switchProfileMode('ENTERPRISE')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                    userRole === 'ENTERPRISE'
+                      ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  B2B Mode
+                </button>
+              )}
             </div>
           )}
           {userRole === 'DRIVER' && (
@@ -2280,6 +2419,165 @@ function DashboardContent() {
               </div>
             </div>
 
+            {/* 1B. Business (B2B) Independent Profile & Logo */}
+            <div className="p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    Business (B2B) Profile, GSTIN &amp; Logo
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Stored independently from your Buyer personal photo and Seller store logo.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    {ctxBusinessProfile?.verificationStatus || (enabledRoles.includes('ENTERPRISE') ? 'ACTIVE' : 'Not Activated')}
+                  </span>
+                  {enabledRoles.includes('ENTERPRISE') && (
+                    <Link href="/business" className="text-[11px] font-bold text-[#F57C00] hover:underline">
+                      Open B2B Portal &rarr;
+                    </Link>
+                  )}
+                </div>
+              </div>
+
+              {enabledRoles.includes('ENTERPRISE') || ctxBusinessProfile ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <img
+                      src={bizLogoUrl || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=250&q=80'}
+                      alt="Business B2B logo"
+                      className="w-16 h-16 rounded-2xl object-cover border-2 border-emerald-500"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        type="file"
+                        ref={businessLogoInputRef}
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async e => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            setBizLogoUrl(await compressImageFile(f, 400, 400, 0.85));
+                            showToast('Business logo updated — click Save Business Profile.');
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => businessLogoInputRef.current?.click()}
+                        className="px-3 py-1.5 bg-[#0B1424] hover:bg-[#17263B] text-white text-xs font-bold rounded-xl cursor-pointer"
+                      >
+                        {bizLogoUrl ? 'Change Business Logo' : 'Upload Business Logo'}
+                      </button>
+                      {bizLogoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setBizLogoUrl('')}
+                          className="px-2.5 py-1.5 text-rose-500 border border-rose-300 dark:border-rose-800 rounded-xl text-xs font-bold cursor-pointer"
+                        >
+                          Remove Logo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <input
+                      type="text"
+                      value={bizCompanyName}
+                      onChange={e => setBizCompanyName(e.target.value)}
+                      placeholder="Company Legal Name *"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={bizGstin}
+                      onChange={e => setBizGstin(e.target.value.toUpperCase())}
+                      placeholder="GSTIN"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono uppercase"
+                    />
+                    <input
+                      type="email"
+                      value={bizBillingEmail}
+                      onChange={e => setBizBillingEmail(e.target.value)}
+                      placeholder="Business Billing Email"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={bizContactPhone}
+                      onChange={e => setBizContactPhone(e.target.value)}
+                      placeholder="Business Contact Number"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={bizBillingAddress}
+                      onChange={e => setBizBillingAddress(e.target.value)}
+                      placeholder="Business Address"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 sm:col-span-2"
+                    />
+                    <input
+                      type="text"
+                      value={bizCity}
+                      onChange={e => setBizCity(e.target.value)}
+                      placeholder="City"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={bizStateName}
+                      onChange={e => setBizStateName(e.target.value)}
+                      placeholder="State"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={bizPincode}
+                      onChange={e => setBizPincode(e.target.value)}
+                      placeholder="PIN Code"
+                      maxLength={6}
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                    />
+                    <input
+                      type="text"
+                      value={bizDescription}
+                      onChange={e => setBizDescription(e.target.value)}
+                      placeholder="Business Description & Wholesale Specialization"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 sm:col-span-3"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-4">
+                      <label className="flex items-center gap-1.5 cursor-pointer font-semibold">
+                        <input type="checkbox" checked={bizBulkBuy} onChange={e => setBizBulkBuy(e.target.checked)} />
+                        <span>Bulk Purchasing</span>
+                      </label>
+                      <label className="flex items-center gap-1.5 cursor-pointer font-semibold">
+                        <input type="checkbox" checked={bizBulkSell} onChange={e => setBizBulkSell(e.target.checked)} />
+                        <span>Bulk Selling</span>
+                      </label>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingBusinessProfile}
+                      onClick={handleSaveBusinessOnly}
+                      className="px-4 py-2 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      {savingBusinessProfile ? 'Saving Business...' : 'Save Business (B2B) Profile'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">
+                  No Business (B2B) profile linked yet. Use &ldquo;Activate Business (B2B) Profile&rdquo; below to add B2B billing, GSTIN, and bulk shipping under this User ID.
+                </p>
+              )}
+            </div>
+
             {/* 2. Personal Information Grid */}
             <div className="space-y-4">
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -2832,6 +3130,96 @@ function DashboardContent() {
                   className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-[#FF9800] text-white font-black cursor-pointer"
                 >
                   {activatingBuyer ? 'Activating Buyer...' : 'Activate Buyer Profile'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {!enabledRoles.includes('ENTERPRISE') && !ctxBusinessProfile && (
+            <form
+              id="activate-business"
+              onSubmit={handleActivateBusinessSubmit}
+              className="p-5 bg-gradient-to-br from-emerald-50/60 to-[#EEF2F7] dark:from-[#0B1424] dark:to-slate-900 rounded-2xl border border-emerald-500/35 space-y-4 text-xs"
+            >
+              <div>
+                <h3 className="font-black text-sm text-emerald-900 dark:text-[#FFB52E]">
+                  Activate Business (B2B) Profile (Link to Existing Account)
+                </h3>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Keep your Buyer &amp; Seller profiles intact while unlocking corporate GSTIN billing, bulk orders, and B2B credit under the same User ID.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Company / Business Name *"
+                  value={activateBusinessForm.companyName}
+                  onChange={e => setActivateBusinessForm(f => ({ ...f, companyName: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  placeholder="GSTIN (Optional)"
+                  value={activateBusinessForm.gstin}
+                  onChange={e => setActivateBusinessForm(f => ({ ...f, gstin: e.target.value.toUpperCase() }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono uppercase"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Business Billing Address *"
+                  value={activateBusinessForm.billingAddress}
+                  onChange={e => setActivateBusinessForm(f => ({ ...f, billingAddress: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="email"
+                  placeholder="Business Email"
+                  value={activateBusinessForm.billingEmail}
+                  onChange={e => setActivateBusinessForm(f => ({ ...f, billingEmail: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  placeholder="Business Description"
+                  value={activateBusinessForm.businessDescription}
+                  onChange={e => setActivateBusinessForm(f => ({ ...f, businessDescription: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="password"
+                  placeholder="Confirm Password (Optional)"
+                  value={activateBusinessForm.password}
+                  onChange={e => setActivateBusinessForm(f => ({ ...f, password: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer">
+                  {activateBusinessForm.businessLogoUrl ? '✓ Independent B2B Logo Set' : 'Upload Independent Business Logo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async e => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        const url = await compressImageFile(f, 400, 400, 0.85);
+                        setActivateBusinessForm(p => ({ ...p, businessLogoUrl: url }));
+                      }
+                    }}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={activatingBusiness}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer"
+                >
+                  {activatingBusiness ? 'Activating B2B...' : 'Activate Business (B2B) Profile'}
                 </button>
               </div>
             </form>

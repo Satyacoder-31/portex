@@ -126,6 +126,7 @@ export async function POST(request: Request) {
     const driverProfile = db.drivers.find(d => d.userId === user.id) || null;
     const sellerProfile = db.sellers.find(s => s.userId === user.id) || null;
     const buyerProfile = db.buyerProfiles.find(b => b.userId === user.id) || null;
+    const businessProfile = db.businessAccounts.find(b => b.ownerUserId === user.id) || null;
     const enabledRoles = getEffectiveRoles(user, db);
     const { signedToken } = createSessionForUser(user, request);
     await flushPlatformDbToCloud();
@@ -138,6 +139,7 @@ export async function POST(request: Request) {
       buyerProfile,
       driverProfile,
       sellerProfile,
+      businessProfile,
     });
 
     return attachSessionCookies(res, signedToken, user.role);

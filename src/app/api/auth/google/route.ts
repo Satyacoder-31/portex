@@ -99,6 +99,7 @@ export async function POST(request: Request) {
     const latestDb = readPlatformDb();
     const buyerProfile = latestDb.buyerProfiles.find(b => b.userId === user!.id) || null;
     const sellerProfile = latestDb.sellers.find(s => s.userId === user!.id) || null;
+    const businessProfile = latestDb.businessAccounts.find(b => b.ownerUserId === user!.id) || null;
     const enabledRoles = getEffectiveRoles(user, latestDb);
     const { signedToken } = createSessionForUser(user, request);
     await flushPlatformDbToCloud();
@@ -109,6 +110,7 @@ export async function POST(request: Request) {
       enabledRoles,
       buyerProfile,
       sellerProfile,
+      businessProfile,
       googleOAuthConfigured: Boolean(process.env.GOOGLE_CLIENT_ID),
     });
     return attachSessionCookies(res, signedToken, user.role);

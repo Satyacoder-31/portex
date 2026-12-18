@@ -26,6 +26,7 @@ export function getEffectiveRoles(user: PlatformUserRecord, db?: PlatformDatabas
   if (db) {
     if (db.buyerProfiles?.some(b => b.userId === user.id)) roles.add('BUYER');
     if (db.sellers?.some(s => s.userId === user.id)) roles.add('SELLER');
+    if (db.businessAccounts?.some(b => b.ownerUserId === user.id)) roles.add('ENTERPRISE');
   }
   if (user.role !== 'ADMIN') {
     roles.delete('ADMIN');

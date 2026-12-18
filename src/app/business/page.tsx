@@ -26,10 +26,18 @@ Plot 24 Amausi Hub Lucknow,26.7606,80.8893,Hazratganj Retail Hub Lucknow,26.8467
 Gomti Nagar Sector 4 Lucknow,26.8351,81.0085,Aliganj Sector-I Lucknow,26.8854,80.9452,TWO_WHEELER,8,Spare Parts Invoice Pack,+91 98765 43210`;
 
 export default function BusinessPortalPage() {
-  const { isLoggedIn, showToast } = usePortex();
+  const { isLoggedIn, showToast, refreshAuthContext } = usePortex();
   const [tab, setTab] = useState<'overview' | 'bulk' | 'recurring' | 'docks' | 'api'>('overview');
   const [loading, setLoading] = useState(true);
+  const [needsActivation, setNeedsActivation] = useState(false);
   const [account, setAccount] = useState<any>(null);
+  const [activatingBiz, setActivatingBiz] = useState(false);
+  const [activateBizName, setActivateBizName] = useState('');
+  const [activateBizGstin, setActivateBizGstin] = useState('');
+  const [activateBizAddress, setActivateBizAddress] = useState('');
+  const [enquirySubject, setEnquirySubject] = useState('');
+  const [enquiryItem, setEnquiryItem] = useState('');
+  const [enquiryQty, setEnquiryQty] = useState('');
   const [deliveries, setDeliveries] = useState<any[]>([]);
   const [schedules, setSchedules] = useState<any[]>([]);
   const [apiKeys, setApiKeys] = useState<any[]>([]);
@@ -68,6 +76,7 @@ export default function BusinessPortalPage() {
       const res = await fetch('/api/business', { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.success) {
+        setNeedsActivation(Boolean(data.needsActivation));
         setAccount(data.account);
         setDeliveries(data.deliveries || []);
         setSchedules(data.recurringSchedules || []);
@@ -160,22 +169,114 @@ export default function BusinessPortalPage() {
     );
   }
 
+  if (isLoggedIn && !loading && needsActivation && !account) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-14 space-y-5">
+        <form
+          onSubmit={async e => {
+            e.preventDefault();
+            setActivatingBiz(true);
+            try {
+              const res = await fetch('/api/auth/me', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'activateBusiness',
+                  companyName: activateBizName.trim(),
+                  gstin: activateBizGstin.trim(),
+                  billingAddress: activateBizAddress.trim(),
+                }),
+              });
+              const d = await res.json();
+              if (!res.ok || !d.success) {
+                showToast(d.error || 'Could not activate Business profile.');
+                return;
+              }
+              await refreshAuthContext();
+              await loadBusiness();
+              showToast('Business (B2B) profile linked to your PORTEX account!');
+            } finally {
+              setActivatingBiz(false);
+            }
+          }}
+          className="p-6 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-[#17263B] shadow-xl space-y-4 text-xs"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-2xl bg-[#FF9800]/15 text-[#FF9800]">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-lg font-black text-slate-900 dark:text-white">Activate Business (B2B) Profile</h1>
+              <p className="text-[11px] text-slate-500 dark:text-slate-300">
+                Link GST invoicing, bulk dispatch &amp; B2B quotations to your existing PORTEX User ID without altering your Buyer or Seller data.
+              </p>
+            </div>
+          </div>
+          <input
+            type="text"
+            required
+            placeholder="Company / Business Legal Name *"
+            value={activateBizName}
+            onChange={e => setActivateBizName(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+          />
+          <input
+            type="text"
+            placeholder="GSTIN (Optional)"
+            value={activateBizGstin}
+            onChange={e => setActivateBizGstin(e.target.value.toUpperCase())}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+          />
+          <input
+            type="text"
+            required
+            placeholder="Registered Business Address *"
+            value={activateBizAddress}
+            onChange={e => setActivateBizAddress(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+          />
+          <button
+            type="submit"
+            disabled={activatingBiz}
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer"
+          >
+            {activatingBiz ? 'Activating B2B Profile...' : 'Activate Business (B2B) on My Account'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6 text-slate-900 dark:text-white">
       {/* Header */}
       <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-white via-[#F5F7FA] to-[#EEF2F7] dark:from-[#101D32] dark:via-[#141a2b] dark:to-[#17263B] border border-slate-200/80 dark:border-[#FF9800]/35 shadow-sm dark:shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#FFB52E]/20 to-teal-500/15 border border-[#FF9800]/50 dark:border-[#FF9800]/35 text-[#F57C00] dark:text-[#FFB52E] text-[11px] font-black uppercase">
-            <Building2 className="w-3.5 h-3.5" /> PORTEX Business Freight Desk
-          </span>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-            {account?.companyName || 'Enterprise Logistics Workspace'}
-          </h1>
-          <p className="text-xs text-slate-600 dark:text-zinc-400">
-            GSTIN: <strong className="text-[#F57C00] dark:text-[#FFB52E] font-mono">{account?.gstin || 'N/A'}</strong> &bull; Billing Cycle:{' '}
-            <strong>{account?.billingCycle || 'MONTHLY'}</strong> &bull; Available Credit:{' '}
-            <strong className="text-teal-600 dark:text-teal-400">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</strong>
-          </p>
+        <div className="flex items-start gap-3.5">
+          {account?.businessLogoUrl && (
+            <img
+              src={account.businessLogoUrl}
+              alt={account.companyName || 'Business logo'}
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#FF9800] shrink-0"
+            />
+          )}
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#FFB52E]/20 to-teal-500/15 border border-[#FF9800]/50 dark:border-[#FF9800]/35 text-[#F57C00] dark:text-[#FFB52E] text-[11px] font-black uppercase">
+                <Building2 className="w-3.5 h-3.5" /> PORTEX Business Freight Desk
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                {account?.verificationStatus || 'APPROVED'}
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+              {account?.companyName || 'Enterprise Logistics Workspace'}
+            </h1>
+            <p className="text-xs text-slate-600 dark:text-zinc-400">
+              GSTIN: <strong className="text-[#F57C00] dark:text-[#FFB52E] font-mono">{account?.gstin || 'N/A'}</strong> &bull; Billing Cycle:{' '}
+              <strong>{account?.billingCycle || 'MONTHLY'}</strong> &bull; Available Credit:{' '}
+              <strong className="text-teal-600 dark:text-teal-400">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</strong>
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -283,6 +384,70 @@ export default function BusinessPortalPage() {
               </button>
             </div>
           </form>
+
+          {/* B2B Enquiries & Bulk Quotations */}
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 text-xs shadow-xs">
+            <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              B2B Wholesale Enquiries &amp; Quotations ({(account?.enquiries || []).length})
+            </h3>
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                const res = await callBusinessAction(
+                  { action: 'createEnquiry', subject: enquirySubject, productOrCargo: enquiryItem, quantity: enquiryQty || '1 Lot' },
+                  'B2B enquiry submitted cleanly!'
+                );
+                if (res) {
+                  setEnquirySubject('');
+                  setEnquiryItem('');
+                  setEnquiryQty('');
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-4 gap-2"
+            >
+              <input
+                type="text"
+                required
+                placeholder="Enquiry Subject (e.g. Bulk Laptops)"
+                value={enquirySubject}
+                onChange={e => setEnquirySubject(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Product / Freight Details"
+                value={enquiryItem}
+                onChange={e => setEnquiryItem(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              />
+              <input
+                type="text"
+                placeholder="Quantity / Volume"
+                value={enquiryQty}
+                onChange={e => setEnquiryQty(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              />
+              <button type="submit" className="py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black cursor-pointer">
+                Submit B2B Enquiry
+              </button>
+            </form>
+            {(account?.enquiries || []).length > 0 && (
+              <div className="space-y-2 pt-1">
+                {(account?.enquiries || []).slice(0, 8).map((enq: any) => (
+                  <div key={enq.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-white">{enq.subject}</div>
+                      <div className="text-[11px] text-slate-500">{enq.productOrCargo} &bull; {enq.quantity}</div>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] text-[10px] font-bold">
+                      {enq.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Business Deliveries Table */}
           <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 text-xs shadow-xs">
