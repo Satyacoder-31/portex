@@ -316,19 +316,22 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         setIsLoggedIn(true);
       } else {
         const savedLoggedIn = localStorage.getItem('portex-is-logged-in');
-        if (savedLoggedIn === 'false') {
-          setIsLoggedIn(false);
-        } else if (savedLoggedIn === 'true') {
+        if (savedLoggedIn === 'true') {
           setIsLoggedIn(true);
-        }
-
-        const savedUserStr = localStorage.getItem('portex-current-user');
-        if (savedUserStr) {
-          const parsed = JSON.parse(savedUserStr);
-          if (parsed && parsed.id) {
-            setCurrentUser(parsed);
-            if (parsed.role) setUserRole(parsed.role);
+          const savedUserStr = localStorage.getItem('portex-current-user');
+          if (savedUserStr) {
+            const parsed = JSON.parse(savedUserStr);
+            if (parsed && parsed.id) {
+              setCurrentUser(parsed);
+              if (parsed.role) setUserRole(parsed.role);
+            }
           }
+        } else {
+          setIsLoggedIn(false);
+          setCurrentUser(CURRENT_USER);
+          setUserRole('BUYER');
+          setEnabledRoles(['BUYER']);
+          localStorage.removeItem('portex-current-user');
         }
       }
 
@@ -526,9 +529,16 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             // ignore delivery sync failure
           }
         } else {
+          markTabLoggedOut();
           setIsLoggedIn(false);
+          setCurrentUser(CURRENT_USER);
+          setUserRole('BUYER');
+          setEnabledRoles(['BUYER']);
+          setBuyerProfile(null);
+          setSellerProfile(null);
           try {
             localStorage.setItem('portex-is-logged-in', 'false');
+            localStorage.removeItem('portex-current-user');
           } catch { }
         }
       } catch {
@@ -1053,9 +1063,16 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             // ignore delivery sync failure
           }
         } else {
+          markTabLoggedOut();
           setIsLoggedIn(false);
+          setCurrentUser(CURRENT_USER);
+          setUserRole('BUYER');
+          setEnabledRoles(['BUYER']);
+          setBuyerProfile(null);
+          setSellerProfile(null);
           try {
             localStorage.setItem('portex-is-logged-in', 'false');
+            localStorage.removeItem('portex-current-user');
           } catch { }
         }
       } catch {
@@ -1225,6 +1242,18 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             setIsLoggedIn(true);
             updateTabCurrentUser(mappedUser);
             void syncFromServer();
+          } else if (d?.authenticated === false) {
+            markTabLoggedOut();
+            setIsLoggedIn(false);
+            setCurrentUser(CURRENT_USER);
+            setUserRole('BUYER');
+            setEnabledRoles(['BUYER']);
+            setBuyerProfile(null);
+            setSellerProfile(null);
+            try {
+              localStorage.setItem('portex-is-logged-in', 'false');
+              localStorage.removeItem('portex-current-user');
+            } catch { }
           }
         })
         .catch(() => { });

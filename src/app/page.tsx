@@ -30,7 +30,7 @@ import {
 } from '@/components/home/PersonaRoleViews';
 
 export default function HomePage() {
-  const { listings, showToast, userRole, currentUser } = usePortex();
+  const { listings, showToast, userRole, currentUser, isLoggedIn } = usePortex();
   const [isVerifiedUnlocked, setIsVerifiedUnlocked] = useState(false);
   const [activePillar, setActivePillar] = useState<'BOTH' | 'CARGOMOVE' | 'TRADESQUARE'>('BOTH');
   const [archShift, setArchShift] = useState(0);
@@ -156,18 +156,18 @@ export default function HomePage() {
     <div className="bg-[#F5F7FA] dark:bg-[#0B1424] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 w-full max-w-full overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-6 sm:space-y-8 w-full max-w-full overflow-x-hidden">
         {/* 1. DRIVER PARTNER VIEW */}
-        {userRole === 'DRIVER' && <DriverHomeView />}
+        {isLoggedIn && userRole === 'DRIVER' && <DriverHomeView />}
 
         {/* 2. ENTERPRISE LOGISTICS SHIPPER VIEW */}
-        {userRole === 'ENTERPRISE' && <EnterpriseHomeView />}
+        {isLoggedIn && userRole === 'ENTERPRISE' && <EnterpriseHomeView />}
 
         {/* 3. MARKETPLACE SELLER VIEW */}
-        {userRole === 'SELLER' && <SellerHomeView />}
+        {isLoggedIn && userRole === 'SELLER' && <SellerHomeView />}
 
         {/* ========================================================
             4. EDITORIAL HERO + ARCHED SHOWCASE & TWO BIG FLAGSHIP PILLARS
            ======================================================== */}
-        {(!userRole || userRole === 'BUYER') && (
+        {(!isLoggedIn || !userRole || userRole === 'BUYER' || userRole === 'ADMIN') && (
           <>
             {/* Editorial Minimalist Centered Showcase (CHICX-inspired silhouette for PORTEX) */}
             <section className="relative rounded-[2rem] bg-gradient-to-b from-white via-[#EEF2F7] to-sky-50/70 dark:from-[#12141e] dark:via-[#151828] dark:to-[#0f1722] border border-slate-200/90 dark:border-[#17263B] pt-8 sm:pt-12 px-4 sm:px-8 pb-0 overflow-hidden shadow-xs transition-colors">

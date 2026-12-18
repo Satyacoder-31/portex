@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -1248,7 +1248,7 @@ export function SellerHomeView() {
   return (
     <div className="space-y-6 mb-10 w-full max-w-full overflow-hidden">
       {/* Seller Studio Banner (Luxury Gold & Black) */}
-      <div className="p-4 sm:p-6 bg-gradient-to-br from-[#0c0c10] via-[#14141c] to-[#07070a] text-slate-900 dark:text-white rounded-3xl border-2 border-[#FF9800]/30 shadow-2xl shadow-black relative overflow-hidden">
+      <div className="p-4 sm:p-6 bg-gradient-to-br from-[#0B1424] via-[#101D32] to-[#17263B] text-white rounded-3xl border-2 border-[#FF9800]/30 shadow-2xl shadow-[#0B1424]/40 relative overflow-hidden">
         {/* Ambient Gold Glows */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#FF9800]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
