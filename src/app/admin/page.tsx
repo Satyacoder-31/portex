@@ -20,6 +20,24 @@ import {
   Crown,
   Server,
   Lock,
+  LayoutGrid,
+  Map as MapIcon,
+  Store,
+  Calendar,
+  Layers,
+  Wallet,
+  RotateCcw,
+  MessageSquare,
+  FileText,
+  Search,
+  Bell,
+  ChevronDown,
+  Zap,
+  UserPlus,
+  Database,
+  Plug,
+  ArrowRight,
+  KeyRound,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import AdminLiveDispatchMap from '@/components/admin/AdminLiveDispatchMap';
@@ -38,11 +56,17 @@ type AdminTab =
   | 'logs';
 
 export default function AdminPage() {
-  const { showToast, loginUser, syncFromServer } = usePortex();
+  const { currentUser, showToast, loginUser, syncFromServer } = usePortex();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [reauthing, setReauthing] = useState(false);
+  const [adminLoginEmail, setAdminLoginEmail] = useState('admin@portexlogistics.in');
+  const [adminLoginPass, setAdminLoginPass] = useState('admin123');
+  const [adminLogin2fa, setAdminLogin2fa] = useState('918273');
+  const [showAllIntegrations, setShowAllIntegrations] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState('');
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
   const [data, setData] = useState<any>(null);
   const [deliveriesList, setDeliveriesList] = useState<any[]>([]);
   const [listingsList, setListingsList] = useState<any[]>([]);
@@ -192,41 +216,198 @@ export default function AdminPage() {
     loadAdminData();
   };
 
+  const handleAdminFormLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setReauthing(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: adminLoginEmail.trim(),
+          password: adminLoginPass,
+          twoFactorCode: adminLogin2fa.trim(),
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Admin sign in failed. Verify password and 2FA code.');
+        return;
+      }
+      loginUser({
+        id: d.user.id,
+        name: d.user.fullName || 'Ops Admin',
+        email: d.user.email,
+        phone: d.user.phone || '',
+        role: 'ADMIN',
+        avatar: d.user.avatarUrl || '',
+        city: d.user.city || 'Lucknow',
+        isVerified: true,
+        rating: 5,
+        totalDeals: 0,
+      });
+      await syncFromServer();
+      setAuthError(null);
+      await loadAdminData();
+      showToast('Authenticated as Operations Admin.');
+    } catch {
+      showToast('Network error during Admin sign in.');
+    } finally {
+      setReauthing(false);
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   if (loading && !data && !authError) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-sky-400 animate-pulse">
-        Verifying Admin 2FA Session &amp; Loading Operations Data...
+      <div className="min-h-screen bg-[#060914] flex flex-col items-center justify-center gap-3 text-xs font-bold text-sky-400">
+        <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center animate-pulse">
+          <ShieldCheck className="w-5 h-5 text-blue-400" />
+        </div>
+        <span className="animate-pulse">Verifying Admin 2FA Session &amp; Loading Operations Data...</span>
       </div>
     );
   }
 
   if (authError) {
     return (
-      <div className="max-w-lg mx-auto my-20 p-8 rounded-3xl bg-white dark:bg-[#121522] border-2 border-purple-500/40 text-center space-y-4 text-slate-900 dark:text-white">
-        <Lock className="w-12 h-12 text-purple-400 mx-auto" />
-        <h2 className="text-xl font-black">Restricted Operations Admin Portal</h2>
-        <p className="text-xs text-rose-500 dark:text-rose-300 font-semibold">{authError}</p>
-        <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-          Tip: Signing into Driver/Buyer in another tab updates this browser&apos;s active session cookie. Use separate browser profiles or Incognito if testing Driver &amp; Admin side-by-side.
-        </p>
-        <p className="text-[11px] font-mono text-indigo-700 dark:text-sky-300 bg-black/50 p-3 rounded-xl border border-indigo-100 dark:border-zinc-800">
-          Demo Admin: admin@portexlogistics.in / admin123 &bull; 2FA: 918273
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
-          <button
-            type="button"
-            disabled={reauthing}
-            onClick={handleQuickAdminReauth}
-            className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs cursor-pointer disabled:opacity-60"
-          >
-            {reauthing ? 'Signing In as Admin...' : 'Switch Back to Demo Admin'}
-          </button>
+      <div className="min-h-screen bg-[#060914] text-white flex flex-col">
+        {/* Top Enterprise Brand Bar */}
+        <div className="h-16 px-4 sm:px-8 border-b border-slate-800/80 bg-[#090e1e]/90 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-black flex items-center justify-center shadow-lg shadow-blue-600/30">
+              P
+            </div>
+            <div>
+              <div className="text-sm font-black tracking-tight leading-none">PORTEX</div>
+              <div className="text-[11px] text-slate-400 font-semibold mt-0.5">Admin Console</div>
+            </div>
+          </div>
           <Link
-            href="/login?next=/admin"
-            className="w-full sm:w-auto inline-block px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs"
+            href="/"
+            className="px-3 py-1.5 rounded-xl bg-[#11172a] hover:bg-slate-800 border border-slate-700/80 text-xs font-bold text-slate-300"
           >
-            Open Admin Login
+            &larr; Back to PORTEX
           </Link>
+        </div>
+
+        {/* Centered Enterprise Admin Console Login Gate */}
+        <div className="flex-1 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[540px] h-[280px] bg-blue-600/15 blur-[110px] rounded-full pointer-events-none" />
+
+          <div className="w-full max-w-md rounded-3xl bg-[#0c1224]/95 border border-slate-800/90 shadow-2xl p-6 sm:p-8 space-y-6 relative z-10">
+            <div className="flex items-start gap-3">
+              <div className="flex items-center gap-1 pt-1 shrink-0">
+                <span className="w-1.5 h-6 bg-blue-500 rounded-full -skew-x-12 inline-block" />
+                <span className="w-1.5 h-6 bg-indigo-500 rounded-full -skew-x-12 inline-block" />
+              </div>
+              <div>
+                <div className="text-[10px] font-black tracking-widest text-blue-400 uppercase">
+                  ENTERPRISE ADMIN CONSOLE
+                </div>
+                <h2 className="text-2xl font-black tracking-tight text-white mt-0.5">
+                  Welcome to PORTEX
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Sign in with Operations Admin credentials &amp; 2FA to unlock Fleet, KYC &amp; Escrow controls
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2.5">
+              <Lock className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>{authError}</span>
+            </div>
+
+            <form onSubmit={handleAdminFormLogin} className="space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                  Admin Email Address
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={adminLoginEmail}
+                  onChange={e => setAdminLoginEmail(e.target.value)}
+                  placeholder="admin@portexlogistics.in"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#070b16] border border-slate-700/80 text-xs text-white focus:outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={adminLoginPass}
+                    onChange={e => setAdminLoginPass(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#070b16] border border-slate-700/80 text-xs text-white focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-purple-300 mb-1 flex items-center gap-1">
+                    <KeyRound className="w-3 h-3" /> 2FA Code
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    required
+                    value={adminLogin2fa}
+                    onChange={e => setAdminLogin2fa(e.target.value)}
+                    placeholder="918273"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#070b16] border border-purple-500/40 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-purple-400"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={reauthing}
+                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
+              >
+                <span>{reauthing ? 'Authenticating Admin Session...' : 'Sign In to Admin Console'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            <div className="pt-2 border-t border-slate-800/80 space-y-2.5">
+              <div className="p-2.5 rounded-xl bg-[#070b16] border border-slate-800 text-[11px] font-mono text-sky-300 text-center">
+                Sandbox Admin: admin@portexlogistics.in / admin123 &bull; 2FA: 918273
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={reauthing}
+                  onClick={handleQuickAdminReauth}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-bold text-xs cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>1-Tap Demo Admin</span>
+                </button>
+                <Link
+                  href="/login?next=/admin"
+                  className="py-2.5 px-3 rounded-xl bg-[#131b31] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs text-center"
+                >
+                  Unified Login Page
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -256,127 +437,392 @@ export default function AdminPage() {
     return matchesSearch && matchesStatus;
   });
 
+  const sidebarNavItems: Array<{ id: AdminTab; label: string; icon: React.ReactNode; badge?: number }> = [
+    { id: 'overview', label: 'Overview', icon: <LayoutGrid className="w-4 h-4" /> },
+    { id: 'dispatch_map', label: 'Live Dispatch', icon: <MapIcon className="w-4 h-4" /> },
+    { id: 'customers', label: 'Customers', icon: <Users className="w-4 h-4" />, badge: kpis.totalCustomers || 0 },
+    { id: 'drivers', label: 'Drivers & Fleet', icon: <Truck className="w-4 h-4" /> },
+    { id: 'marketplace', label: 'Marketplace', icon: <Store className="w-4 h-4" />, badge: kpis.pendingListings || 0 },
+    { id: 'fleet', label: 'Pricing Engine', icon: <Tag className="w-4 h-4" /> },
+    { id: 'deliveries', label: 'Deliveries', icon: <Package className="w-4 h-4" />, badge: deliveriesList.length },
+    { id: 'finance', label: 'Finance & Payouts', icon: <Wallet className="w-4 h-4" /> },
+    { id: 'settings', label: 'Promos & Policy', icon: <ShieldCheck className="w-4 h-4" /> },
+    { id: 'disputes', label: 'Disputes & Support', icon: <MessageSquare className="w-4 h-4" />, badge: (kpis.openDisputes || 0) + (kpis.openTickets || 0) },
+    { id: 'logs', label: 'Audit Logs', icon: <FileText className="w-4 h-4" />, badge: (data.adminLogs || []).length },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-6 text-slate-900 dark:text-white">
-      {/* Header */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-white via-indigo-50/60 to-sky-50/75 dark:from-[#121522] dark:via-[#17162b] dark:to-[#0f1c24] text-slate-900 dark:text-white border border-purple-500/35 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-black uppercase">
-              Enterprise Admin Console
-            </span>
-            <span className="text-[11px] font-mono text-teal-600 dark:text-emerald-400">
-              {data.integrations?.postgresDatabase ? 'PostgreSQL Connected' : 'Relational Store Mode'}
+    <div className="min-h-screen bg-[#060914] text-white flex">
+      {/* Left Persistent Dark Sidebar */}
+      <aside className="hidden lg:flex lg:w-60 xl:w-64 shrink-0 flex-col bg-[#0a0f1f] border-r border-slate-800/80 justify-between py-5 px-3">
+        <div className="space-y-6">
+          {/* Sidebar Brand Header */}
+          <div className="flex items-center gap-3 px-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-black text-base flex items-center justify-center shadow-lg shadow-blue-600/30">
+              P
+            </div>
+            <div>
+              <div className="text-sm font-black tracking-tight leading-none text-white">PORTEX</div>
+              <div className="text-[11px] text-slate-400 font-medium mt-0.5">Admin Console</div>
+            </div>
+          </div>
+
+          {/* Primary Nav */}
+          <nav className="space-y-1">
+            {sidebarNavItems.map(item => {
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/70 text-white shadow-md shadow-blue-600/20 font-bold'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    {item.icon}
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && (
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#121a30] text-slate-300 border border-slate-800'
+                    }`}>
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Utility Links */}
+        <div className="pt-4 border-t border-slate-800/80 space-y-1">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('overview');
+              setShowAllIntegrations(true);
+            }}
+            className="w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 flex items-center gap-2.5 cursor-pointer"
+          >
+            <Plug className="w-4 h-4" />
+            <span>Integrations</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('settings')}
+            className="w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800/50 flex items-center gap-2.5 cursor-pointer"
+          >
+            <Settings className="w-4 h-4" />
+            <span>Settings</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Fluid Enterprise Workspace */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Global Search + User Bar */}
+        <header className="h-16 px-4 sm:px-6 border-b border-slate-800/80 bg-[#0a0f1f]/90 flex items-center justify-between gap-4">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={globalQuery}
+              onChange={e => {
+                setGlobalQuery(e.target.value);
+                setBookingSearch(e.target.value);
+                setCustomerSearch(e.target.value);
+              }}
+              placeholder="Search users, bookings, vehicles, listings..."
+              className="w-full pl-9 pr-16 py-2 rounded-xl bg-[#0e1529] border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+            />
+            <span className="hidden sm:inline-block absolute right-2.5 top-1.5 px-2 py-0.5 rounded-md bg-[#16203d] border border-slate-700/70 text-[10px] font-mono text-slate-400">
+              Ctrl + K
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black mt-1">
-            PORTEX Operations, Fleet Pricing, KYC &amp; Financial Ledger
-          </h1>
-        </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <a
-            href="/api/admin/overview?export=csv&dataset=deliveries"
-            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center gap-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export Deliveries CSV</span>
-          </a>
-          <button
-            type="button"
-            onClick={loadAdminData}
-            className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" /> Refresh
-          </button>
-        </div>
-      </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setTab('disputes')}
+              className="relative p-2 rounded-xl bg-[#0e1529] border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
+              title="Open Disputes & Alerts"
+            >
+              <Bell className="w-4 h-4" />
+              {((kpis.openDisputes || 0) + (kpis.pendingListings || 0)) > 0 && (
+                <span className="w-2 h-2 rounded-full bg-blue-500 absolute top-1.5 right-1.5" />
+              )}
+            </button>
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-1.5 text-xs font-bold">
-        {[
-          { id: 'overview', label: 'Overview & Analytics' },
-          { id: 'dispatch_map', label: 'Live Dispatch Map' },
-          { id: 'customers', label: `Customers (${kpis.totalCustomers || 0})` },
-          { id: 'drivers', label: `Driver KYC & Fleet (${kpis.pendingDriverKyc || 0} Pending)` },
-          { id: 'fleet', label: 'Vehicle Pricing Engine' },
-          { id: 'deliveries', label: `Deliveries & Dispatch (${deliveriesList.length})` },
-          { id: 'marketplace', label: `Marketplace & Sellers (${kpis.pendingListings || 0} Pending)` },
-          { id: 'finance', label: `Finance & Payouts (${kpis.pendingWithdrawals || 0})` },
-          { id: 'settings', label: 'Promos, Policy & Cities' },
-          { id: 'disputes', label: `Disputes & Support (${(kpis.openDisputes || 0) + (kpis.openTickets || 0)})` },
-          { id: 'logs', label: `Audit Logs (${(data.adminLogs || []).length})` },
-        ].map(t => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id as AdminTab)}
-            className={`px-3.5 py-2 rounded-xl border cursor-pointer ${
-              tab === t.id
-                ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
-                : 'bg-white dark:bg-[#121522] text-slate-700 dark:text-zinc-300 border-indigo-100 dark:border-zinc-800 hover:border-zinc-600'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+            <div className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-2xl bg-[#0e1529] border border-slate-800">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-xs font-black">
+                {(currentUser?.name || 'S')[0].toUpperCase()}
+              </div>
+              <div className="hidden sm:block text-left leading-tight">
+                <div className="text-xs font-bold text-white truncate max-w-[110px]">
+                  {(currentUser?.name || 'Siddharth').split(' ')[0]}
+                </div>
+                <div className="text-[10px] text-slate-400">Admin Console</div>
+              </div>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 hidden sm:block" />
+            </div>
+          </div>
+        </header>
+
+        <div className="p-4 sm:p-6 lg:p-7 pb-24 space-y-5">
+          {/* Welcome Hero Banner */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="hidden sm:flex items-center gap-1 pt-2 shrink-0">
+                <span className="w-2 h-7 bg-blue-500 rounded-full -skew-x-12 inline-block" />
+                <span className="w-2 h-7 bg-indigo-500 rounded-full -skew-x-12 inline-block" />
+              </div>
+              <div>
+                <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                  ENTERPRISE ADMIN CONSOLE
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                  Welcome to PORTEX
+                </h1>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Operations, Fleet Pricing, KYC &amp; Financial Ledger
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <a
+                href="/api/admin/overview?export=csv&dataset=deliveries"
+                className="px-4 py-2.5 rounded-xl bg-[#0e1529] hover:bg-slate-800 border border-slate-700/80 text-white font-bold text-xs flex items-center gap-2"
+              >
+                <Download className="w-3.5 h-3.5 text-slate-300" />
+                <span>Export Deliveries CSV</span>
+              </a>
+              <button
+                type="button"
+                onClick={loadAdminData}
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs flex items-center gap-1.5 shadow-lg shadow-blue-600/25 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh</span>
+              </button>
+            </div>
+          </div>
 
       {/* 1. OVERVIEW */}
       {tab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-xs">
+        <div className="space-y-5">
+          {/* 2x4 KPI Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 text-xs">
             {[
-              { label: 'Total Users', value: kpis.totalUsers, sub: `${kpis.totalCustomers} Customers`, color: 'text-slate-900 dark:text-white' },
-              { label: 'Drivers & Sellers', value: `${kpis.totalDrivers} / ${kpis.totalSellers}`, sub: `${kpis.pendingDriverKyc} Driver KYC Pending`, color: 'text-indigo-600 dark:text-sky-400' },
-              { label: 'Bookings (Active / Done)', value: `${kpis.activeDeliveries} / ${kpis.completedDeliveries}`, sub: `${kpis.cancelledDeliveries} Cancelled`, color: 'text-teal-600 dark:text-emerald-400' },
-              { label: 'Gross Merchandise Value', value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`, sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`, color: 'text-indigo-600 dark:text-sky-400' },
-              { label: 'Driver Payouts', value: `₹${Number(kpis.totalPayouts || 0).toLocaleString('en-IN')}`, sub: 'Ledger Settlements', color: 'text-teal-600 dark:text-emerald-400' },
-              { label: 'Held Escrow Balance', value: `₹${Number(kpis.heldEscrow || 0).toLocaleString('en-IN')}`, sub: 'Buyer Protection Hold', color: 'text-blue-400' },
-              { label: 'Marketplace Listings', value: kpis.totalListings, sub: `${kpis.pendingListings} Pending Approval`, color: 'text-purple-400' },
-              { label: 'Refunds Processed', value: `₹${Number(kpis.totalRefunds || 0).toLocaleString('en-IN')}`, sub: `${kpis.openDisputes} Open Disputes`, color: 'text-rose-400' },
+              {
+                label: 'Total Users',
+                value: kpis.totalUsers ?? 0,
+                sub: `${kpis.totalCustomers || 0} Customers`,
+                trend: '+12%',
+                iconBg: 'bg-blue-500/15 border-blue-500/30 text-blue-400',
+                icon: <Users className="w-5 h-5" />,
+              },
+              {
+                label: 'Drivers & Sellers',
+                value: `${kpis.totalDrivers || 0} / ${kpis.totalSellers || 0}`,
+                sub: `${kpis.pendingDriverKyc || 0} Driver KYC Pending`,
+                iconBg: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300',
+                icon: <Truck className="w-5 h-5" />,
+              },
+              {
+                label: 'Bookings',
+                value: `${kpis.activeDeliveries || 0} / ${kpis.completedDeliveries || 0}`,
+                sub: `${kpis.cancelledDeliveries || 0} Cancelled`,
+                iconBg: 'bg-sky-500/15 border-sky-500/30 text-sky-300',
+                icon: <Calendar className="w-5 h-5" />,
+              },
+              {
+                label: 'Gross Merchandise Value',
+                value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`,
+                sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`,
+                iconBg: 'bg-violet-500/15 border-violet-500/30 text-violet-300',
+                icon: <Layers className="w-5 h-5" />,
+              },
+              {
+                label: 'Driver Payouts',
+                value: `₹${Number(kpis.totalPayouts || 0).toLocaleString('en-IN')}`,
+                sub: 'Ledger Settlements',
+                iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+                icon: <Wallet className="w-5 h-5" />,
+              },
+              {
+                label: 'Held Escrow Balance',
+                value: `₹${Number(kpis.heldEscrow || 0).toLocaleString('en-IN')}`,
+                sub: 'Buyer Protection Hold',
+                iconBg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400',
+                icon: <ShieldCheck className="w-5 h-5" />,
+              },
+              {
+                label: 'Marketplace Listings',
+                value: kpis.totalListings ?? 0,
+                sub: `${kpis.pendingListings || 0} Pending Approval`,
+                iconBg: 'bg-purple-500/15 border-purple-500/30 text-purple-300',
+                icon: <Store className="w-5 h-5" />,
+              },
+              {
+                label: 'Refunds Processed',
+                value: `₹${Number(kpis.totalRefunds || 0).toLocaleString('en-IN')}`,
+                sub: `${kpis.openDisputes || 0} Open Disputes`,
+                valueColor: 'text-rose-400',
+                iconBg: 'bg-slate-700/30 border-slate-600/40 text-slate-300',
+                icon: <RotateCcw className="w-5 h-5" />,
+              },
             ].map((k, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-1">
-                <span className="text-[10px] font-bold uppercase text-slate-600 dark:text-zinc-400 block">{k.label}</span>
-                <div className={`text-xl font-black ${k.color}`}>{k.value}</div>
-                <span className="text-[11px] text-slate-600 dark:text-zinc-400 block">{k.sub}</span>
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 hover:border-slate-700 transition-colors flex items-center gap-3.5"
+              >
+                <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${k.iconBg}`}>
+                  {k.icon}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <span className="text-[11px] font-semibold text-slate-400 block truncate">{k.label}</span>
+                  <div className="flex items-baseline gap-2 mt-0.5">
+                    <span className={`text-xl font-black tracking-tight ${k.valueColor || 'text-white'}`}>
+                      {k.value}
+                    </span>
+                    {k.trend && (
+                      <span className="text-[10px] font-bold text-emerald-400">{k.trend}</span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-slate-400 block truncate mt-0.5">{k.sub}</span>
+                </div>
               </div>
             ))}
           </div>
 
-          {/* External Integration Health & Adapter Status */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-3">
-            <h3 className="text-sm font-black flex items-center gap-2">
-              <Server className="w-4 h-4 text-indigo-600 dark:text-sky-400" />
-              <span>External Service Adapters &amp; Environment Configuration</span>
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              {[
-                { name: 'Ola Krutrim Maps API', ok: data.integrations?.olaMaps, env: 'OLA_MAPS_API_KEY, OLA_MAPS_CLIENT_ID, OLA_MAPS_CLIENT_SECRET' },
-                { name: 'PostgreSQL + Prisma 7', ok: data.integrations?.postgresDatabase, env: 'DATABASE_URL' },
-                { name: 'Razorpay Payments & Webhooks', ok: data.integrations?.razorpay, env: 'RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET' },
-                { name: 'Google OAuth Sign-In', ok: data.integrations?.googleOAuth, env: 'GOOGLE_CLIENT_ID' },
-                { name: 'SMS / OTP Gateway', ok: data.integrations?.smsGateway, env: 'TWILIO_ACCOUNT_SID or MSG91_AUTH_KEY' },
-                { name: 'Transactional Email / SMTP', ok: data.integrations?.emailSmtp, env: 'RESEND_API_KEY or SMTP_HOST' },
-              ].map((int, idx) => (
-                <div key={idx} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-indigo-100 dark:border-zinc-800 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900 dark:text-white">{int.name}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${int.ok ? 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400' : 'bg-indigo-500/20 text-indigo-700 dark:text-sky-300'}`}>
-                      {int.ok ? 'LIVE CONFIGURED' : 'SANDBOX MODE'}
+          {/* 3-Column Bento: Revenue Overview + System & Integrations + Quick Actions */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            {/* Revenue Overview Spline Card */}
+            <div className="lg:col-span-5 p-5 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-white flex items-center gap-2">
+                  <TrendingUpPlaceholder /> Revenue Overview
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-[#121931] border border-slate-800 text-[10px] font-bold text-slate-300">
+                  This Month
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2.5">
+                <span className="text-2xl font-black text-white">
+                  ₹{Number(kpis.monthlyRevenue || kpis.gmvTotal || 0).toLocaleString('en-IN')}
+                </span>
+                <span className="text-[11px] font-bold text-emerald-400">+18.4% vs last month</span>
+              </div>
+              <div className="pt-1">
+                <svg viewBox="0 0 360 110" className="w-full h-28 overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="portexRevFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#6366f1" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="25" x2="360" y2="25" stroke="#1e293b" strokeDasharray="3 3" strokeWidth="1" />
+                  <line x1="0" y1="55" x2="360" y2="55" stroke="#1e293b" strokeDasharray="3 3" strokeWidth="1" />
+                  <line x1="0" y1="85" x2="360" y2="85" stroke="#1e293b" strokeDasharray="3 3" strokeWidth="1" />
+                  <path
+                    d="M 8 92 C 38 66, 62 66, 88 76 C 118 86, 134 52, 166 56 C 194 60, 210 42, 236 44 C 266 46, 286 24, 314 26 C 332 28, 342 18, 352 14 L 352 102 L 8 102 Z"
+                    fill="url(#portexRevFill)"
+                  />
+                  <path
+                    d="M 8 92 C 38 66, 62 66, 88 76 C 118 86, 134 52, 166 56 C 194 60, 210 42, 236 44 C 266 46, 286 24, 314 26 C 332 28, 342 18, 352 14"
+                    fill="none"
+                    stroke="#818cf8"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="352" cy="14" r="5" fill="#60a5fa" opacity="0.35" />
+                  <circle cx="352" cy="14" r="3" fill="#ffffff" />
+                </svg>
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono mt-1">
+                  <span>Dec 1</span><span>Dec 7</span><span>Dec 14</span><span>Dec 21</span><span>Today</span>
+                </div>
+              </div>
+            </div>
+
+            {/* System & Integrations Card */}
+            <div className="lg:col-span-4 p-5 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-white flex items-center gap-2">
+                  <Server className="w-4 h-4 text-sky-400" /> System &amp; Integrations
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowAllIntegrations(prev => !prev)}
+                  className="text-[11px] font-bold text-blue-400 hover:underline cursor-pointer"
+                >
+                  {showAllIntegrations ? 'Compact' : 'View All →'}
+                </button>
+              </div>
+              <div className="space-y-2 text-xs">
+                {[
+                  { name: 'Ola Krutrim Maps API', ok: data.integrations?.olaMaps, icon: <MapIcon className="w-3.5 h-3.5 text-sky-400" /> },
+                  { name: 'PostgreSQL / Cloud DB', ok: data.integrations?.postgresDatabase, icon: <Database className="w-3.5 h-3.5 text-indigo-400" /> },
+                  { name: 'Razorpay Payments & Webhooks', ok: data.integrations?.razorpay, icon: <Zap className="w-3.5 h-3.5 text-amber-400" /> },
+                  ...(showAllIntegrations
+                    ? [
+                        { name: 'Google OAuth Sign-In', ok: data.integrations?.googleOAuth, icon: <Globe className="w-3.5 h-3.5 text-emerald-400" /> },
+                        { name: 'SMS / OTP Gateway', ok: data.integrations?.smsGateway, icon: <PhoneIconPlaceholder /> },
+                      ]
+                    : []),
+                ].map((int, idx) => (
+                  <div key={idx} className="px-3 py-2.5 rounded-xl bg-[#080d1c] border border-slate-800/80 flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 font-semibold text-slate-200 truncate">
+                      {int.icon}
+                      <span className="truncate">{int.name}</span>
+                    </span>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
+                      int.ok ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-blue-500/15 text-sky-300 border border-sky-500/30'
+                    }`}>
+                      {int.ok ? 'LIVE' : 'SANDBOX'}
                     </span>
                   </div>
-                  <p className="text-[10px] font-mono text-slate-600 dark:text-zinc-400 break-all">{int.env}</p>
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+
+            {/* Quick Actions 2x2 Grid */}
+            <div className="lg:col-span-3 p-5 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-3">
+              <span className="text-xs font-extrabold text-white flex items-center gap-2">
+                <Zap className="w-4 h-4 text-sky-400" /> Quick Actions
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { label: 'Customers', icon: <UserPlus className="w-4 h-4 text-sky-400" />, target: 'customers' as AdminTab, cls: 'from-blue-500/15 to-indigo-500/10 border-blue-500/30' },
+                  { label: 'Verify KYC', icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />, target: 'drivers' as AdminTab, cls: 'from-emerald-500/15 to-teal-500/10 border-emerald-500/30' },
+                  { label: 'Approve Listings', icon: <Store className="w-4 h-4 text-purple-400" />, target: 'marketplace' as AdminTab, cls: 'from-purple-500/15 to-indigo-500/10 border-purple-500/30' },
+                  { label: 'Process Payout', icon: <Wallet className="w-4 h-4 text-amber-400" />, target: 'finance' as AdminTab, cls: 'from-amber-500/15 to-orange-500/10 border-amber-500/30' },
+                ].map(qa => (
+                  <button
+                    key={qa.label}
+                    type="button"
+                    onClick={() => setTab(qa.target)}
+                    className={`p-3 rounded-xl bg-gradient-to-br ${qa.cls} border hover:scale-[1.02] transition-transform flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer`}
+                  >
+                    {qa.icon}
+                    <span className="text-[11px] font-bold text-slate-200">{qa.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4">
+          <div className="p-5 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
-              <span className="text-[11px] font-mono text-indigo-600 dark:text-sky-400">
+              <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
+              <span className="text-[11px] font-mono text-sky-400">
                 Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
               </span>
             </div>
@@ -387,10 +833,10 @@ export default function AdminPage() {
                 return (
                   <div key={row.vehicleType} className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800 dark:text-zinc-200">{row.name}</span>
-                      <span className="font-mono text-teal-600 dark:text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
+                      <span className="font-bold text-slate-200">{row.name}</span>
+                      <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-slate-50 dark:bg-zinc-900 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-[#070b16] overflow-hidden">
                       <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-sky-500 to-teal-400" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -1520,6 +1966,49 @@ export default function AdminPage() {
           ))}
         </div>
       )}
+          {/* Operational Modules Switcher Bar */}
+          <div className="p-4 rounded-2xl bg-[#0b1022]/90 border border-slate-800/90 space-y-2.5 mt-4">
+            <div className="text-xs font-extrabold text-white flex items-center gap-2">
+              <Layers className="w-4 h-4 text-blue-400" />
+              <span>Operational Modules</span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs font-bold">
+              {sidebarNavItems.map(m => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setTab(m.id)}
+                  className={`px-3.5 py-2 rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    tab === m.id
+                      ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-indigo-400 font-black shadow-md shadow-indigo-600/20'
+                      : 'bg-[#080d1c] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
+                  }`}
+                >
+                  {m.icon}
+                  <span>{m.label}</span>
+                  {typeof m.badge === 'number' && <span>({m.badge})</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function TrendingUpPlaceholder() {
+  return (
+    <svg viewBox="0 0 16 16" className="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M2 12V4M6 12V7M10 12V5M14 12V2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PhoneIconPlaceholder() {
+  return (
+    <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 text-teal-400" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M3 2h3l1.5 3.5-2 1.5a9 9 0 0 0 3.5 3.5l1.5-2L14 10v3a1 1 0 0 1-1 1A11 11 0 0 1 2 3a1 1 0 0 1 1-1z" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
