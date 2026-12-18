@@ -29,6 +29,17 @@ import {
   getVehicleDisplayName,
 } from '@/lib/data/mockData';
 
+const dedupeListingsById = (items: Listing[]): Listing[] => {
+  const seen = new Set<string>();
+  const out: Listing[] = [];
+  for (const item of items) {
+    if (!item?.id || seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+};
+
 interface IncomingJobRequest {
   id: string;
   customerName: string;
@@ -498,7 +509,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           }
         } else if (type === 'LISTINGS_UPDATED') {
           if (payload?.listings) {
-            setListings(payload.listings);
+            setListings(dedupeListingsById(payload.listings));
           }
         }
       };
@@ -513,7 +524,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         } catch {}
       } else if (e.key === 'portex_listings' && e.newValue) {
         try {
-          setListings(JSON.parse(e.newValue));
+          setListings(dedupeListingsById(JSON.parse(e.newValue)));
         } catch {}
       } else if (e.key === 'portex_incoming_dispatch' && e.newValue) {
         try {
@@ -1012,7 +1023,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       const savedListings = localStorage.getItem('portex_listings');
       if (savedListings) {
         const parsed: Listing[] = JSON.parse(savedListings);
-        setListings(parsed);
+        setListings(dedupeListingsById(parsed));
       }
 
       const savedDeliveries = localStorage.getItem('portex_deliveries');
@@ -1134,7 +1145,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     const autoVehicle = getAutoVehicleForWeight(item.weightKg || 3);
     const newListing: Listing = {
       ...item,
-      id: item.id || `lst-${Date.now()}`,
+      id: item.id || `lst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       createdAt: item.createdAt || 'Just now',
       views: item.views ?? 1,
       likes: item.likes ?? 0,

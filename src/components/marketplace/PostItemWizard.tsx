@@ -83,6 +83,8 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
   const [dimensions, setDimensions] = useState('38 x 26 x 3 cm');
   const [eligibleForDelivery, setEligibleForDelivery] = useState(true);
   const [isPublishing, setIsPublishing] = useState(false);
+  const publishLockRef = useRef(false);
+  const submitIdRef = useRef<string | null>(null);
   const [publishedListingId, setPublishedListingId] = useState<string | null>(null);
   const [publishedVerificationStatus, setPublishedVerificationStatus] = useState<'APPROVED' | 'PENDING' | 'REJECTED'>('APPROVED');
 
@@ -264,10 +266,16 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
   };
 
   const handlePublish = async () => {
-    if (isPublishing) return;
+    if (publishLockRef.current || isPublishing || publishedListingId) return;
+    publishLockRef.current = true;
     setIsPublishing(true);
 
+    if (!submitIdRef.current) {
+      submitIdRef.current = `lst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+
     const payload = {
+      id: submitIdRef.current,
       title: title || 'Apple MacBook Pro M2 Pro 16-inch',
       description: description || 'Pristine condition with all original accessories, invoice and warranty.',
       price: Number(price) || 145000,
@@ -331,6 +339,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
 
       setPublishedListingId(srv?.id || created.id);
       setPublishedVerificationStatus(srv?.verificationStatus || 'APPROVED');
+      submitIdRef.current = null;
       localStorage.removeItem('portex_sell_draft_v1');
       try {
         confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
@@ -338,6 +347,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
     } catch {
       showToast('Network error submitting listing.');
     } finally {
+      publishLockRef.current = false;
       setIsPublishing(false);
     }
   };

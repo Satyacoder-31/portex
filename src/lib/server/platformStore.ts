@@ -127,10 +127,39 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
     }
     return out;
   };
+  const dedupeNearDuplicateListings = (items: PlatformListingRecord[]): PlatformListingRecord[] => {
+    const out: PlatformListingRecord[] = [];
+    const seenFingerprints = new Map<string, number[]>();
+    for (const item of items) {
+      const createdMs = Date.parse(item.createdAt || '');
+      const fp = JSON.stringify([
+        item.sellerId,
+        String(item.title || '').trim(),
+        Number(item.price),
+        String(item.category || ''),
+        String(item.description || '').trim(),
+        item.images || [],
+      ]);
+      const timestamps = seenFingerprints.get(fp);
+      if (
+        Number.isFinite(createdMs) &&
+        timestamps &&
+        timestamps.some(ts => Math.abs(ts - createdMs) <= 60_000)
+      ) {
+        continue;
+      }
+      if (Number.isFinite(createdMs)) {
+        if (timestamps) timestamps.push(createdMs);
+        else seenFingerprints.set(fp, [createdMs]);
+      }
+      out.push(item);
+    }
+    return out;
+  };
   db.users = dedupeById(db.users || []);
   db.drivers = dedupeById(db.drivers || []);
   db.deliveries = dedupeById(db.deliveries || []);
-  db.listings = dedupeById(db.listings || []);
+  db.listings = dedupeNearDuplicateListings(dedupeById(db.listings || []));
 
   return db;
 }

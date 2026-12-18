@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
-    await syncPlatformDbFromCloud();
+    const dbSnap = await syncPlatformDbFromCloud();
     const body = await request.json();
     const title = String(body.title || '').trim();
     const price = Number(body.price);
@@ -74,7 +74,6 @@ export async function POST(request: Request) {
     const isAdmin = auth.user.role === 'ADMIN';
     const isDraft = body.status === 'DRAFT';
 
-    const dbSnap = await syncPlatformDbFromCloud();
     const sellerRec = dbSnap.sellers.find(s => s.userId === auth.user.id);
     const isApprovedSeller = Boolean(sellerRec && sellerRec.kycStatus === 'APPROVED');
 
@@ -91,8 +90,9 @@ export async function POST(request: Request) {
 
     const canGoLiveDirectly = isAdmin || isApprovedSeller;
 
+    const rawId = typeof body.id === 'string' ? body.id.trim() : '';
     const listing: PlatformListingRecord = {
-      id: body.id || `lst-${Date.now()}`,
+      id: rawId || `lst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title,
       description: String(body.description || '').trim(),
       price,
@@ -133,25 +133,72 @@ export async function POST(request: Request) {
       updatedAt: nowIso,
     };
 
+    let persistedListing = listing;
+    let isNewListing = false;
+    let shouldFlush = true;
+
     mutatePlatformDb(db => {
       const idx = db.listings.findIndex(x => x.id === listing.id);
-      if (idx >= 0) db.listings[idx] = listing;
-      else db.listings.unshift(listing);
+      if (idx >= 0) {
+        const existing = db.listings[idx];
+        if (existing.sellerId === auth.user.id || isAdmin) {
+          db.listings[idx] = {
+            ...listing,
+            createdAt: existing.createdAt || listing.createdAt,
+            views: existing.views ?? listing.views,
+            likes: existing.likes ?? listing.likes,
+          };
+          persistedListing = db.listings[idx];
+        } else {
+          persistedListing = existing;
+          shouldFlush = false;
+        }
+        return;
+      }
+
+      // Guard against accidental back-to-back duplicate submissions when no distinct ID was supplied
+      if (!rawId) {
+        const nowMs = Date.parse(nowIso);
+        const imagesSig = JSON.stringify(listing.images);
+        const recentDuplicate = db.listings.find(x => {
+          if (x.sellerId !== listing.sellerId) return false;
+          if (String(x.title || '').trim() !== listing.title) return false;
+          if (Number(x.price) !== listing.price) return false;
+          if (x.category !== listing.category) return false;
+          if (String(x.description || '').trim() !== listing.description) return false;
+          if (JSON.stringify(x.images || []) !== imagesSig) return false;
+          const createdMs = Date.parse(x.createdAt || '');
+          return Number.isFinite(createdMs) && Math.abs(nowMs - createdMs) <= 15_000;
+        });
+        if (recentDuplicate) {
+          persistedListing = recentDuplicate;
+          shouldFlush = false;
+          return;
+        }
+      }
+
+      db.listings.unshift(listing);
+      isNewListing = true;
     });
 
-    if (!isDraft && !canGoLiveDirectly) {
+    if (isNewListing && !isDraft && !canGoLiveDirectly) {
       sendPlatformNotification({
         userId: auth.user.id,
         title: `Listing Submitted for Admin Approval`,
-        message: `"${listing.title}" is pending verification before going live on Marketplace.`,
+        message: `"${persistedListing.title}" is pending verification before going live on Marketplace.`,
         type: 'MARKETPLACE',
         actionUrl: '/dashboard?tab=listings',
         channels: ['IN_APP'],
       });
     }
 
-    await flushPlatformDbToCloud();
-    return NextResponse.json({ success: true, listing }, { status: 201 });
+    if (shouldFlush) {
+      await flushPlatformDbToCloud();
+    }
+    return NextResponse.json(
+      { success: true, listing: persistedListing, deduplicated: !isNewListing },
+      { status: isNewListing ? 201 : 200 }
+    );
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }

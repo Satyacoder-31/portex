@@ -820,7 +820,7 @@ test('Approved seller listings go live immediately for buyers and do not duplica
       }),
     })
   );
-  assert.equal(dupRes.status, 201);
+  assert.equal(dupRes.status, 200);
 
   // Unauthenticated buyer GET /api/listings returns the seller's listing exactly once
   const buyerGetRes = await listingsGet(new Request('http://localhost/api/listings'));
@@ -867,4 +867,138 @@ test('Promo validation accurately reports ineligible vehicles/min fare and appli
   assert.equal(quoteTataAceElite.appliedPromoCode, 'ELITE20');
   assert.equal(quoteTataAceElite.promoError, undefined);
   assert.ok(quoteTataAceElite.selectedQuote.pricing.promoDiscount > 0);
+});
+
+test('Listing creation stores multiple photos on one listing, blocks accidental duplicates, and preserves separate listings', async () => {
+  const { GET: listingsGet, POST: listingsPost } = await import('@/app/api/listings/route');
+  const { GET: sellerGet } = await import('@/app/api/seller/route');
+  const { normalizePlatformDatabase, readPlatformDb } = await import('@/lib/server/platformStore');
+
+  const db = readPlatformDb();
+  const approvedSeller = db.users.find(u => u.id === 'usr_seller_02')!;
+  const { signedToken: sellerToken } = createSessionForUser(approvedSeller);
+
+  const baseCount = (await (await listingsGet(new Request('http://localhost/api/listings'))).json()).listings.length;
+  const baseSellerCount = (
+    await (
+      await sellerGet(
+        new Request('http://localhost/api/seller', {
+          headers: { cookie: `portex_session=${sellerToken}` },
+        })
+      )
+    ).json()
+  ).listings.length;
+
+  // 1. Create one product with multiple images -> creates exactly 1 listing with all images
+  const multiImgTitle = `Aston Martin Vantage ${Date.now()}`;
+  const multiImages = [
+    'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800',
+    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800',
+    'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=800',
+  ];
+  const res1 = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({
+        title: multiImgTitle,
+        description: 'V8 Twin Turbo Coupe in pristine collector condition',
+        price: 18500000,
+        category: 'vehicles',
+        images: multiImages,
+        weightKg: 1500,
+        dimensions: '446 x 194 x 127 cm',
+      }),
+    })
+  );
+  assert.equal(res1.status, 201);
+  const body1 = await res1.json();
+  assert.equal(body1.listing.images.length, 3);
+  assert.deepEqual(body1.listing.images, multiImages);
+
+  // 2. Accidental immediate back-to-back duplicate submission (without ID) returns the existing listing
+  const resAccidentalDup = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({
+        title: multiImgTitle,
+        description: 'V8 Twin Turbo Coupe in pristine collector condition',
+        price: 18500000,
+        category: 'vehicles',
+        images: multiImages,
+        weightKg: 1500,
+        dimensions: '446 x 194 x 127 cm',
+      }),
+    })
+  );
+  assert.equal(resAccidentalDup.status, 200);
+  const bodyDup = await resAccidentalDup.json();
+  assert.equal(bodyDup.deduplicated, true);
+  assert.equal(bodyDup.listing.id, body1.listing.id);
+
+  // Refresh / GET /api/listings & GET /api/seller still show only 1 card for that product
+  const afterRefresh = await (await listingsGet(new Request('http://localhost/api/listings'))).json();
+  const createdMatches = afterRefresh.listings.filter((l: any) => l.title === multiImgTitle);
+  assert.equal(createdMatches.length, 1);
+
+  const sellerAfterRefresh = await (
+    await sellerGet(
+      new Request('http://localhost/api/seller', {
+        headers: { cookie: `portex_session=${sellerToken}` },
+      })
+    )
+  ).json();
+  assert.equal(sellerAfterRefresh.listings.filter((l: any) => l.title === multiImgTitle).length, 1);
+  assert.equal(sellerAfterRefresh.listings.length, baseSellerCount + 1);
+
+  // 3. Creating another separate product (even with distinct ID & identical title/price) creates a second listing
+  const secondSeparateId = `lst-separate-${Date.now()}`;
+  const res2 = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        cookie: `portex_session=${sellerToken}`,
+      },
+      body: JSON.stringify({
+        id: secondSeparateId,
+        title: multiImgTitle,
+        description: 'Second legitimate coupe unit with distinct chassis',
+        price: 18500000,
+        category: 'vehicles',
+        images: multiImages,
+        weightKg: 1500,
+        dimensions: '446 x 194 x 127 cm',
+      }),
+    })
+  );
+  assert.equal(res2.status, 201);
+  const body2 = await res2.json();
+  assert.equal(body2.listing.id, secondSeparateId);
+
+  const afterSecond = await (await listingsGet(new Request('http://localhost/api/listings'))).json();
+  assert.equal(afterSecond.listings.length, baseCount + 2);
+  assert.equal(afterSecond.listings.filter((l: any) => l.title === multiImgTitle).length, 2);
+
+  // 4. normalizePlatformDatabase collapses near-simultaneous identical duplicates (<60s) while keeping >60s separate listings
+  const dbSnapshot = structuredClone(readPlatformDb());
+  const sampleListing = dbSnapshot.listings[0];
+  const baseTs = Date.now();
+  dbSnapshot.listings = [
+    { ...sampleListing, id: 'lst-legacy-1', title: 'watch', price: 1748, createdAt: new Date(baseTs).toISOString() },
+    { ...sampleListing, id: 'lst-legacy-2', title: 'watch', price: 1748, createdAt: new Date(baseTs + 9377).toISOString() },
+    { ...sampleListing, id: 'lst-legit-later', title: 'watch', price: 1748, createdAt: new Date(baseTs - 120_000).toISOString() },
+  ];
+  const normalized = normalizePlatformDatabase(dbSnapshot);
+  assert.equal(normalized.listings.length, 2);
+  assert.ok(normalized.listings.some(l => l.id === 'lst-legacy-1'));
+  assert.ok(!normalized.listings.some(l => l.id === 'lst-legacy-2'));
+  assert.ok(normalized.listings.some(l => l.id === 'lst-legit-later'));
 });
