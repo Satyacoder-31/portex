@@ -28,6 +28,11 @@ import {
   Store,
   X,
   Info,
+  ArrowUpDown,
+  Pencil,
+  Coins,
+  ChevronRight,
+  Ban,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { DeliveryVehicleType } from '@/types';
@@ -123,6 +128,18 @@ export default function DeliverPage() {
   const [promoIsError, setPromoIsError] = useState(false);
   const [promoApplyTick, setPromoApplyTick] = useState(0);
   const [noSuitableVehicle, setNoSuitableVehicle] = useState(false);
+  const [showLocationEditor, setShowLocationEditor] = useState(false);
+  const [showFareBreakup, setShowFareBreakup] = useState(false);
+  const [showRestrictedModal, setShowRestrictedModal] = useState(false);
+  const [useCoins, setUseCoins] = useState(false);
+
+  const handleSwapLocations = () => {
+    const prevPickup = pickup;
+    const prevDrop = drop;
+    setPickup(prevDrop);
+    setDrop(prevPickup);
+    showToast('Swapped Pickup & Drop locations');
+  };
 
   const applyPromoCode = (override?: string) => {
     const code = (override !== undefined ? override : promoInput).trim().toUpperCase();
@@ -654,26 +671,95 @@ export default function DeliverPage() {
       <form onSubmit={handleCreateBooking} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Locations, Stops, Cargo, Vehicle Selection */}
         <div className="lg:col-span-7 space-y-5">
-          {/* 1. PICKUP, WAYPOINTS & DROP */}
+          {/* 1. PORTER-STYLE COMPACT ROUTE CARD + EXPANDABLE LOCATION EDITOR */}
           <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-teal-600 dark:text-emerald-400" />
-                <span>1. Pickup, Intermediate Stops &amp; Destination</span>
-              </h2>
-              <button
-                type="button"
-                onClick={() =>
-                  setWaypoints(prev => [
-                    ...prev,
-                    { id: `wp-${Date.now()}`, address: '', lat: pickup.lat, lng: pickup.lng },
-                  ])
-                }
-                className="px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 border border-indigo-200 dark:border-zinc-700 text-indigo-700 dark:text-sky-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Stop
-              </button>
+            <div className="rounded-2xl bg-slate-50 dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 overflow-hidden">
+              <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-3">
+                  {/* Pickup Summary Row */}
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <ArrowUp className="w-3 h-3 stroke-[3]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                        {pickup.contactName || 'Sender'} &bull; {pickup.contactPhone || '+91 —'}
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-zinc-400 truncate mt-0.5">
+                        {pickup.address}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Intermediate Stops Count Hint */}
+                  {waypoints.length > 0 && (
+                    <div className="pl-7 text-[11px] font-bold text-indigo-600 dark:text-sky-400">
+                      + {waypoints.length} intermediate stop{waypoints.length > 1 ? 's' : ''} added
+                    </div>
+                  )}
+
+                  {/* Drop Summary Row */}
+                  <div className="flex items-start gap-2.5">
+                    <span className="mt-0.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <ArrowDown className="w-3 h-3 stroke-[3]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                        {drop.contactName || 'Receiver'} &bull; {drop.contactPhone || '+91 —'}
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-zinc-400 truncate mt-0.5">
+                        {drop.address}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Swap Pickup/Drop Button */}
+                <button
+                  type="button"
+                  onClick={handleSwapLocations}
+                  title="Swap Pickup and Drop locations"
+                  className="w-9 h-9 rounded-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-zinc-700 flex items-center justify-center shrink-0 shadow-xs cursor-pointer transition-colors"
+                >
+                  <ArrowUpDown className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Action Strip: + Add Stop | Edit Locations */}
+              <div className="grid grid-cols-2 border-t border-slate-200 dark:border-zinc-800 divide-x divide-slate-200 dark:divide-zinc-800 bg-white/80 dark:bg-zinc-950/60">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWaypoints(prev => [
+                      ...prev,
+                      { id: `wp-${Date.now()}`, address: '', lat: pickup.lat, lng: pickup.lng },
+                    ]);
+                    setShowLocationEditor(true);
+                  }}
+                  className="py-2.5 px-3 text-xs font-extrabold text-blue-700 dark:text-sky-400 hover:bg-blue-50/70 dark:hover:bg-zinc-900 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Stop</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLocationEditor(prev => !prev)}
+                  className="py-2.5 px-3 text-xs font-extrabold text-blue-700 dark:text-sky-400 hover:bg-blue-50/70 dark:hover:bg-zinc-900 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{showLocationEditor ? 'Done Editing' : 'Edit Locations'}</span>
+                </button>
+              </div>
             </div>
+
+            {showLocationEditor && (
+              <div className="space-y-4 pt-1 animate-in fade-in">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-teal-600 dark:text-emerald-400" />
+                    <span>1. Pickup, Intermediate Stops &amp; Destination</span>
+                  </h2>
+                </div>
 
             {savedAddresses.length > 0 && (
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -920,10 +1006,12 @@ export default function DeliverPage() {
                 />
               </div>
             </div>
+              </div>
+            )}
           </div>
 
           {/* 2. MULTI-PRODUCT CARGO DETAILS, WEIGHT & DIMENSIONS */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
+          <div id="cargo-details-section" className="p-5 rounded-3xl bg-white dark:bg-[#121522] border border-indigo-100 dark:border-zinc-800 space-y-4 shadow-xl">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <h2 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -1363,9 +1451,9 @@ export default function DeliverPage() {
           })()}
         </div>
 
-        {/* RIGHT COLUMN: LIVE OLA MAP PREVIEW + TRANSPARENT FARE BREAKDOWN + CHECKOUT */}
-        <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
-          <div className="rounded-3xl overflow-hidden border border-indigo-100 dark:border-zinc-800 shadow-2xl">
+          {/* RIGHT COLUMN: LIVE OLA MAP + PORTER-STYLE REVIEW BOOKING FLOW */}
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+          <div className="rounded-3xl overflow-hidden border border-indigo-100 dark:border-zinc-800 shadow-xl">
             <LiveMap
               pickupAddress={pickup.address}
               dropAddress={drop.address}
@@ -1374,230 +1462,398 @@ export default function DeliverPage() {
               dropLat={drop.lat}
               dropLng={drop.lng}
               statusStage="BOOKING_CREATED"
-              heightClass="h-[260px]"
+              heightClass="h-[220px]"
             />
           </div>
 
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#121522] border-2 border-indigo-500/35 space-y-4 shadow-2xl text-slate-900 dark:text-white">
-            <div className="flex items-center justify-between border-b border-indigo-100 dark:border-zinc-800 pb-3">
-              <div>
-                <h3 className="text-sm font-black">Transparent Fare Summary</h3>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-400">
-                  Route: <strong className="text-slate-900 dark:text-white">{distanceKm} km</strong> &bull; Est. Time{' '}
-                  <strong className="text-teal-600 dark:text-emerald-400">{durationMins} mins</strong>
-                </p>
-              </div>
-              <ShieldCheck className="w-6 h-6 text-teal-600 dark:text-emerald-400" />
-            </div>
-
-            {/* Promo Code Input */}
-            <div className="space-y-1.5">
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={promoInput}
-                    onChange={e => setPromoInput(e.target.value.toUpperCase())}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        applyPromoCode();
-                      }
-                    }}
-                    placeholder="Promo code (PORTEX50 / ELITE20)"
-                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
-                  />
-                  {(promoInput || appliedPromoCode) && (
+          {/* Review Booking Stack (Coins, Fare Summary, Goods Description, Read Before Booking, Payment + CTA) */}
+          <div className="space-y-3.5 text-slate-900 dark:text-white">
+            {/* Loyalty Coins Banner */}
+            {(() => {
+              const userCoins = (currentUser as any)?.loyaltyPoints || 0;
+              const eligible = userCoins >= 25;
+              const coinsEarned = Math.max(2, Math.round((activeQuote?.pricing.totalAmount || 40) / 20));
+              return (
+                <div className="rounded-2xl bg-white dark:bg-[#121522] border border-slate-200 dark:border-zinc-800 p-3 shadow-sm space-y-2.5">
+                  <div className="px-3 py-2.5 rounded-xl border border-purple-300 dark:border-purple-700/60 bg-purple-50/40 dark:bg-purple-950/20 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-8 h-8 rounded-full bg-amber-400/20 text-amber-500 flex items-center justify-center shrink-0">
+                        <Coins className="w-4 h-4" />
+                      </span>
+                      <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                        {eligible ? `Use ${Math.min(userCoins, 50)} Portex Coins` : 'Minimum 25 coins required'}
+                      </span>
+                    </div>
                     <button
                       type="button"
-                      onClick={clearPromoCode}
-                      aria-label="Clear promo code"
-                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                      disabled={!eligible}
+                      onClick={() => {
+                        setUseCoins(prev => !prev);
+                        showToast(!useCoins ? 'Loyalty coins applied at checkout!' : 'Removed coin redemption.');
+                      }}
+                      className={`text-xs font-extrabold px-2.5 py-1 rounded-lg ${
+                        eligible
+                          ? useCoins
+                            ? 'bg-purple-600 text-white cursor-pointer'
+                            : 'text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 cursor-pointer'
+                          : 'text-slate-400 cursor-not-allowed'
+                      }`}
                     >
-                      <X className="w-3.5 h-3.5" />
+                      {useCoins ? 'Applied ✓' : 'Use Coins'}
                     </button>
+                  </div>
+                  <div className="text-center text-[11px] font-semibold text-slate-600 dark:text-zinc-300 flex items-center justify-center gap-1.5">
+                    <span>You&apos;ll get</span>
+                    <span className="inline-flex items-center gap-1 font-extrabold text-amber-600 dark:text-amber-400">
+                      <Coins className="w-3.5 h-3.5" /> {coinsEarned} coins
+                    </span>
+                    <span>on this order</span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Fare Summary Card + Promo Code */}
+            <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#121522] border border-slate-200 dark:border-zinc-800 space-y-3.5 shadow-xl">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-black">Fare Summary</h3>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                    Route: <strong className="text-slate-900 dark:text-white">{distanceKm} km</strong> &bull; Est. Time{' '}
+                    <strong className="text-teal-600 dark:text-emerald-400">{durationMins} mins</strong>
+                  </p>
+                </div>
+                <ShieldCheck className="w-5 h-5 text-teal-600 dark:text-emerald-400" />
+              </div>
+
+              {/* Promo Code Input */}
+              <div className="space-y-1.5">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={e => setPromoInput(e.target.value.toUpperCase())}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          applyPromoCode();
+                        }
+                      }}
+                      placeholder="Promo code (PORTEX50 / ELITE20)"
+                      className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                    {(promoInput || appliedPromoCode) && (
+                      <button
+                        type="button"
+                        onClick={clearPromoCode}
+                        aria-label="Clear promo code"
+                        className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => applyPromoCode()}
+                    disabled={quoting}
+                    className="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    Apply
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[10px]">
+                  <button
+                    type="button"
+                    onClick={() => applyPromoCode('PORTEX50')}
+                    className="px-2 py-0.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-sky-300 border border-indigo-500/25 font-semibold cursor-pointer"
+                  >
+                    PORTEX50 (₹50 off ≥ ₹200)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPromoCode('ELITE20')}
+                    className="px-2 py-0.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-sky-300 border border-indigo-500/25 font-semibold cursor-pointer"
+                  >
+                    ELITE20 (20% off 3W/Trucks ≥ ₹300)
+                  </button>
+                </div>
+              </div>
+
+              {promoMessage && (
+                <p
+                  className={`text-[11px] font-semibold ${
+                    promoIsError
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-teal-600 dark:text-emerald-400'
+                  }`}
+                >
+                  {promoMessage}
+                </p>
+              )}
+
+              {activeQuote && (
+                <div className="space-y-2.5 text-xs pt-1">
+                  <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                    <span>Trip Fare (incl. Toll &amp; GST)</span>
+                    <span className="font-semibold">
+                      ₹{(
+                        activeQuote.pricing.totalAmount +
+                        (activeQuote.pricing.promoDiscount || 0) +
+                        (activeQuote.pricing.membershipDiscount || 0)
+                      ).toFixed(2)}
+                    </span>
+                  </div>
+
+                  {(activeQuote.pricing.promoDiscount > 0 || activeQuote.pricing.membershipDiscount > 0) && (
+                    <div className="flex justify-between text-teal-600 dark:text-emerald-400 font-bold">
+                      <span>Discount Savings</span>
+                      <span>
+                        -₹{(
+                          (activeQuote.pricing.promoDiscount || 0) +
+                          (activeQuote.pricing.membershipDiscount || 0)
+                        ).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="border-t border-dashed border-slate-200 dark:border-zinc-700 pt-2 flex justify-between text-slate-700 dark:text-zinc-200">
+                    <span>Net Fare</span>
+                    <span className="font-bold">₹{Math.round(activeQuote.pricing.totalAmount)}</span>
+                  </div>
+
+                  <div className="border-t border-slate-200 dark:border-zinc-700 pt-2.5 flex justify-between items-baseline">
+                    <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      Amount Payable <span className="font-normal text-slate-500">(rounded)</span>
+                    </span>
+                    <span className="text-lg font-black text-slate-900 dark:text-white">
+                      ₹{Math.round(activeQuote.pricing.totalAmount)}
+                    </span>
+                  </div>
+
+                  {showFareBreakup && (
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 space-y-1.5 text-[11px] animate-in fade-in">
+                      <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                        <span>Base Fare ({activeQuote.vehicle.name})</span>
+                        <span>₹{activeQuote.pricing.baseFare.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                        <span>Distance ({distanceKm} km &times; ₹{activeQuote.vehicle.perKmRate}/km)</span>
+                        <span>₹{activeQuote.pricing.distanceFare.toFixed(2)}</span>
+                      </div>
+                      {activeQuote.pricing.weightSurcharge > 0 && (
+                        <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                          <span>Weight Surcharge ({combinedWeightKg} kg)</span>
+                          <span>₹{activeQuote.pricing.weightSurcharge.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {activeQuote.pricing.loadingCharge > 0 && (
+                        <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                          <span>Loading Assistance</span>
+                          <span>₹{activeQuote.pricing.loadingCharge.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {activeQuote.pricing.multiStopCharge > 0 && (
+                        <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                          <span>Multi-Stop Charge ({waypoints.length} stops)</span>
+                          <span>₹{activeQuote.pricing.multiStopCharge.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {activeQuote.pricing.tollCharge > 0 && (
+                        <div className="flex justify-between text-slate-600 dark:text-zinc-300">
+                          <span>Estimated Tolls</span>
+                          <span>₹{activeQuote.pricing.tollCharge.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {activeQuote.pricing.peakSurcharge > 0 && (
+                        <div className="flex justify-between text-indigo-700 dark:text-sky-300">
+                          <span>Zone Demand Surcharge</span>
+                          <span>₹{activeQuote.pricing.peakSurcharge.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {activeQuote.pricing.promoDiscount > 0 && (
+                        <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-bold">
+                          <span>Promo ({appliedPromoCode})</span>
+                          <span>-₹{activeQuote.pricing.promoDiscount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-slate-600 dark:text-zinc-400 border-t border-slate-200 dark:border-zinc-800 pt-1">
+                        <span>GST ({activeQuote.pricing.gstPercent}%)</span>
+                        <span>₹{activeQuote.pricing.gstAmount.toFixed(2)}</span>
+                      </div>
+                    </div>
                   )}
                 </div>
+              )}
+            </div>
+
+            {/* Goods Description Card (Matches Porter Review Booking) */}
+            <div className="rounded-3xl bg-white dark:bg-[#121522] border border-slate-200 dark:border-zinc-800 overflow-hidden shadow-md">
+              <div className="p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-black text-slate-900 dark:text-white">Goods Description</div>
+                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 mt-1 truncate">
+                    {packageCategory}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                    {combinedWeightKg.toFixed(1)} Kg &bull; {String(totalPackageQty).padStart(2, '0')} Package{totalPackageQty > 1 ? 's' : ''}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => applyPromoCode()}
-                  disabled={quoting}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                  onClick={() => {
+                    document.getElementById('cargo-details-section')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="text-xs font-extrabold text-blue-700 dark:text-sky-400 flex items-center gap-0.5 shrink-0 cursor-pointer hover:underline"
                 >
-                  Apply
+                  <span>Change</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="flex flex-wrap gap-1.5 text-[10px]">
+              <div className="px-4 py-2.5 bg-amber-100/80 dark:bg-amber-950/40 border-t border-amber-200/70 dark:border-amber-800/40 flex items-center justify-between gap-2 text-xs">
+                <span className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-200">
+                  <Ban className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  Do not send restricted items
+                </span>
                 <button
                   type="button"
-                  onClick={() => applyPromoCode('PORTEX50')}
-                  className="px-2 py-0.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-sky-300 border border-indigo-500/25 font-semibold cursor-pointer"
+                  onClick={() => setShowRestrictedModal(true)}
+                  className="font-extrabold text-blue-700 dark:text-sky-400 flex items-center gap-0.5 shrink-0 cursor-pointer hover:underline"
                 >
-                  PORTEX50 (₹50 off ≥ ₹200)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyPromoCode('ELITE20')}
-                  className="px-2 py-0.5 rounded-full bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-sky-300 border border-indigo-500/25 font-semibold cursor-pointer"
-                >
-                  ELITE20 (20% off 3W/Trucks ≥ ₹300)
+                  <span>View List</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
-            {promoMessage && (
-              <p
-                className={`text-[11px] font-semibold ${
-                  promoIsError
-                    ? 'text-rose-600 dark:text-rose-400'
-                    : 'text-teal-600 dark:text-emerald-400'
-                }`}
-              >
-                {promoMessage}
-              </p>
-            )}
 
-            {activeQuote && (
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                  <span>Base Fare ({activeQuote.vehicle.name})</span>
-                  <span>₹{activeQuote.pricing.baseFare.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                  <span>Distance Charge ({distanceKm} km &times; ₹{activeQuote.vehicle.perKmRate}/km)</span>
-                  <span>₹{activeQuote.pricing.distanceFare.toFixed(2)}</span>
-                </div>
-                {activeQuote.pricing.weightSurcharge > 0 && (
-                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                    <span>Extra Weight Surcharge ({combinedWeightKg} kg)</span>
-                    <span>₹{activeQuote.pricing.weightSurcharge.toFixed(2)}</span>
-                  </div>
-                )}
-                {activeQuote.pricing.loadingCharge > 0 && (
-                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                    <span>Loading / Unloading Assistance</span>
-                    <span>₹{activeQuote.pricing.loadingCharge.toFixed(2)}</span>
-                  </div>
-                )}
-                {activeQuote.pricing.multiStopCharge > 0 && (
-                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                    <span>Multi-Stop Charge ({waypoints.length} stops)</span>
-                    <span>₹{activeQuote.pricing.multiStopCharge.toFixed(2)}</span>
-                  </div>
-                )}
-                {activeQuote.pricing.tollCharge > 0 && (
-                  <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                    <span>Estimated Highway Tolls</span>
-                    <span>₹{activeQuote.pricing.tollCharge.toFixed(2)}</span>
-                  </div>
-                )}
-                {activeQuote.pricing.peakSurcharge > 0 && (
-                  <div className="flex justify-between text-indigo-700 dark:text-sky-300">
-                    <span>Zone Demand Surcharge</span>
-                    <span>₹{activeQuote.pricing.peakSurcharge.toFixed(2)}</span>
-                  </div>
-                )}
-                {activeQuote.pricing.membershipDiscount > 0 && (
-                  <div className="flex justify-between text-teal-600 dark:text-emerald-400 font-bold">
-                    <span>Membership Plan Discount</span>
-                    <span>-₹{activeQuote.pricing.membershipDiscount.toFixed(2)}</span>
-                  </div>
-                )}
-                {activeQuote.pricing.promoDiscount > 0 && (
-                  <div className="flex justify-between text-teal-600 dark:text-emerald-400 font-bold">
-                    <span>Promo ({appliedPromoCode})</span>
-                    <span>-₹{activeQuote.pricing.promoDiscount.toFixed(2)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-slate-600 dark:text-zinc-400 border-t border-indigo-100 dark:border-zinc-800 pt-2">
-                  <span>GST ({activeQuote.pricing.gstPercent}%)</span>
-                  <span>₹{activeQuote.pricing.gstAmount.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between items-baseline text-base font-black text-indigo-600 dark:text-sky-400 pt-1">
-                  <span>Total Payable</span>
-                  <span className="text-xl font-mono">₹{activeQuote.pricing.totalAmount.toFixed(2)}</span>
-                </div>
-              </div>
-            )}
+            {/* Read before Booking Card */}
+            <div className="p-4 rounded-3xl bg-white dark:bg-[#121522] border border-slate-200 dark:border-zinc-800 space-y-2 shadow-sm">
+              <div className="text-xs font-black text-slate-900 dark:text-white">Read before Booking</div>
+              <ul className="space-y-1 text-[11px] text-slate-600 dark:text-zinc-300 list-disc pl-4">
+                <li>Fare includes 25 mins free loading/unloading time.</li>
+                <li>₹2.0/min for additional loading/unloading time.</li>
+                <li>Fare may change if route or location changes.</li>
+                <li>Parking charges to be paid by customer.</li>
+              </ul>
+            </div>
 
-            {/* Payment Method */}
-            <div className="space-y-2 pt-2 border-t border-indigo-100 dark:border-zinc-800">
-              <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
-                <CreditCard className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" /> Payment Method
-              </label>
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                {[
-                  { id: 'RAZORPAY_UPI', label: 'Razorpay UPI' },
-                  { id: 'RAZORPAY_CARD', label: 'Debit / Credit Card' },
-                  { id: 'RAZORPAY_NETBANKING', label: 'NetBanking' },
-                  { id: 'CASH_ON_DELIVERY', label: 'Pay on Delivery' },
-                ].map(m => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setPaymentMethod(m.id as any)}
-                    className={`py-2 px-3 rounded-xl border font-bold cursor-pointer ${
-                      paymentMethod === m.id
-                        ? 'bg-sky-500/20 text-indigo-700 dark:text-sky-300 border-sky-400'
-                        : 'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-indigo-100 dark:border-zinc-800'
-                    }`}
+            {/* Sticky Bottom Payment Choice + Book CTA Card */}
+            <div className="p-4 rounded-3xl bg-white dark:bg-[#121522] border-2 border-blue-600/30 space-y-3.5 shadow-2xl">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <label className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mb-1">
+                    Choose Payment Method
+                  </label>
+                  <select
+                    value={paymentMethod}
+                    onChange={e => setPaymentMethod(e.target.value as any)}
+                    className="w-full px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs font-extrabold text-slate-900 dark:text-white cursor-pointer"
                   >
-                    {m.label}
+                    <option value="RAZORPAY_UPI">Razorpay UPI</option>
+                    <option value="CASH_ON_DELIVERY">Cash / Pay on Delivery</option>
+                    <option value="RAZORPAY_CARD">Debit / Credit Card</option>
+                    <option value="RAZORPAY_NETBANKING">NetBanking</option>
+                  </select>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <div className="text-base font-black text-slate-900 dark:text-white">
+                    ₹{activeQuote ? Math.round(activeQuote.pricing.totalAmount) : '...'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowFareBreakup(prev => !prev)}
+                    className="text-[11px] font-extrabold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
+                  >
+                    {showFareBreakup ? 'Hide Breakup' : 'View Breakup'}
                   </button>
-                ))}
+                </div>
               </div>
+
+              {!canBook && (
+                <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
+                  <span className="font-semibold">Login required to book a vehicle.</span>
+                  <Link
+                    href="/login?next=/deliver"
+                    className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-black shrink-0"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              )}
+
+              {errorMsg && !paymentModalData && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={Boolean(
+                  canBook &&
+                    (bookingLoading || quoting || noSuitableVehicle || (activeQuote && !activeQuote.isCompatible))
+                )}
+                className="w-full py-3.5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-black text-sm shadow-xl shadow-blue-700/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {!canBook ? (
+                  <>
+                    <span>Sign In to Confirm Booking</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                ) : bookingLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Creating Booking &amp; Dispatching...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Book {activeQuote?.vehicle.name || '2 Wheeler'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
             </div>
-
-            {!canBook && (
-              <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
-                <span className="font-semibold">Login required to book a vehicle.</span>
-                <Link
-                  href="/login?next=/deliver"
-                  className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-black shrink-0"
-                >
-                  Sign In
-                </Link>
-              </div>
-            )}
-
-            {errorMsg && !paymentModalData && (
-              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={Boolean(
-                canBook &&
-                  (bookingLoading || quoting || noSuitableVehicle || (activeQuote && !activeQuote.isCompatible))
-              )}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-sm shadow-xl shadow-indigo-500/25 flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {!canBook ? (
-                <>
-                  <span>Sign In to Confirm Booking</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              ) : bookingLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Creating Booking &amp; Dispatching...</span>
-                </>
-              ) : (
-                <>
-                  <span>
-                    Proceed with {activeQuote?.vehicle.name || 'Vehicle'} (₹
-                    {activeQuote ? Math.round(activeQuote.pricing.totalAmount) : '...'})
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
           </div>
         </div>
       </form>
+
+      {/* Restricted Items Modal */}
+      {showRestrictedModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#121522] border border-slate-200 dark:border-zinc-800 p-6 space-y-4 text-slate-900 dark:text-white shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Ban className="w-5 h-5 text-rose-600" />
+                <h3 className="text-base font-black">Restricted &amp; Prohibited Items</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRestrictedModal(false)}
+                className="p-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-300 list-disc pl-5">
+              <li>Flammable liquids, fireworks, explosives, and compressed gas cylinders.</li>
+              <li>Illegal narcotics, contraband, firearms, or sharp weapons.</li>
+              <li>Cash currency bundles, high-value gold bullion, or bearer bonds.</li>
+              <li>Perishable livestock or bio-hazardous medical waste.</li>
+            </ul>
+            <button
+              type="button"
+              onClick={() => setShowRestrictedModal(false)}
+              className="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold cursor-pointer"
+            >
+              Understood
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Razorpay / Sandbox Payment Verification Modal */}
       {paymentModalData && (
