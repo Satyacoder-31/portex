@@ -6,7 +6,7 @@ import {
   signSessionToken,
   verifySessionToken,
 } from './cryptoUtils';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from './platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud, type PlatformDatabase } from './platformStore';
 import type {
   AuthOtpRecord,
   PlatformSessionRecord,
@@ -18,11 +18,33 @@ export const SESSION_COOKIE_NAME = 'portex_session';
 export const OTP_CHALLENGE_COOKIE_NAME = 'portex_otp_challenge';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function sanitizeUser(user: PlatformUserRecord) {
+export function getEffectiveRoles(user: PlatformUserRecord, db?: PlatformDatabase): UserRole[] {
+  const roles = new Set<UserRole>(
+    Array.isArray(user.enabledRoles) && user.enabledRoles.length > 0 ? user.enabledRoles : [user.role]
+  );
+  roles.add(user.role);
+  if (db) {
+    if (db.buyerProfiles?.some(b => b.userId === user.id)) roles.add('BUYER');
+    if (db.sellers?.some(s => s.userId === user.id)) roles.add('SELLER');
+  }
+  if (user.role !== 'ADMIN') {
+    roles.delete('ADMIN');
+  }
+  return Array.from(roles);
+}
+
+export function userHasRole(user: PlatformUserRecord, role: UserRole, db?: PlatformDatabase): boolean {
+  return getEffectiveRoles(user, db).includes(role);
+}
+
+export function sanitizeUser(user: PlatformUserRecord, db?: PlatformDatabase) {
   const { passwordHash: _ph, twoFactorCodeDemo: _tfa, ...safe } = user;
   void _ph;
   void _tfa;
-  return safe;
+  return {
+    ...safe,
+    enabledRoles: getEffectiveRoles(user, db),
+  };
 }
 
 export async function getAuthContext(request?: Request): Promise<{
@@ -134,17 +156,21 @@ export async function requireUser(
     };
   }
 
-  if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(ctx.user.role)) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        {
-          success: false,
-          error: `Forbidden: Role '${ctx.user.role}' cannot perform this action. Required: ${allowedRoles.join(', ')}.`,
-        },
-        { status: 403 }
-      ),
-    };
+  if (allowedRoles && allowedRoles.length > 0) {
+    const effectiveRoles = getEffectiveRoles(ctx.user, readPlatformDb());
+    const hasAccess = allowedRoles.some(r => effectiveRoles.includes(r));
+    if (!hasAccess) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          {
+            success: false,
+            error: `Forbidden: Role '${ctx.user.role}' cannot perform this action. Required: ${allowedRoles.join(', ')}.`,
+          },
+          { status: 403 }
+        ),
+      };
+    }
   }
 
   return { ok: true, user: ctx.user, session: ctx.session };

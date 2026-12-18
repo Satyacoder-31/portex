@@ -59,6 +59,13 @@ function DashboardContent() {
   const {
     currentUser,
     userRole,
+    enabledRoles,
+    buyerProfile,
+    sellerProfile: ctxSellerProfile,
+    setBuyerProfile: setCtxBuyerProfile,
+    setSellerProfile: setCtxSellerProfile,
+    refreshAuthContext,
+    switchProfileMode,
     listings,
     deleteListing,
     verifyListing,
@@ -147,6 +154,62 @@ function DashboardContent() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
 
+  // Buyer & Seller independent profile editor state
+  const [buyerDisplayName, setBuyerDisplayName] = useState(buyerProfile?.displayName || currentUser.name || '');
+  const [buyerPhotoUrl, setBuyerPhotoUrl] = useState(buyerProfile?.profilePhotoUrl ?? currentUser.avatar ?? '');
+  const [buyerStateName, setBuyerStateName] = useState(buyerProfile?.state || 'Uttar Pradesh');
+  const [buyerPincode, setBuyerPincode] = useState(buyerProfile?.pincode || '226010');
+  const [buyerPrefPayment, setBuyerPrefPayment] = useState<'UPI' | 'COD' | 'CARD' | 'NETBANKING'>(
+    buyerProfile?.preferredPayment || 'UPI'
+  );
+  const [savingBuyerProfile, setSavingBuyerProfile] = useState(false);
+
+  const [sellerType, setSellerType] = useState<'INDIVIDUAL' | 'BUSINESS'>(
+    ctxSellerProfile?.sellerType || 'INDIVIDUAL'
+  );
+  const [sellerStoreDesc, setSellerStoreDesc] = useState(ctxSellerProfile?.storeDescription || '');
+  const [sellerBizCat, setSellerBizCat] = useState(ctxSellerProfile?.businessCategory || '');
+  const [sellerBizEmail, setSellerBizEmail] = useState(ctxSellerProfile?.businessEmail || currentUser.email || '');
+  const [sellerContactPhone, setSellerContactPhone] = useState(ctxSellerProfile?.contactPhone || currentUser.phone || '');
+  const [sellerStateName, setSellerStateName] = useState(ctxSellerProfile?.state || 'Uttar Pradesh');
+  const [sellerWebsite, setSellerWebsite] = useState(ctxSellerProfile?.website || '');
+  const [sellerPhotoUrl, setSellerPhotoUrl] = useState(ctxSellerProfile?.profilePhotoUrl || '');
+  const [sellerShopLogoUrl, setSellerShopLogoUrl] = useState(ctxSellerProfile?.shopLogoUrl || '');
+  const [savingSellerProfile, setSavingSellerProfile] = useState(false);
+  const sellerPhotoInputRef = useRef<HTMLInputElement>(null);
+  const shopLogoInputRef = useRef<HTMLInputElement>(null);
+
+  // "Become a Seller" & "Activate Buyer Profile" linking forms
+  const [activatingSeller, setActivatingSeller] = useState(false);
+  const [activateSellerForm, setActivateSellerForm] = useState({
+    sellerType: 'INDIVIDUAL' as 'INDIVIDUAL' | 'BUSINESS',
+    storeName: '',
+    storeDescription: '',
+    businessCategory: '',
+    address: '',
+    city: currentUser.city || 'Lucknow',
+    state: 'Uttar Pradesh',
+    pincode: '226010',
+    panNumber: '',
+    identityDocNumber: '',
+    bankAccountNo: '',
+    bankIfsc: '',
+    upiId: '',
+    gstin: '',
+    profilePhotoUrl: '',
+    shopLogoUrl: '',
+    password: '',
+  });
+  const [activatingBuyer, setActivatingBuyer] = useState(false);
+  const [activateBuyerForm, setActivateBuyerForm] = useState({
+    displayName: currentUser.name || '',
+    profilePhotoUrl: '',
+    city: currentUser.city || 'Lucknow',
+    state: 'Uttar Pradesh',
+    pincode: '226010',
+    line1: '',
+  });
+
   // Seller Verification & Incoming Orders Hub state
   const [sellerData, setSellerData] = useState<any>(null);
   const [sellerKycForm, setSellerKycForm] = useState({
@@ -193,33 +256,48 @@ function DashboardContent() {
     if (isLoggedIn) loadSellerHub();
   }, [isLoggedIn, loadSellerHub]);
 
-  // Sync state when currentUser updates
+  // Sync state when currentUser / independent Buyer & Seller profiles update
   useEffect(() => {
     setName(currentUser.name || '');
     setEmail(currentUser.email || '');
     setPhone(currentUser.phone || '');
     setCity(currentUser.city || 'Lucknow');
-    setAvatar(currentUser.avatar || '');
+    setAvatar(buyerProfile?.profilePhotoUrl ?? currentUser.avatar ?? '');
     setRole(currentUser.role || userRole);
-    if (currentUser.porterProfile?.defaultPickupAddress) {
+    if (buyerProfile) {
+      setBuyerDisplayName(buyerProfile.displayName || currentUser.name || '');
+      setBuyerPhotoUrl(buyerProfile.profilePhotoUrl ?? '');
+      if (buyerProfile.state) setBuyerStateName(buyerProfile.state);
+      if (buyerProfile.pincode) setBuyerPincode(buyerProfile.pincode);
+      if (buyerProfile.preferredPayment) setBuyerPrefPayment(buyerProfile.preferredPayment);
+    }
+    const sp = sellerData?.sellerProfile || ctxSellerProfile;
+    if (sp) {
+      setShopName(sp.storeName || '');
+      if (sp.sellerType) setSellerType(sp.sellerType);
+      setSellerStoreDesc(sp.storeDescription || '');
+      setSellerBizCat(sp.businessCategory || '');
+      setSellerBizEmail(sp.businessEmail || currentUser.email || '');
+      setSellerContactPhone(sp.contactPhone || currentUser.phone || '');
+      if (sp.address) setAddress(sp.address);
+      if (sp.state) setSellerStateName(sp.state);
+      if (sp.pincode) setPincode(sp.pincode);
+      setSellerWebsite(sp.website || '');
+      if (sp.gstin) setGstin(sp.gstin);
+      if (sp.upiId) setUpiId(sp.upiId);
+      setSellerPhotoUrl(sp.profilePhotoUrl || '');
+      setSellerShopLogoUrl(sp.shopLogoUrl || '');
+    }
+    if (currentUser.porterProfile?.defaultPickupAddress && !sp?.address) {
       setAddress(currentUser.porterProfile.defaultPickupAddress);
     }
-    if (currentUser.porterProfile?.pickupPincode) {
+    if (currentUser.porterProfile?.pickupPincode && !sp?.pincode) {
       setPincode(currentUser.porterProfile.pickupPincode);
-    }
-    if (currentUser.marketplaceProfile?.shopOrDisplayName) {
-      setShopName(currentUser.marketplaceProfile.shopOrDisplayName);
-    }
-    if (currentUser.marketplaceProfile?.payoutUpiId) {
-      setUpiId(currentUser.marketplaceProfile.payoutUpiId);
     }
     if (currentUser.porterProfile?.businessName) {
       setBusinessName(currentUser.porterProfile.businessName);
     }
-    if (currentUser.porterProfile?.gstin) {
-      setGstin(currentUser.porterProfile.gstin);
-    }
-  }, [currentUser, userRole]);
+  }, [currentUser, userRole, buyerProfile, ctxSellerProfile, sellerData]);
 
   // Sync tab with URL
   useEffect(() => {
@@ -259,20 +337,49 @@ function DashboardContent() {
     }
   };
 
-  // Profile Save Handler
-  const handleSaveProfile = (e: React.FormEvent) => {
+  // Profile Save Handler (persists Buyer profile & common settings to server without touching Seller photo)
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      const hasBuyer = enabledRoles.includes('BUYER') || Boolean(buyerProfile);
+      const res = await fetch('/api/auth/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: name.trim(),
+          phone: phone.trim(),
+          city,
+          ...(hasBuyer
+            ? {
+                buyerProfile: {
+                  displayName: (buyerDisplayName || name).trim(),
+                  profilePhotoUrl: buyerPhotoUrl,
+                  removePhoto: !buyerPhotoUrl,
+                  contactEmail: email.trim(),
+                  contactPhone: phone.trim(),
+                  city,
+                  state: buyerStateName.trim(),
+                  pincode: buyerPincode.trim(),
+                  preferredPayment: buyerPrefPayment,
+                },
+              }
+            : {}),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.buyerProfile !== undefined) setCtxBuyerProfile(data.buyerProfile);
+        await refreshAuthContext();
+      }
       updateUserProfile({
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim(),
         city,
-        avatar,
+        avatar: buyerPhotoUrl || avatar,
         role,
+        buyerProfile: data?.buyerProfile ?? buyerProfile,
         porterProfile: {
           ...currentUser.porterProfile,
           userType: role === 'ENTERPRISE' ? 'BUSINESS' : 'INDIVIDUAL',
@@ -285,9 +392,9 @@ function DashboardContent() {
         },
         marketplaceProfile: {
           ...currentUser.marketplaceProfile,
-          canSell: role !== 'ENTERPRISE',
-          canBuy: true,
-          sellerType: role === 'ENTERPRISE' ? 'VERIFIED_STORE' : 'INDIVIDUAL',
+          canSell: enabledRoles.includes('SELLER'),
+          canBuy: enabledRoles.includes('BUYER') || role !== 'SELLER',
+          sellerType: sellerType === 'BUSINESS' ? 'VERIFIED_STORE' : 'INDIVIDUAL',
           shopOrDisplayName: shopName || `${name}'s Store`,
           payoutUpiId: upiId || `${name.toLowerCase().replace(/\s+/g, '')}@upi`,
           bankAccountNumber: bankAcc || undefined,
@@ -295,21 +402,144 @@ function DashboardContent() {
           sellerPickupAddress: address,
           sellerPickupPincode: pincode,
           buyerDeliveryAddress: address,
-          deliveryPincode: pincode,
-          preferredPayment: 'UPI',
-          kycVerified: true,
+          deliveryPincode: buyerPincode,
+          preferredPayment: buyerPrefPayment,
+          kycVerified: (sellerData?.sellerProfile?.kycStatus || ctxSellerProfile?.kycStatus) === 'APPROVED',
         },
       });
       confetti({ particleCount: 75, spread: 80, origin: { y: 0.6 } });
-    }, 450);
+    } catch {
+      showToast('Network error saving profile.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  const myListings = listings.filter(
-    l =>
-      l.sellerId === currentUser.id ||
-      l.sellerName === currentUser.name ||
-      (userRole === 'SELLER' && (l.sellerId === 'usr_seller_02' || l.sellerName === 'Priya Patel'))
-  );
+  const handleSaveBuyerOnly = async () => {
+    setSavingBuyerProfile(true);
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          buyerProfile: {
+            displayName: (buyerDisplayName || name).trim(),
+            profilePhotoUrl: buyerPhotoUrl,
+            removePhoto: !buyerPhotoUrl,
+            contactEmail: email.trim(),
+            contactPhone: phone.trim(),
+            city,
+            state: buyerStateName.trim(),
+            pincode: buyerPincode.trim(),
+            preferredPayment: buyerPrefPayment,
+          },
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Failed to update Buyer profile.');
+        return;
+      }
+      setCtxBuyerProfile(d.buyerProfile);
+      await refreshAuthContext();
+      showToast('Buyer profile & photo saved independently!');
+    } finally {
+      setSavingBuyerProfile(false);
+    }
+  };
+
+  const handleSaveSellerOnly = async () => {
+    setSavingSellerProfile(true);
+    try {
+      const res = await fetch('/api/seller', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeName: shopName.trim(),
+          sellerType,
+          storeDescription: sellerStoreDesc.trim(),
+          businessCategory: sellerBizCat.trim(),
+          businessEmail: sellerBizEmail.trim(),
+          contactPhone: sellerContactPhone.trim(),
+          address: address.trim(),
+          city,
+          state: sellerStateName.trim(),
+          pincode: pincode.trim(),
+          website: sellerWebsite.trim(),
+          gstin: gstin.trim(),
+          upiId: upiId.trim(),
+          profilePhotoUrl: sellerPhotoUrl,
+          removeProfilePhoto: !sellerPhotoUrl,
+          shopLogoUrl: sellerShopLogoUrl,
+          removeShopLogo: !sellerShopLogoUrl,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Failed to update Seller profile.');
+        return;
+      }
+      setCtxSellerProfile(d.sellerProfile);
+      await Promise.all([loadSellerHub(), refreshAuthContext()]);
+      showToast('Seller profile & store logo updated without altering Buyer profile!');
+    } finally {
+      setSavingSellerProfile(false);
+    }
+  };
+
+  const handleActivateSellerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActivatingSeller(true);
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'activateSeller',
+          ...activateSellerForm,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Could not activate Seller profile.');
+        return;
+      }
+      setCtxSellerProfile(d.sellerProfile);
+      await Promise.all([loadSellerHub(), refreshAuthContext()]);
+      showToast('Seller profile linked to your account & KYC submitted!');
+      confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+    } finally {
+      setActivatingSeller(false);
+    }
+  };
+
+  const handleActivateBuyerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActivatingBuyer(true);
+    try {
+      const res = await fetch('/api/auth/me', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'activateBuyer',
+          ...activateBuyerForm,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.error || 'Could not activate Buyer profile.');
+        return;
+      }
+      setCtxBuyerProfile(d.buyerProfile);
+      await refreshAuthContext();
+      showToast('Buyer profile activated on your existing account!');
+      confetti({ particleCount: 70, spread: 75, origin: { y: 0.6 } });
+    } finally {
+      setActivatingBuyer(false);
+    }
+  };
+
+  const myListings = listings.filter(l => l.sellerId === currentUser.id);
   const favoriteListings = listings.filter(l => favorites.includes(l.id));
 
   // Determine dynamic tabs based on userRole
@@ -394,8 +624,12 @@ function DashboardContent() {
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <div className="relative shrink-0 flex-shrink-0">
             <img
-              src={currentUser.avatar}
-              alt={currentUser.name}
+              src={
+                userRole === 'SELLER'
+                  ? ctxSellerProfile?.profilePhotoUrl || ctxSellerProfile?.shopLogoUrl || currentUser.avatar
+                  : buyerProfile?.profilePhotoUrl || currentUser.avatar
+              }
+              alt={userRole === 'SELLER' ? ctxSellerProfile?.storeName || currentUser.name : buyerProfile?.displayName || currentUser.name}
               className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl object-cover border-2 border-indigo-500 shadow-md"
             />
             <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 absolute -bottom-0.5 -right-0.5 border-2 border-white dark:border-slate-900" />
@@ -404,7 +638,9 @@ function DashboardContent() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-xl font-black text-slate-900 dark:text-white">
-                {currentUser.name}
+                {userRole === 'SELLER'
+                  ? ctxSellerProfile?.storeName || currentUser.name
+                  : buyerProfile?.displayName || currentUser.name}
               </h1>
               
               {userRole === 'DRIVER' && (
@@ -454,6 +690,32 @@ function DashboardContent() {
 
         {/* Action Buttons Adapted to Persona */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER') && (
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-indigo-200/70 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => void switchProfileMode('BUYER')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                  userRole === 'BUYER'
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Buyer Mode
+              </button>
+              <button
+                type="button"
+                onClick={() => void switchProfileMode('SELLER')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+                  userRole === 'SELLER'
+                    ? 'bg-violet-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                Seller Mode
+              </button>
+            </div>
+          )}
           {userRole === 'DRIVER' && (
             <>
               <Link
@@ -1412,80 +1674,227 @@ function DashboardContent() {
           </div>
 
           <form onSubmit={handleSaveProfile} className="space-y-8">
-            {/* 1. Avatar Customization Section */}
-            <div className="p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                    Profile Picture &amp; Avatar
-                  </h4>
-                  <p className="text-[11px] text-slate-500">
-                    Visible on your seller profile, customer orders, and chat conversations.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                {/* Current Avatar with change button */}
-                <div className="relative group self-start sm:self-auto">
-                  <img
-                    src={avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80'}
-                    alt={name}
-                    className="w-20 h-20 rounded-2xl object-cover border-2 border-blue-500 shadow-md"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => avatarFileRef.current?.click()}
-                    disabled={uploadingAvatar}
-                    className="absolute inset-0 bg-slate-950/60 text-white rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-[10px] font-bold transition-opacity cursor-pointer"
-                  >
-                    <Camera className="w-5 h-5 mb-0.5" />
-                    <span>Upload</span>
-                  </button>
+            {/* 1. Independent Buyer & Seller Profile Photo & Store Management */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Buyer Independent Profile */}
+              <div className="p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-sky-400">
+                      Buyer Profile &amp; Photo
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Stored independently from your Seller store photo &amp; logo.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600 dark:text-sky-300">
+                    {enabledRoles.includes('BUYER') || buyerProfile ? 'Active' : 'Not Activated'}
+                  </span>
                 </div>
 
-                <div className="space-y-3 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      type="file"
-                      ref={avatarFileRef}
-                      onChange={handleAvatarFile}
-                      accept="image/*"
-                      className="hidden"
-                    />
+                {enabledRoles.includes('BUYER') || buyerProfile ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={buyerPhotoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80'}
+                        alt="Buyer profile"
+                        className="w-16 h-16 rounded-2xl object-cover border-2 border-blue-500"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="file"
+                          ref={avatarFileRef}
+                          onChange={async e => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setUploadingAvatar(true);
+                            try {
+                              const url = await compressImageFile(file, 400, 400, 0.85);
+                              setBuyerPhotoUrl(url);
+                              setAvatar(url);
+                              showToast('Buyer photo ready — click Save Buyer Profile.');
+                            } finally {
+                              setUploadingAvatar(false);
+                            }
+                          }}
+                          accept="image/*"
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => avatarFileRef.current?.click()}
+                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          {uploadingAvatar ? 'Compressing...' : buyerPhotoUrl ? 'Change Buyer Photo' : 'Upload Buyer Photo'}
+                        </button>
+                        {buyerPhotoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBuyerPhotoUrl('');
+                              showToast('Buyer photo cleared — click Save Buyer Profile to apply.');
+                            }}
+                            className="px-2.5 py-1.5 text-rose-500 border border-rose-300 dark:border-rose-800 rounded-xl text-xs font-bold cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <label className="block text-[10px] font-bold mb-1">Buyer Display Name</label>
+                        <input
+                          type="text"
+                          value={buyerDisplayName}
+                          onChange={e => setBuyerDisplayName(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold mb-1">Buyer PIN Code</label>
+                        <input
+                          type="text"
+                          value={buyerPincode}
+                          onChange={e => setBuyerPincode(e.target.value)}
+                          maxLength={6}
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                        />
+                      </div>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => avatarFileRef.current?.click()}
-                      disabled={uploadingAvatar}
-                      className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+                      disabled={savingBuyerProfile}
+                      onClick={handleSaveBuyerOnly}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
                     >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{uploadingAvatar ? 'Compressing...' : 'Upload from Device'}</span>
+                      {savingBuyerProfile ? 'Saving Buyer...' : 'Save Buyer Profile'}
                     </button>
-                    <span className="text-[11px] text-slate-400">or pick a curated preset:</span>
                   </div>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    Activate Buyer Profile below to shop on TradeSquare &amp; save favorites under your existing account.
+                  </p>
+                )}
+              </div>
 
-                  {/* Preset Avatars */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {PRESET_AVATARS.map((p, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setAvatar(p.url)}
-                        className={`group relative p-0.5 rounded-full border-2 transition-all cursor-pointer ${
-                          avatar === p.url ? 'border-blue-600 scale-110 shadow-sm' : 'border-transparent opacity-70 hover:opacity-100'
-                        }`}
-                        title={p.label}
-                      >
-                        <img
-                          src={p.url}
-                          alt={p.label}
-                          className="w-8 h-8 rounded-full object-cover"
-                        />
-                      </button>
-                    ))}
+              {/* Seller Independent Profile & Store Logo */}
+              <div className="p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                      Seller Store Profile &amp; Logo
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Stored independently from your Buyer personal photo.
+                    </p>
                   </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300">
+                    {sellerData?.sellerProfile?.kycStatus || ctxSellerProfile?.kycStatus || 'Not Activated'}
+                  </span>
                 </div>
+
+                {enabledRoles.includes('SELLER') || sellerData?.sellerProfile || ctxSellerProfile ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <img
+                        src={sellerPhotoUrl || sellerShopLogoUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80'}
+                        alt="Seller store photo"
+                        className="w-16 h-16 rounded-2xl object-cover border-2 border-purple-500"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="file"
+                          ref={sellerPhotoInputRef}
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setSellerPhotoUrl(await compressImageFile(f, 400, 400, 0.85));
+                              showToast('Seller photo updated — click Save Seller Profile.');
+                            }
+                          }}
+                        />
+                        <input
+                          type="file"
+                          ref={shopLogoInputRef}
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setSellerShopLogoUrl(await compressImageFile(f, 400, 400, 0.85));
+                              showToast('Business logo updated — click Save Seller Profile.');
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => sellerPhotoInputRef.current?.click()}
+                          className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          {sellerPhotoUrl ? 'Change Seller Photo' : 'Upload Seller Photo'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => shopLogoInputRef.current?.click()}
+                          className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-purple-400 text-purple-700 dark:text-purple-300 text-xs font-bold rounded-xl cursor-pointer"
+                        >
+                          {sellerShopLogoUrl ? 'Change Business Logo' : 'Upload Business Logo'}
+                        </button>
+                        {sellerPhotoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setSellerPhotoUrl('')}
+                            className="px-2.5 py-1.5 text-rose-500 border border-rose-300 dark:border-rose-800 rounded-xl text-xs font-bold cursor-pointer"
+                          >
+                            Remove Photo
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div>
+                        <label className="block text-[10px] font-bold mb-1">Seller Type</label>
+                        <select
+                          value={sellerType}
+                          onChange={e => setSellerType(e.target.value as 'INDIVIDUAL' | 'BUSINESS')}
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                        >
+                          <option value="INDIVIDUAL">Individual Seller</option>
+                          <option value="BUSINESS">Business Seller</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold mb-1">Store Description</label>
+                        <input
+                          type="text"
+                          value={sellerStoreDesc}
+                          onChange={e => setSellerStoreDesc(e.target.value)}
+                          placeholder="Verified electronics & home goods"
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={savingSellerProfile}
+                      onClick={handleSaveSellerOnly}
+                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      {savingSellerProfile ? 'Saving Seller...' : 'Save Seller Profile'}
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    No Seller profile yet. Use &ldquo;Become a Seller&rdquo; below to link a Seller store to this account.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1824,6 +2233,227 @@ function DashboardContent() {
               </button>
             </div>
           </form>
+
+          {/* Account Linking: "Become a Seller" (for Buyers) & "Activate Buyer Profile" (for Sellers) */}
+          {!enabledRoles.includes('SELLER') && !sellerData?.sellerProfile && !ctxSellerProfile && (
+            <form
+              id="become-seller"
+              onSubmit={handleActivateSellerSubmit}
+              className="p-5 bg-gradient-to-br from-purple-50/60 to-indigo-50/50 dark:from-purple-950/20 dark:to-slate-900 rounded-2xl border border-purple-300 dark:border-purple-800/60 space-y-4 text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-black text-sm text-purple-900 dark:text-purple-200">
+                    Become a Seller (Link to Existing Account)
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    Keep your Buyer profile, wishlist, and order history intact while activating Seller store &amp; KYC under the same User ID.
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  {(['INDIVIDUAL', 'BUSINESS'] as const).map(t => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setActivateSellerForm(f => ({ ...f, sellerType: t }))}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                        activateSellerForm.sellerType === t
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {t === 'INDIVIDUAL' ? 'Individual Seller' : 'Business Seller'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Store / Display Name *"
+                  value={activateSellerForm.storeName}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, storeName: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Pickup / Business Address *"
+                  value={activateSellerForm.address}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, address: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="PAN Card Number *"
+                  value={activateSellerForm.panNumber}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, panNumber: e.target.value.toUpperCase() }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono uppercase"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Identity Doc No (Aadhaar / Voter) *"
+                  value={activateSellerForm.identityDocNumber}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, identityDocNumber: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Bank Account Number *"
+                  value={activateSellerForm.bankAccountNo}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, bankAccountNo: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono"
+                />
+                <input
+                  type="text"
+                  placeholder="Bank IFSC / UPI ID"
+                  value={activateSellerForm.upiId}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, upiId: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  placeholder="About Store / Business Description"
+                  value={activateSellerForm.storeDescription}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, storeDescription: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 sm:col-span-2"
+                />
+                <input
+                  type="password"
+                  placeholder="Confirm Account Password (Optional)"
+                  value={activateSellerForm.password}
+                  onChange={e => setActivateSellerForm(f => ({ ...f, password: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-2">
+                  <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-400 text-purple-700 dark:text-purple-300 font-bold cursor-pointer">
+                    {activateSellerForm.profilePhotoUrl ? '✓ Seller Photo Attached' : 'Upload Independent Seller Photo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async e => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          const url = await compressImageFile(f, 400, 400, 0.85);
+                          setActivateSellerForm(p => ({ ...p, profilePhotoUrl: url }));
+                        }
+                      }}
+                    />
+                  </label>
+                  {activateSellerForm.sellerType === 'BUSINESS' && (
+                    <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-400 text-purple-700 dark:text-purple-300 font-bold cursor-pointer">
+                      {activateSellerForm.shopLogoUrl ? '✓ Business Logo Attached' : 'Upload Business Logo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async e => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            const url = await compressImageFile(f, 400, 400, 0.85);
+                            setActivateSellerForm(p => ({ ...p, shopLogoUrl: url }));
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={activatingSeller}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black cursor-pointer"
+                >
+                  {activatingSeller ? 'Activating Seller...' : 'Become a Seller & Submit KYC'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {!enabledRoles.includes('BUYER') && !buyerProfile && (
+            <form
+              id="activate-buyer"
+              onSubmit={handleActivateBuyerSubmit}
+              className="p-5 bg-gradient-to-br from-blue-50/60 to-sky-50/50 dark:from-blue-950/20 dark:to-slate-900 rounded-2xl border border-blue-300 dark:border-blue-800/60 space-y-4 text-xs"
+            >
+              <div>
+                <h3 className="font-black text-sm text-blue-900 dark:text-sky-200">
+                  Activate Buyer Profile (Link to Existing Seller Account)
+                </h3>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  Add Buyer shopping &amp; saved addresses under your existing User ID without altering your Seller store, listings, or KYC.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Buyer Display Name *"
+                  value={activateBuyerForm.displayName}
+                  onChange={e => setActivateBuyerForm(f => ({ ...f, displayName: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  placeholder="City"
+                  value={activateBuyerForm.city}
+                  onChange={e => setActivateBuyerForm(f => ({ ...f, city: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  placeholder="PIN Code"
+                  maxLength={6}
+                  value={activateBuyerForm.pincode}
+                  onChange={e => setActivateBuyerForm(f => ({ ...f, pincode: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+                <input
+                  type="text"
+                  placeholder="Default Delivery Address (Optional)"
+                  value={activateBuyerForm.line1}
+                  onChange={e => setActivateBuyerForm(f => ({ ...f, line1: e.target.value }))}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-blue-400 text-blue-700 dark:text-sky-300 font-bold cursor-pointer">
+                  {activateBuyerForm.profilePhotoUrl ? '✓ Buyer Photo Attached' : 'Upload Independent Buyer Photo'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async e => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        const url = await compressImageFile(f, 400, 400, 0.85);
+                        setActivateBuyerForm(p => ({ ...p, profilePhotoUrl: url }));
+                      }
+                    }}
+                  />
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={activatingBuyer}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black cursor-pointer"
+                >
+                  {activatingBuyer ? 'Activating Buyer...' : 'Activate Buyer Profile'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
 

@@ -7,6 +7,7 @@ import {
   AdminVerificationLogRecord,
   AuthOtpRecord,
   BusinessAccountRecord,
+  BuyerProfileRecord,
   DeliveryAssignmentOffer,
   DriverEarningRecord,
   DriverPartnerRecord,
@@ -158,8 +159,40 @@ export function normalizePlatformDatabase(db: PlatformDatabase): PlatformDatabas
   };
   db.users = dedupeById(db.users || []);
   db.drivers = dedupeById(db.drivers || []);
+  db.sellers = dedupeById(db.sellers || []);
+  db.buyerProfiles = dedupeById(db.buyerProfiles || []);
   db.deliveries = dedupeById(db.deliveries || []);
   db.listings = dedupeNearDuplicateListings(dedupeById(db.listings || []));
+
+  // Non-destructive unified account migration: preserve existing Buyer & Seller records while linking roles via userId
+  const buyerUserIds = new Set(db.buyerProfiles.map(b => b.userId));
+  const sellerUserIds = new Set(db.sellers.map(s => s.userId));
+  for (const usr of db.users) {
+    const roles = new Set<PlatformUserRecord['role']>(
+      Array.isArray(usr.enabledRoles) && usr.enabledRoles.length > 0 ? usr.enabledRoles : [usr.role]
+    );
+    roles.add(usr.role);
+    if (buyerUserIds.has(usr.id)) roles.add('BUYER');
+    if (sellerUserIds.has(usr.id)) roles.add('SELLER');
+    usr.enabledRoles = Array.from(roles);
+
+    if (roles.has('BUYER') && !buyerUserIds.has(usr.id)) {
+      db.buyerProfiles.push({
+        id: `byr_${usr.id}`,
+        userId: usr.id,
+        displayName: usr.fullName,
+        profilePhotoUrl: usr.avatarUrl,
+        contactEmail: usr.email,
+        contactPhone: usr.phone,
+        city: usr.city,
+        preferredPayment: 'UPI',
+        savedProductIds: Array.isArray(db.favorites?.[usr.id]) ? db.favorites[usr.id] : [],
+        createdAt: usr.createdAt || nowIso,
+        updatedAt: nowIso,
+      });
+      buyerUserIds.add(usr.id);
+    }
+  }
 
   return db;
 }
@@ -297,6 +330,7 @@ export interface PlatformDatabase {
   kycDocuments: KycDocumentRecord[];
   drivers: DriverPartnerRecord[];
   sellers: SellerPartnerRecord[];
+  buyerProfiles: BuyerProfileRecord[];
   vehicleCategories: VehicleCategoryConfig[];
   serviceAreas: ServiceAreaConfig[];
   deliveries: PlatformDeliveryRecord[];
@@ -2825,6 +2859,23 @@ function createInitialDatabase(): PlatformDatabase {
     kycDocuments,
     drivers,
     sellers,
+    buyerProfiles: [
+      {
+        id: 'byr_usr_buyer_99',
+        userId: 'usr_buyer_99',
+        displayName: 'Krishna Verma',
+        profilePhotoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+        contactEmail: 'krishna.verma@example.com',
+        contactPhone: '+91 98765 43210',
+        city: 'Lucknow',
+        state: 'Uttar Pradesh',
+        pincode: '226024',
+        preferredPayment: 'UPI',
+        savedProductIds: [],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+    ],
     vehicleCategories,
     serviceAreas,
     deliveries,
@@ -3028,6 +3079,7 @@ async function getPgStatePool(): Promise<Pool | null> {
 
 function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
   const defaults = getInitialDatabaseDefaults();
+  parsed.buyerProfiles = Array.isArray(parsed.buyerProfiles) ? parsed.buyerProfiles : [];
   parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
   parsed.recurringBookings = Array.isArray(parsed.recurringBookings) ? parsed.recurringBookings : defaults.recurringBookings;
   parsed.enterpriseApiKeys = Array.isArray(parsed.enterpriseApiKeys) ? parsed.enterpriseApiKeys : defaults.enterpriseApiKeys;

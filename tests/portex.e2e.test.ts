@@ -1135,3 +1135,270 @@ test('Seller-to-Buyer sync: enforces admin approval, blocks includeAll bypass, r
   ).json();
   assert.ok(!buyerAfterReject.listings.some((l: any) => l.id === listingId));
 });
+
+test('Unified Buyer & Seller account linking, independent images, mode switching, and permission checks', async () => {
+  const { POST: registerPost } = await import('@/app/api/auth/register/route');
+  const { POST: loginPost } = await import('@/app/api/auth/login/route');
+  const { GET: meGet, PATCH: mePatch, POST: mePost } = await import('@/app/api/auth/me/route');
+  const { PATCH: sellerPatch } = await import('@/app/api/seller/route');
+  const { POST: adminOverviewPost } = await import('@/app/api/admin/overview/route');
+  const { POST: listingsPost, GET: listingsGet } = await import('@/app/api/listings/route');
+
+  const extractSession = (setCookie: string | null) => {
+    const m = String(setCookie || '').match(/portex_session=([^;]+)/);
+    return m ? m[1] : '';
+  };
+
+  // 1. Register as Buyer with independent Buyer photo
+  const buyerEmail = `buyer.unified.${Date.now()}@portex.in`;
+  const buyerPhoto1 = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300';
+  const regBuyerRes = await registerPost(
+    new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'BUYER',
+        fullName: 'Aarav Buyer',
+        email: buyerEmail,
+        phone: `+91 98${String(Date.now()).slice(-8)}`,
+        password: 'password123',
+        city: 'Lucknow',
+        buyerPhotoUrl: buyerPhoto1,
+      }),
+    })
+  );
+  assert.equal(regBuyerRes.status, 201);
+  const regBuyerData = await regBuyerRes.json();
+  assert.deepEqual(regBuyerData.enabledRoles, ['BUYER']);
+  assert.equal(regBuyerData.buyerProfile.profilePhotoUrl, buyerPhoto1);
+  assert.equal(regBuyerData.sellerProfile, null);
+  const aaravToken = extractSession(regBuyerRes.headers.get('set-cookie'));
+  const aaravUserId = regBuyerData.user.id;
+
+  // Switching to SELLER before linking MUST fail with 403
+  const illegalSwitchRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({ action: 'switchRole', targetRole: 'SELLER' }),
+    })
+  );
+  assert.equal(illegalSwitchRes.status, 403);
+
+  // Save a Buyer delivery address to verify preservation during Become a Seller
+  const addrRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({
+        action: 'addAddress',
+        tag: 'Home',
+        line1: 'Sector 4, Gomti Nagar',
+        city: 'Lucknow',
+        pincode: '226010',
+        isDefault: true,
+      }),
+    })
+  );
+  assert.equal(addrRes.status, 200);
+
+  // 2. Existing Buyer -> Become a Seller under SAME userId with independent Seller photo & logo
+  const sellerPhoto1 = 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=300';
+  const shopLogo1 = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300';
+  const activateSellerRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({
+        action: 'activateSeller',
+        password: 'password123',
+        sellerType: 'BUSINESS',
+        storeName: 'Aarav Tech Studio',
+        storeDescription: 'Pre-owned workstations & monitors',
+        address: 'Hazratganj Market, Lucknow',
+        panNumber: 'ABCDE1234F',
+        identityDocNumber: '998877665544',
+        bankAccountNo: '112233445566',
+        bankIfsc: 'HDFC0000123',
+        upiId: 'aarav@okhdfcbank',
+        profilePhotoUrl: sellerPhoto1,
+        shopLogoUrl: shopLogo1,
+      }),
+    })
+  );
+  assert.equal(activateSellerRes.status, 200);
+  const activateSellerData = await activateSellerRes.json();
+  assert.equal(activateSellerData.user.id, aaravUserId);
+  assert.equal(activateSellerData.sellerProfile.userId, aaravUserId);
+  assert.equal(activateSellerData.sellerProfile.kycStatus, 'PENDING_REVIEW');
+  assert.equal(activateSellerData.sellerProfile.profilePhotoUrl, sellerPhoto1);
+  assert.equal(activateSellerData.sellerProfile.shopLogoUrl, shopLogo1);
+  assert.equal(activateSellerData.buyerProfile.profilePhotoUrl, buyerPhoto1);
+  assert.ok(activateSellerData.enabledRoles.includes('BUYER'));
+  assert.ok(activateSellerData.enabledRoles.includes('SELLER'));
+
+  // 3. Independent image update: updating Buyer photo must NOT affect Seller photo/logo, and vice versa
+  const buyerPhoto2 = 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300';
+  const updBuyerRes = await mePatch(
+    new Request('http://localhost/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({
+        buyerProfile: { displayName: 'Aarav Shopper', profilePhotoUrl: buyerPhoto2 },
+      }),
+    })
+  );
+  assert.equal(updBuyerRes.status, 200);
+
+  const sellerPhoto2 = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=300';
+  const updSellerRes = await sellerPatch(
+    new Request('http://localhost/api/seller', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({
+        storeDescription: 'Updated certified store description',
+        profilePhotoUrl: sellerPhoto2,
+      }),
+    })
+  );
+  assert.equal(updSellerRes.status, 200);
+
+  const meAfterImgs = await (
+    await meGet(new Request('http://localhost/api/auth/me', { headers: { cookie: `portex_session=${aaravToken}` } }))
+  ).json();
+  assert.equal(meAfterImgs.buyerProfile.displayName, 'Aarav Shopper');
+  assert.equal(meAfterImgs.buyerProfile.profilePhotoUrl, buyerPhoto2);
+  assert.equal(meAfterImgs.sellerProfile.profilePhotoUrl, sellerPhoto2);
+  assert.equal(meAfterImgs.sellerProfile.shopLogoUrl, shopLogo1);
+  assert.equal(meAfterImgs.addresses.length, 1, 'Saved Buyer delivery address preserved');
+
+  // Admin portal stays protected (403) even for dual Buyer+Seller account
+  const adminDenyRes = await adminOverviewPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: aaravUserId, decision: 'APPROVED' }),
+    })
+  );
+  assert.equal(adminDenyRes.status, 403);
+
+  // Admin approves Seller KYC -> user keeps BOTH profiles, now can publish listings even when active UI mode is switched
+  const dbNow = readPlatformDb();
+  const adminUser = dbNow.users.find(u => u.role === 'ADMIN')!;
+  const { signedToken: adminToken } = createSessionForUser(adminUser);
+  const approveKycRes = await adminOverviewPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${adminToken}` },
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: aaravUserId, decision: 'APPROVED' }),
+    })
+  );
+  assert.equal(approveKycRes.status, 200);
+
+  // 4. Common Login returns both roles and independent profiles; mode switch keeps session & data
+  const loginRes = await loginPost(
+    new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'password', identifier: buyerEmail, password: 'password123' }),
+    })
+  );
+  assert.equal(loginRes.status, 200);
+  const loginData = await loginRes.json();
+  assert.ok(loginData.enabledRoles.includes('BUYER'));
+  assert.ok(loginData.enabledRoles.includes('SELLER'));
+  assert.equal(loginData.buyerProfile.profilePhotoUrl, buyerPhoto2);
+  assert.equal(loginData.sellerProfile.profilePhotoUrl, sellerPhoto2);
+
+  const switchToSellerRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({ action: 'switchRole', targetRole: 'SELLER' }),
+    })
+  );
+  assert.equal(switchToSellerRes.status, 200);
+  const switchToSellerData = await switchToSellerRes.json();
+  assert.equal(switchToSellerData.user.role, 'SELLER');
+
+  // Publishing listing uses Seller's store avatar (sellerPhoto2), NOT Buyer's photo (buyerPhoto2)
+  const postRes = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({
+        title: `Studio Display ${Date.now()}`,
+        description: '5K Retina reference monitor',
+        price: 68000,
+        category: 'electronics',
+        weightKg: 9,
+      }),
+    })
+  );
+  assert.equal(postRes.status, 201);
+  const postData = await postRes.json();
+  assert.equal(postData.listing.sellerId, aaravUserId);
+  assert.equal(postData.listing.sellerAvatar, sellerPhoto2);
+
+  // Switch back to Buyer mode -> listing remains visible & Seller profile untouched
+  const switchToBuyerRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${aaravToken}` },
+      body: JSON.stringify({ action: 'switchRole', targetRole: 'BUYER' }),
+    })
+  );
+  assert.equal(switchToBuyerRes.status, 200);
+  const buyerTradeGet = await (await listingsGet(new Request('http://localhost/api/listings'))).json();
+  assert.ok(buyerTradeGet.listings.some((l: any) => l.id === postData.listing.id));
+
+  // 5. New Seller registration -> Activate Buyer Profile -> preserves Seller profile/KYC
+  const sellerOnlyEmail = `seller.only.${Date.now()}@portex.in`;
+  const regSellerRes = await registerPost(
+    new Request('http://localhost/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'SELLER',
+        sellerType: 'INDIVIDUAL',
+        fullName: 'Meera Store',
+        storeName: 'Meera Crafts',
+        email: sellerOnlyEmail,
+        phone: `+91 97${String(Date.now()).slice(-8)}`,
+        password: 'password123',
+        city: 'Lucknow',
+        sellerPhotoUrl: sellerPhoto1,
+        panNumber: 'MEERA1234P',
+        upiId: 'meera@upi',
+      }),
+    })
+  );
+  assert.equal(regSellerRes.status, 201);
+  const regSellerData = await regSellerRes.json();
+  assert.deepEqual(regSellerData.enabledRoles, ['SELLER']);
+  assert.equal(regSellerData.buyerProfile, null);
+  assert.equal(regSellerData.sellerProfile.profilePhotoUrl, sellerPhoto1);
+  const meeraToken = extractSession(regSellerRes.headers.get('set-cookie'));
+
+  const activateBuyerRes = await mePost(
+    new Request('http://localhost/api/auth/me', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${meeraToken}` },
+      body: JSON.stringify({
+        action: 'activateBuyer',
+        displayName: 'Meera Personal',
+        profilePhotoUrl: buyerPhoto1,
+        city: 'Lucknow',
+        pincode: '226010',
+      }),
+    })
+  );
+  assert.equal(activateBuyerRes.status, 200);
+  const activateBuyerData = await activateBuyerRes.json();
+  assert.equal(activateBuyerData.user.id, regSellerData.user.id);
+  assert.ok(activateBuyerData.enabledRoles.includes('SELLER'));
+  assert.ok(activateBuyerData.enabledRoles.includes('BUYER'));
+  assert.equal(activateBuyerData.buyerProfile.profilePhotoUrl, buyerPhoto1);
+  assert.equal(activateBuyerData.sellerProfile.profilePhotoUrl, sellerPhoto1);
+  assert.equal(activateBuyerData.sellerProfile.storeName, 'Meera Crafts');
+});

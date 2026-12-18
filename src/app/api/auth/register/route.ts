@@ -9,6 +9,7 @@ import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformD
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import type { DeliveryVehicleType, UserRole } from '@/types';
 import type {
+  BuyerProfileRecord,
   DriverPartnerRecord,
   KycDocumentRecord,
   PlatformUserRecord,
@@ -60,6 +61,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const defaultAvatar =
+      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80';
+    const buyerPhoto =
+      typeof body.buyerPhotoUrl === 'string' && body.buyerPhotoUrl.trim()
+        ? body.buyerPhotoUrl.trim()
+        : typeof body.avatarUrl === 'string' && body.avatarUrl.trim()
+        ? body.avatarUrl.trim()
+        : defaultAvatar;
+    const sellerPhoto =
+      typeof body.sellerPhotoUrl === 'string' && body.sellerPhotoUrl.trim()
+        ? body.sellerPhotoUrl.trim()
+        : typeof body.profilePhotoUrl === 'string' && body.profilePhotoUrl.trim()
+        ? body.profilePhotoUrl.trim()
+        : undefined;
+    const shopLogo =
+      typeof body.shopLogoUrl === 'string' && body.shopLogoUrl.trim()
+        ? body.shopLogoUrl.trim()
+        : undefined;
+
     const nowIso = new Date().toISOString();
     const userId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const newUser: PlatformUserRecord = {
@@ -68,10 +88,9 @@ export async function POST(request: Request) {
       phone,
       fullName,
       passwordHash: hashPassword(password),
-      avatarUrl:
-        body.avatarUrl ||
-        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=250&q=80',
+      avatarUrl: role === 'SELLER' ? (sellerPhoto || body.avatarUrl || defaultAvatar) : buyerPhoto,
       role,
+      enabledRoles: [role],
       city,
       isVerified: role === 'BUYER' || role === 'ENTERPRISE',
       phoneVerified: Boolean(body.phoneVerified),
@@ -90,7 +109,29 @@ export async function POST(request: Request) {
 
     let driverProfile: DriverPartnerRecord | null = null;
     let sellerProfile: SellerPartnerRecord | null = null;
+    let buyerProfile: BuyerProfileRecord | null = null;
     const kycDocs: KycDocumentRecord[] = [];
+
+    if (role === 'BUYER' || role === 'ENTERPRISE' || body.activateBuyerToo === true) {
+      if (!newUser.enabledRoles?.includes('BUYER') && role !== 'ENTERPRISE') {
+        newUser.enabledRoles = Array.from(new Set([...(newUser.enabledRoles || [role]), 'BUYER' as UserRole]));
+      }
+      buyerProfile = {
+        id: `byr_${userId}`,
+        userId,
+        displayName: String(body.buyerName || fullName).trim(),
+        profilePhotoUrl: buyerPhoto,
+        contactEmail: email,
+        contactPhone: phone,
+        city,
+        state: body.state ? String(body.state).trim() : undefined,
+        pincode: body.pincode ? String(body.pincode).trim() : undefined,
+        preferredPayment: 'UPI',
+        savedProductIds: [],
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+    }
 
     if (role === 'DRIVER') {
       const vehicleType = (body.vehicleType || 'TATA_ACE_MINI_TRUCK') as DeliveryVehicleType;
@@ -174,12 +215,27 @@ export async function POST(request: Request) {
     }
 
     if (role === 'SELLER') {
+      const sellerType = body.sellerType === 'BUSINESS' ? 'BUSINESS' : 'INDIVIDUAL';
       sellerProfile = {
         id: `sel_${Date.now()}`,
         userId,
-        storeName: String(body.storeName || `${fullName}'s Store`),
+        storeName: String(body.storeName || `${fullName}'s Store`).trim(),
+        sellerType,
+        storeDescription: body.storeDescription ? String(body.storeDescription).trim() : undefined,
+        businessCategory: body.businessCategory ? String(body.businessCategory).trim() : undefined,
         badgeType: 'PENDING_KYC_SELLER',
         kycStatus: 'PENDING_REVIEW',
+        address: body.address ? String(body.address).trim() : undefined,
+        city,
+        state: body.state ? String(body.state).trim() : undefined,
+        pincode: body.pincode ? String(body.pincode).trim() : undefined,
+        businessEmail: body.businessEmail ? String(body.businessEmail).trim().toLowerCase() : email,
+        contactPhone: body.contactPhone ? String(body.contactPhone).trim() : phone,
+        website: body.website ? String(body.website).trim() : undefined,
+        profilePhotoUrl: sellerPhoto || newUser.avatarUrl,
+        shopLogoUrl: shopLogo,
+        identityDocType: String(body.identityDocType || 'AADHAAR'),
+        identityDocNumber: body.identityDocNumber ? String(body.identityDocNumber).trim() : undefined,
         panNumber: String(body.panNumber || 'PENDING').toUpperCase(),
         gstin: body.gstin ? String(body.gstin).toUpperCase() : undefined,
         bankAccountNo: String(body.bankAccountNo || ''),
@@ -189,13 +245,40 @@ export async function POST(request: Request) {
         totalRevenue: 0,
         responseRate: 100,
         trustScore: 85,
+        createdAt: nowIso,
+        updatedAt: nowIso,
       };
+
+      const sellerPan = String(body.panNumber || '').trim().toUpperCase();
+      if (sellerPan) {
+        kycDocs.push({
+          id: `kyc_sel_pan_${Date.now()}`,
+          userId,
+          docType: 'SELLER_PAN_CARD',
+          docNumber: sellerPan,
+          fileUrl: body.businessDocUrl ? String(body.businessDocUrl) : '',
+          status: 'PENDING_REVIEW',
+          createdAt: nowIso,
+        });
+      }
+      if (body.identityDocNumber) {
+        kycDocs.push({
+          id: `kyc_sel_id_${Date.now() + 1}`,
+          userId,
+          docType: `SELLER_IDENTITY_${sellerProfile.identityDocType || 'ID'}`,
+          docNumber: String(body.identityDocNumber).trim(),
+          fileUrl: body.identityDocUrl ? String(body.identityDocUrl) : '',
+          status: 'PENDING_REVIEW',
+          createdAt: nowIso,
+        });
+      }
     }
 
     mutatePlatformDb(db => {
       db.users.unshift(newUser);
       if (driverProfile) db.drivers.unshift(driverProfile);
       if (sellerProfile) db.sellers.unshift(sellerProfile);
+      if (buyerProfile) db.buyerProfiles.unshift(buyerProfile);
       if (kycDocs.length > 0) db.kycDocuments.unshift(...kycDocs);
 
       db.userSubscriptions.push({
@@ -229,6 +312,8 @@ export async function POST(request: Request) {
       {
         success: true,
         user: sanitizeUser(newUser),
+        enabledRoles: newUser.enabledRoles,
+        buyerProfile,
         driverProfile,
         sellerProfile,
         pendingApproval: role === 'DRIVER' || role === 'SELLER',

@@ -120,10 +120,10 @@ export async function POST(request: Request) {
           : ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80'],
       sellerId: auth.user.id,
       sellerName: auth.user.fullName,
-      sellerAvatar: auth.user.avatarUrl,
+      sellerAvatar: sellerRec?.profilePhotoUrl || sellerRec?.shopLogoUrl || auth.user.avatarUrl,
       sellerRating: 4.9,
       sellerIsVerified: auth.user.isVerified || isApprovedSeller,
-      sellerPhone: auth.user.phone,
+      sellerPhone: sellerRec?.contactPhone || auth.user.phone,
       location: body.location || {
         address: 'Gomti Nagar, Lucknow, UP',
         city: auth.user.city || 'Lucknow',

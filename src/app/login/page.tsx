@@ -30,6 +30,7 @@ import {
 import { usePortex } from '@/lib/store/portexStore';
 import { User, UserIntent, DeliveryVehicleType, UserRole } from '@/types';
 import { GoogleLogo } from '@/components/auth/GoogleAccountChooserModal';
+import { compressImageFile } from '@/lib/utils/imageUpload';
 import confetti from 'canvas-confetti';
 
 function LoginForm() {
@@ -77,10 +78,16 @@ function LoginForm() {
   const [businessName, setBusinessName] = useState('');
   const [gstin, setGstin] = useState('');
   const [sellerStoreName, setSellerStoreName] = useState('');
+  const [sellerType, setSellerType] = useState<'INDIVIDUAL' | 'BUSINESS'>('INDIVIDUAL');
+  const [sellerDescription, setSellerDescription] = useState('');
+  const [sellerAddress, setSellerAddress] = useState('');
   const [sellerUpi, setSellerUpi] = useState('');
   const [sellerPan, setSellerPan] = useState('');
   const [sellerBankAcc, setSellerBankAcc] = useState('');
   const [sellerBankIfsc, setSellerBankIfsc] = useState('');
+  const [buyerPhotoUrl, setBuyerPhotoUrl] = useState('');
+  const [sellerPhotoUrl, setSellerPhotoUrl] = useState('');
+  const [shopLogoUrl, setShopLogoUrl] = useState('');
   const [driverVehicle, setDriverVehicle] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
   const [driverVehicleModel, setDriverVehicleModel] = useState('');
   const [driverAadhaar, setDriverAadhaar] = useState('');
@@ -123,19 +130,30 @@ function LoginForm() {
     }
   };
 
-  const syncServerUserToClient = (serverUser: any, fallbackRole?: UserRole): User => ({
-    id: serverUser.id,
-    name: serverUser.fullName || serverUser.name || 'Portex User',
-    email: serverUser.email,
-    phone: serverUser.phone,
-    role: serverUser.role || fallbackRole || 'BUYER',
-    avatar: serverUser.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
-    city: serverUser.city || 'Lucknow',
-    isVerified: Boolean(serverUser.isVerified),
-    rating: 4.9,
-    totalDeals: 10,
-    userIntent: serverUser.role === 'DRIVER' || serverUser.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
-  });
+  const syncServerUserToClient = (serverData: any, fallbackRole?: UserRole): User => {
+    const serverUser = serverData?.user || serverData;
+    return {
+      id: serverUser.id,
+      name: serverUser.fullName || serverUser.name || 'Portex User',
+      email: serverUser.email,
+      phone: serverUser.phone,
+      role: serverUser.role || fallbackRole || 'BUYER',
+      enabledRoles:
+        serverData?.enabledRoles ||
+        serverUser.enabledRoles ||
+        [serverUser.role || fallbackRole || 'BUYER'],
+      avatar:
+        serverUser.avatarUrl ||
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
+      city: serverUser.city || 'Lucknow',
+      isVerified: Boolean(serverUser.isVerified),
+      rating: 4.9,
+      totalDeals: 10,
+      userIntent: serverUser.role === 'DRIVER' || serverUser.role === 'ENTERPRISE' ? 'PORTER_PARCEL' : 'ALL_IN_ONE',
+      buyerProfile: serverData?.buyerProfile ?? null,
+      sellerProfile: serverData?.sellerProfile ?? null,
+    };
+  };
 
   // Real Backend One-Tap Demo Login (authenticates with signed HTTP-only cookie)
   const handleQuickDemoLogin = async (email: string, password: string, demo2fa?: string) => {
@@ -157,7 +175,7 @@ function LoginForm() {
         setErrorMessage(data.error || 'Demo login failed.');
         return;
       }
-      const mapped = syncServerUserToClient(data.user);
+      const mapped = syncServerUserToClient(data);
       loginUser(mapped);
       confetti({ particleCount: 65, spread: 70, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
@@ -204,7 +222,7 @@ function LoginForm() {
         setErrorMessage(data.error || 'Google authentication failed.');
         return;
       }
-      const mapped = syncServerUserToClient(data.user);
+      const mapped = syncServerUserToClient(data);
       loginUser(mapped);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
@@ -243,7 +261,7 @@ function LoginForm() {
         setErrorMessage(data.error || 'Invalid credentials.');
         return;
       }
-      const mapped = syncServerUserToClient(data.user);
+      const mapped = syncServerUserToClient(data);
       loginUser(mapped);
       confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
@@ -300,7 +318,7 @@ function LoginForm() {
         setErrorMessage(data.error || 'OTP verification failed.');
         return;
       }
-      const mapped = syncServerUserToClient(data.user);
+      const mapped = syncServerUserToClient(data);
       loginUser(mapped);
       confetti({ particleCount: 65, spread: 75, origin: { y: 0.6 } });
       window.location.assign(getRoleDestination(mapped.role));
@@ -352,6 +370,12 @@ function LoginForm() {
           businessName: businessName || undefined,
           gstin: gstin || undefined,
           storeName: sellerStoreName || undefined,
+          sellerType: selectedRole === 'SELLER' ? sellerType : undefined,
+          storeDescription: sellerDescription || undefined,
+          address: sellerAddress || undefined,
+          buyerPhotoUrl: selectedRole === 'BUYER' && buyerPhotoUrl ? buyerPhotoUrl : undefined,
+          sellerPhotoUrl: selectedRole === 'SELLER' && sellerPhotoUrl ? sellerPhotoUrl : undefined,
+          shopLogoUrl: selectedRole === 'SELLER' && shopLogoUrl ? shopLogoUrl : undefined,
           upiId: sellerUpi || undefined,
           panNumber: selectedRole === 'DRIVER' ? driverPan : sellerPan,
           bankAccountNo: selectedRole === 'DRIVER' ? driverBankAcc : sellerBankAcc,
@@ -373,7 +397,7 @@ function LoginForm() {
         setErrorMessage(data.error || 'Registration failed.');
         return;
       }
-      const mapped = syncServerUserToClient(data.user, selectedRole);
+      const mapped = syncServerUserToClient(data, selectedRole);
       registerUser(mapped);
       confetti({ particleCount: 95, spread: 85, origin: { y: 0.6 } });
       if (data.pendingApproval) {
@@ -1337,8 +1361,60 @@ function LoginForm() {
                   </div>
                 )}
 
+                {selectedRole === 'BUYER' && (
+                  <div className="p-3 bg-blue-50/60 dark:bg-blue-950/20 rounded-xl border border-blue-500/20 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      {buyerPhotoUrl ? (
+                        <img src={buyerPhotoUrl} alt="Buyer photo" className="w-10 h-10 rounded-xl object-cover border border-blue-400" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-slate-800 flex items-center justify-center text-blue-600 text-xs font-bold">
+                          Photo
+                        </div>
+                      )}
+                      <div>
+                        <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Buyer Profile Photo (Optional)</div>
+                        <div className="text-[10px] text-slate-500">Personal photo stored independently for your Buyer profile</div>
+                      </div>
+                    </div>
+                    <label className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer shrink-0">
+                      {buyerPhotoUrl ? 'Change' : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async e => {
+                          const f = e.target.files?.[0];
+                          if (f) {
+                            const url = await compressImageFile(f, 400, 400, 0.85);
+                            setBuyerPhotoUrl(url);
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+
                 {selectedRole === 'SELLER' && (
                   <div className="p-3 bg-purple-50/60 dark:bg-purple-950/20 rounded-xl border border-purple-500/20 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="sm:col-span-2 flex items-center justify-between gap-2 pb-1">
+                      <span className="text-[11px] font-extrabold text-purple-700 dark:text-purple-300 uppercase">Seller Account Type</span>
+                      <div className="flex gap-1.5">
+                        {(['INDIVIDUAL', 'BUSINESS'] as const).map(t => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setSellerType(t)}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                              sellerType === t
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                            }`}
+                          >
+                            {t === 'INDIVIDUAL' ? 'Individual Seller' : 'Business Seller'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
                         Store / Brand Display Name *
@@ -1379,7 +1455,7 @@ function LoginForm() {
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Bank Account / IFSC
+                        Bank Account Number
                       </label>
                       <input
                         type="text"
@@ -1388,6 +1464,50 @@ function LoginForm() {
                         placeholder="Account Number"
                         className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
                       />
+                    </div>
+                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input
+                        type="text"
+                        value={sellerAddress}
+                        onChange={e => setSellerAddress(e.target.value)}
+                        placeholder="Store / Pickup Address"
+                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                      />
+                      <input
+                        type="text"
+                        value={sellerDescription}
+                        onChange={e => setSellerDescription(e.target.value)}
+                        placeholder="About Seller / Store Description"
+                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div className="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1">
+                      <label className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold cursor-pointer">
+                        {sellerPhotoUrl ? '✓ Seller Photo Set' : 'Upload Seller Profile Photo'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async e => {
+                            const f = e.target.files?.[0];
+                            if (f) setSellerPhotoUrl(await compressImageFile(f, 400, 400, 0.85));
+                          }}
+                        />
+                      </label>
+                      {sellerType === 'BUSINESS' && (
+                        <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-400/60 text-purple-700 dark:text-purple-300 text-[11px] font-bold cursor-pointer">
+                          {shopLogoUrl ? '✓ Business Logo Set' : 'Upload Business Logo'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async e => {
+                              const f = e.target.files?.[0];
+                              if (f) setShopLogoUrl(await compressImageFile(f, 400, 400, 0.85));
+                            }}
+                          />
+                        </label>
+                      )}
                     </div>
                   </div>
                 )}

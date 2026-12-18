@@ -48,6 +48,10 @@ export default function Navbar() {
     setUserRole,
     currentUser,
     isLoggedIn,
+    enabledRoles,
+    buyerProfile,
+    sellerProfile,
+    switchProfileMode,
     deliveries,
     conversations,
     listings,
@@ -93,7 +97,18 @@ export default function Navbar() {
     if (isLoggedIn) {
       loadNotifications();
       const timer = setInterval(loadNotifications, 12000);
-      return () => clearInterval(timer);
+      const activeDisplayName =
+    userRole === 'SELLER'
+      ? sellerProfile?.storeName || currentUser.name
+      : buyerProfile?.displayName || currentUser.name;
+  const activeDisplayAvatar =
+    userRole === 'SELLER'
+      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+  const hasDualBuyerSeller =
+    enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER');
+
+  return () => clearInterval(timer);
     }
   }, [isLoggedIn, loadNotifications]);
 
@@ -103,7 +118,18 @@ export default function Navbar() {
       setDeferredPrompt(e);
     };
     window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    const activeDisplayName =
+    userRole === 'SELLER'
+      ? sellerProfile?.storeName || currentUser.name
+      : buyerProfile?.displayName || currentUser.name;
+  const activeDisplayAvatar =
+    userRole === 'SELLER'
+      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+  const hasDualBuyerSeller =
+    enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER');
+
+  return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
   // Close dropdowns on outside click
@@ -120,7 +146,18 @@ export default function Navbar() {
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    const activeDisplayName =
+    userRole === 'SELLER'
+      ? sellerProfile?.storeName || currentUser.name
+      : buyerProfile?.displayName || currentUser.name;
+  const activeDisplayAvatar =
+    userRole === 'SELLER'
+      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+  const hasDualBuyerSeller =
+    enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER');
+
+  return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   // Close mobile drawer on route change
@@ -189,6 +226,17 @@ export default function Navbar() {
     ADMIN: { title: 'Admin Console', color: 'bg-sky-600', badge: 'Operations', desc: 'Platform GMV, KYC & GST settings' },
     ENTERPRISE: { title: 'PORTEX Services', color: 'bg-indigo-700', badge: 'Business', desc: 'Bulk freight, B2B contracts & GST invoicing' },
   };
+
+  const activeDisplayName =
+    userRole === 'SELLER'
+      ? sellerProfile?.storeName || currentUser.name
+      : buyerProfile?.displayName || currentUser.name;
+  const activeDisplayAvatar =
+    userRole === 'SELLER'
+      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+  const hasDualBuyerSeller =
+    enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER');
 
   return (
     <>
@@ -269,7 +317,18 @@ export default function Navbar() {
               { href: '/maps', label: 'Maps' },
             ].map(item => {
               const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-              return (
+              const activeDisplayName =
+    userRole === 'SELLER'
+      ? sellerProfile?.storeName || currentUser.name
+      : buyerProfile?.displayName || currentUser.name;
+  const activeDisplayAvatar =
+    userRole === 'SELLER'
+      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
+      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
+  const hasDualBuyerSeller =
+    enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER');
+
+  return (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -441,8 +500,8 @@ export default function Navbar() {
                 >
                   <div className="relative flex-shrink-0">
                     <img
-                      src={currentUser.avatar}
-                      alt={currentUser.name}
+                      src={activeDisplayAvatar}
+                      alt={activeDisplayName}
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80';
                       }}
@@ -455,7 +514,7 @@ export default function Navbar() {
 
                   <div className="hidden sm:flex flex-col text-left leading-tight">
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate max-w-[85px]">
-                      {currentUser.name.split(' ')[0]}
+                      {activeDisplayName.split(' ')[0]}
                     </span>
                     <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">
                       {roleMeta[userRole].title}
@@ -470,13 +529,13 @@ export default function Navbar() {
                     {/* User Profile Header */}
                     <div className="p-3 bg-gradient-to-br from-indigo-50/70 to-sky-50/70 dark:from-slate-800/80 dark:to-indigo-950/60 rounded-xl mb-2 flex items-center gap-3">
                       <img
-                        src={currentUser.avatar}
-                        alt={currentUser.name}
+                        src={activeDisplayAvatar}
+                        alt={activeDisplayName}
                         className="w-10 h-10 rounded-xl object-cover"
                       />
                       <div className="min-w-0 flex-1">
                         <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">
-                          {currentUser.name}
+                          {activeDisplayName}
                         </h4>
                         <p className="text-[11px] text-slate-500 truncate">{currentUser.email}</p>
                         <span className="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.2 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
@@ -484,6 +543,45 @@ export default function Navbar() {
                         </span>
                       </div>
                     </div>
+
+                    {hasDualBuyerSeller && (
+                      <div className="grid grid-cols-2 gap-1 p-1 mb-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await switchProfileMode('BUYER');
+                            if (ok) {
+                              setShowProfileDropdown(false);
+                              router.push('/marketplace');
+                            }
+                          }}
+                          className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            userRole === 'BUYER'
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Buyer Mode
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await switchProfileMode('SELLER');
+                            if (ok) {
+                              setShowProfileDropdown(false);
+                              router.push('/dashboard?tab=listings');
+                            }
+                          }}
+                          className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            userRole === 'SELLER'
+                              ? 'bg-violet-600 text-white shadow-xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          Seller Mode
+                        </button>
+                      </div>
+                    )}
 
                     <div className="space-y-1">
                       <Link

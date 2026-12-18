@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   attachSessionCookies,
   createSessionForUser,
+  getEffectiveRoles,
   issueOtpCode,
   OTP_CHALLENGE_COOKIE_NAME,
   sanitizeUser,
@@ -124,12 +125,16 @@ export async function POST(request: Request) {
 
     const driverProfile = db.drivers.find(d => d.userId === user.id) || null;
     const sellerProfile = db.sellers.find(s => s.userId === user.id) || null;
+    const buyerProfile = db.buyerProfiles.find(b => b.userId === user.id) || null;
+    const enabledRoles = getEffectiveRoles(user, db);
     const { signedToken } = createSessionForUser(user, request);
     await flushPlatformDbToCloud();
 
     const res = NextResponse.json({
       success: true,
-      user: sanitizeUser(user),
+      user: sanitizeUser(user, db),
+      enabledRoles,
+      buyerProfile,
       driverProfile,
       sellerProfile,
     });

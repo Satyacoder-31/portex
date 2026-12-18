@@ -58,6 +58,22 @@ export interface SavedPaymentMethodRecord {
   isDefault: boolean;
 }
 
+export interface BuyerProfileRecord {
+  id: string;
+  userId: string;
+  displayName: string;
+  profilePhotoUrl: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  preferredPayment?: 'UPI' | 'COD' | 'CARD' | 'NETBANKING';
+  savedProductIds?: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PlatformUserRecord {
   id: string;
   email: string;
@@ -66,6 +82,7 @@ export interface PlatformUserRecord {
   passwordHash: string;
   avatarUrl: string;
   role: UserRole;
+  enabledRoles?: UserRole[];
   city: string;
   isVerified: boolean;
   phoneVerified: boolean;
@@ -206,10 +223,20 @@ export interface SellerPartnerRecord {
   id: string;
   userId: string;
   storeName: string;
+  sellerType?: 'INDIVIDUAL' | 'BUSINESS';
+  storeDescription?: string;
+  businessCategory?: string;
   badgeType: string;
   kycStatus: KycApprovalStatus;
   address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  businessEmail?: string;
+  contactPhone?: string;
+  website?: string;
   profilePhotoUrl?: string;
+  shopLogoUrl?: string;
   identityDocType?: string;
   identityDocNumber?: string;
   identityDocUrl?: string;
@@ -226,6 +253,8 @@ export interface SellerPartnerRecord {
   totalRevenue: number;
   responseRate: number;
   trustScore: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface VehicleCategoryConfig {

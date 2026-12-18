@@ -12,6 +12,8 @@ import {
   DeliveryStatusStage,
   DeliveryVehicleType,
   ListingStatus,
+  BuyerProfile,
+  SellerProfileSummary,
 } from '@/types';
 import {
   INITIAL_LISTINGS,
@@ -154,6 +156,13 @@ interface PortexStoreContextType {
   loginUser: (user: User) => void;
   logoutUser: () => void;
   updateUserProfile: (updates: Partial<User>) => void;
+  enabledRoles: UserRole[];
+  buyerProfile: BuyerProfile | null;
+  sellerProfile: SellerProfileSummary | null;
+  setBuyerProfile: (profile: BuyerProfile | null) => void;
+  setSellerProfile: (profile: SellerProfileSummary | null) => void;
+  refreshAuthContext: () => Promise<void>;
+  switchProfileMode: (targetRole: 'BUYER' | 'SELLER') => Promise<boolean>;
 
   // Google Multi-Account Management
   googleAccounts: User[];
@@ -199,6 +208,9 @@ const PortexContext = createContext<PortexStoreContextType | undefined>(undefine
 export function PortexProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<User>(CURRENT_USER);
   const [userRole, setUserRole] = useState<UserRole>('BUYER');
+  const [enabledRoles, setEnabledRoles] = useState<UserRole[]>(['BUYER']);
+  const [buyerProfile, setBuyerProfile] = useState<BuyerProfile | null>(null);
+  const [sellerProfile, setSellerProfile] = useState<SellerProfileSummary | null>(null);
   const [listings, setListings] = useState<Listing[]>(INITIAL_LISTINGS);
   const [favorites, setFavorites] = useState<string[]>(['lst-101']);
   const [deliveries, setDeliveries] = useState<DeliveryBooking[]>(INITIAL_DELIVERIES);
@@ -228,7 +240,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     setDriverVehicleTypeState(type);
     try {
       localStorage.setItem('portex_driver_vehicle', type);
-    } catch {}
+    } catch { }
     showToast(`Driver vehicle set to: ${type.replace(/_/g, ' ')}`);
   };
 
@@ -454,7 +466,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           setIsLoggedIn(false);
           try {
             localStorage.setItem('portex-is-logged-in', 'false');
-          } catch {}
+          } catch { }
         }
       } catch {
         // ignore network hydration error
@@ -522,15 +534,15 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       if (e.key === 'portex_deliveries' && e.newValue) {
         try {
           setDeliveries(JSON.parse(e.newValue));
-        } catch {}
+        } catch { }
       } else if (e.key === 'portex_listings' && e.newValue) {
         try {
           setListings(dedupeListingsById(JSON.parse(e.newValue)));
-        } catch {}
+        } catch { }
       } else if (e.key === 'portex_incoming_dispatch' && e.newValue) {
         try {
           setIncomingJob(JSON.parse(e.newValue));
-        } catch {}
+        } catch { }
       }
     };
 
@@ -581,7 +593,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     setRegisteredUsers(prev => {
       const existingIdx = prev.findIndex(
         u => (u.email && u.email.toLowerCase() === userData.email.toLowerCase()) ||
-             (u.phone && u.phone === userData.phone)
+          (u.phone && u.phone === userData.phone)
       );
       let updated: User[];
       if (existingIdx >= 0) {
@@ -611,6 +623,13 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     persistUserDirectorySync(user);
     setCurrentUser(user);
     if (user.role) setUserRole(user.role);
+    setEnabledRoles(
+      Array.isArray(user.enabledRoles) && user.enabledRoles.length > 0
+        ? user.enabledRoles
+        : [user.role || 'BUYER']
+    );
+    if (user.buyerProfile !== undefined) setBuyerProfile(user.buyerProfile);
+    if (user.sellerProfile !== undefined) setSellerProfile(user.sellerProfile);
     setIsLoggedIn(true);
 
     // Ensure user is also saved in directory
@@ -730,13 +749,16 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
 
   const logoutUser = () => {
     try {
-      fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allSessions: false }) }).catch(() => {});
+      fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allSessions: false }) }).catch(() => { });
       localStorage.setItem('portex-is-logged-in', 'false');
       localStorage.removeItem('portex-current-user');
     } catch {
       // ignore
     }
     setIsLoggedIn(false);
+    setBuyerProfile(null);
+    setSellerProfile(null);
+    setEnabledRoles([]);
     showToast('Logged out. You have signed out successfully.');
     if (typeof window !== 'undefined') {
       window.location.href = '/login';
@@ -930,7 +952,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           setIsLoggedIn(false);
           try {
             localStorage.setItem('portex-is-logged-in', 'false');
-          } catch {}
+          } catch { }
         }
       } catch {
         // ignore network hydration error
@@ -992,7 +1014,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             const merged = [...localPending, ...serverListings];
             try {
               localStorage.setItem('portex_listings', JSON.stringify(merged));
-            } catch {}
+            } catch { }
             return merged;
           });
         }
@@ -1009,7 +1031,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             const merged = [...localOnly, ...serverDeliveries];
             try {
               localStorage.setItem('portex_deliveries', JSON.stringify(merged));
-            } catch {}
+            } catch { }
             return merged;
           });
         }
@@ -1082,11 +1104,20 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           };
           setCurrentUser(mappedUser);
           setUserRole(d.user.role);
+          setEnabledRoles(
+            Array.isArray(d.enabledRoles) && d.enabledRoles.length > 0
+              ? d.enabledRoles
+              : Array.isArray(d.user.enabledRoles) && d.user.enabledRoles.length > 0
+              ? d.user.enabledRoles
+              : [d.user.role]
+          );
+          setBuyerProfile(d.buyerProfile || null);
+          setSellerProfile(d.sellerProfile || null);
           setIsLoggedIn(true);
           void syncFromServer();
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     let sse: EventSource | null = null;
     try {
@@ -1098,16 +1129,16 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           if (evt?.payload) {
             syncFromServer();
           }
-        } catch {}
+        } catch { }
       });
       sse.addEventListener('notification:new', (e: MessageEvent) => {
         try {
           const evt = JSON.parse(e.data);
           if (evt?.payload?.title) showToast(evt.payload.title);
           void syncFromServer();
-        } catch {}
+        } catch { }
       });
-    } catch {}
+    } catch { }
 
     return () => {
       window.removeEventListener('focus', handleFocus);
@@ -1181,7 +1212,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newListing),
         })
-          .catch(() => {})
+          .catch(() => { })
           .finally(() => {
             pendingLocalListingIdsRef.current.delete(newListing.id);
           });
@@ -1236,7 +1267,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       });
       try {
         localStorage.setItem('portex_listings', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       broadcastSync('LISTINGS_UPDATED', { listings: updated });
       return updated;
     });
@@ -1270,8 +1301,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id, ...partial }),
-        }).catch(() => {});
-      } catch {}
+        }).catch(() => { });
+      } catch { }
     }
   };
 
@@ -1289,8 +1320,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
 
     if (typeof window !== 'undefined') {
       try {
-        fetch(`/api/listings?id=${id}`, { method: 'DELETE' }).catch(() => {});
-      } catch {}
+        fetch(`/api/listings?id=${id}`, { method: 'DELETE' }).catch(() => { });
+      } catch { }
     }
 
     showToast('Listing removed from your catalog and buyer marketplace.');
@@ -1345,7 +1376,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       const updated = [newBooking, ...prev];
       try {
         localStorage.setItem('portex_deliveries', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
 
@@ -1355,8 +1386,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newBooking),
-        }).catch(() => {});
-      } catch {}
+        }).catch(() => { });
+      } catch { }
     }
 
     // Mark associated product as SOLD so it no longer shows in buyer feeds
@@ -1365,7 +1396,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         const updated = prev.map(l => (l.id === booking.listingId ? { ...l, status: 'SOLD' as const } : l));
         try {
           localStorage.setItem('portex_listings', JSON.stringify(updated));
-        } catch {}
+        } catch { }
         broadcastSync('LISTINGS_UPDATED', { listings: updated });
         return updated;
       });
@@ -1387,7 +1418,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     setIncomingJob(incomingJobData);
     try {
       localStorage.setItem('portex_incoming_dispatch', JSON.stringify(incomingJobData));
-    } catch {}
+    } catch { }
 
     broadcastSync('NEW_DISPATCH_REQUEST', { booking: newBooking, job: incomingJobData });
     showToast(`🚀 Delivery Dispatched! Tracking: ${trackingNumber}. Broadcasted to drivers.`);
@@ -1499,7 +1530,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       });
       try {
         localStorage.setItem('portex_deliveries', JSON.stringify(updated));
-      } catch {}
+      } catch { }
 
       // If delivery is complete, settle records and ensure listing is marked SOLD
       if (newStage === 'DELIVERED') {
@@ -1509,7 +1540,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             const lUpdated = lPrev.map(l => (l.id === deliveredItem.listingId ? { ...l, status: 'SOLD' as const } : l));
             try {
               localStorage.setItem('portex_listings', JSON.stringify(lUpdated));
-            } catch {}
+            } catch { }
             broadcastSync('LISTINGS_UPDATED', { listings: lUpdated });
             return lUpdated;
           });
@@ -1534,8 +1565,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, status: newStage }),
-          }).catch(() => {});
-        } catch {}
+          }).catch(() => { });
+        } catch { }
       }
 
       return updated;
@@ -1548,14 +1579,14 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       vehicleType === 'TWO_WHEELER'
         ? '2-Wheeler (Express Bike)'
         : vehicleType === 'THREE_WHEELER_AUTO'
-        ? '3-Wheeler Auto Tempo'
-        : 'Tata Ace (Chota Hathi Mini Truck)';
+          ? '3-Wheeler Auto Tempo'
+          : 'Tata Ace (Chota Hathi Mini Truck)';
 
     setDeliveries(prev => {
       const updated = prev.map(d => (d.id === id ? { ...d, vehicleType, vehicleName: vehName } : d));
       try {
         localStorage.setItem('portex_deliveries', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
     showToast(`Admin updated shipping vehicle to: ${vehName}`);
@@ -1594,16 +1625,16 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       (driverVehicleType === 'TWO_WHEELER'
         ? 'UP32 EZ 1024'
         : driverVehicleType === 'THREE_WHEELER_AUTO'
-        ? 'UP32 AT 8841'
-        : 'UP32 EZ 4912');
+          ? 'UP32 AT 8841'
+          : 'UP32 EZ 4912');
 
     const driverModel =
       (driver as any)?.vehicleModel ||
       (driverVehicleType === 'TWO_WHEELER'
         ? '2-Wheeler (Hero Nyx Cargo Bike)'
         : driverVehicleType === 'THREE_WHEELER_AUTO'
-        ? '3-Wheeler Auto (Bajaj Maxima)'
-        : 'Tata Ace Gold CNG');
+          ? '3-Wheeler Auto (Bajaj Maxima)'
+          : 'Tata Ace Gold CNG');
 
     let tripFare = 350;
 
@@ -1632,7 +1663,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       });
       try {
         localStorage.setItem('portex_deliveries', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
 
@@ -1645,7 +1676,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     setIncomingJob(null);
     try {
       localStorage.removeItem('portex_incoming_dispatch');
-    } catch {}
+    } catch { }
 
     broadcastSync('DELIVERY_ACCEPTED', {
       deliveryId,
@@ -1659,7 +1690,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'respond', deliveryId, decision: 'ACCEPT' }),
-    }).catch(() => {});
+    }).catch(() => { });
 
     showToast(`Trip accepted! Assigned to you with ${driverModel}. Proceed to pickup.`);
     return true;
@@ -1682,7 +1713,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ otpType: 'PICKUP', otp: cleanOtp }),
-      }).catch(() => {});
+      }).catch(() => { });
       updateDeliveryStatus(id, 'IN_TRANSIT');
       showToast('Pickup OTP Verified! Ride started & Ola Maps Live Turn-by-Turn Navigation active.');
       return true;
@@ -1693,7 +1724,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ otpType: 'DELIVERY', otp: cleanOtp, receiverName: booking.drop.contactName }),
-      }).catch(() => {});
+      }).catch(() => { });
       updateDeliveryStatus(id, 'DELIVERED');
       showToast('Delivery OTP Verified! Ride completed & permanent delivery record saved.');
       return true;
@@ -1717,7 +1748,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       });
       try {
         localStorage.setItem('portex_deliveries', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
     showToast('Digital Proof of Delivery (POD) recorded!');
@@ -1873,7 +1904,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           imageUrl,
           offerAmount,
         }),
-      }).catch(() => {});
+      }).catch(() => { });
     }
   };
 
@@ -1883,7 +1914,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('portex_admin_auto_message_enabled', String(enabled));
       localStorage.setItem('portex_admin_auto_message_text', text);
-    } catch {}
+    } catch { }
     showToast(enabled ? 'Auto-message enabled with updated template!' : 'Auto-message disabled. Manual replies only.');
   };
 
@@ -1906,7 +1937,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       };
       try {
         localStorage.setItem('portex_messages', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
 
@@ -1916,7 +1947,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       );
       try {
         localStorage.setItem('portex_conversations', JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
 
@@ -1960,7 +1991,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           const updated = prev.map(l => (l.id === targetConv.listingId ? { ...l, status: 'SOLD' as const } : l));
           try {
             localStorage.setItem('portex_listings', JSON.stringify(updated));
-          } catch {}
+          } catch { }
           broadcastSync('LISTINGS_UPDATED', { listings: updated });
           return updated;
         });
@@ -2133,6 +2164,88 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     showToast(`Deleted ${conversationIds.length} conversation${conversationIds.length > 1 ? 's' : ''}`);
   };
 
+  const refreshAuthContext = React.useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d?.authenticated && d?.user) {
+        const nextRoles: UserRole[] =
+          Array.isArray(d.enabledRoles) && d.enabledRoles.length > 0
+            ? d.enabledRoles
+            : Array.isArray(d.user.enabledRoles) && d.user.enabledRoles.length > 0
+            ? d.user.enabledRoles
+            : [d.user.role];
+        setEnabledRoles(nextRoles);
+        setBuyerProfile(d.buyerProfile || null);
+        setSellerProfile(d.sellerProfile || null);
+        setCurrentUser(prev => {
+          const mappedUser: User = {
+            ...prev,
+            id: d.user.id,
+            name: d.user.fullName || prev.name,
+            email: d.user.email || prev.email,
+            phone: d.user.phone || prev.phone,
+            role: d.user.role,
+            enabledRoles: nextRoles,
+            avatar: d.user.avatarUrl || prev.avatar,
+            city: d.user.city || prev.city,
+            isVerified: Boolean(d.user.isVerified),
+            buyerProfile: d.buyerProfile || null,
+            sellerProfile: d.sellerProfile || null,
+          };
+          try {
+            localStorage.setItem('portex-current-user', JSON.stringify(mappedUser));
+          } catch {}
+          return mappedUser;
+        });
+        setUserRole(d.user.role);
+      }
+    } catch {}
+  }, []);
+
+  const switchProfileMode = React.useCallback(
+    async (targetRole: 'BUYER' | 'SELLER'): Promise<boolean> => {
+      try {
+        const res = await fetch('/api/auth/me', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'switchRole', targetRole }),
+        });
+        const d = await res.json();
+        if (!res.ok || !d.success) {
+          showToast(d.error || `Cannot switch to ${targetRole} mode.`);
+          return false;
+        }
+        setUserRole(targetRole);
+        if (Array.isArray(d.enabledRoles)) setEnabledRoles(d.enabledRoles);
+        if (d.buyerProfile !== undefined) setBuyerProfile(d.buyerProfile);
+        if (d.sellerProfile !== undefined) setSellerProfile(d.sellerProfile);
+        setCurrentUser(prev => {
+          const updated: User = {
+            ...prev,
+            role: targetRole,
+            enabledRoles: d.enabledRoles || prev.enabledRoles,
+            buyerProfile: d.buyerProfile !== undefined ? d.buyerProfile : prev.buyerProfile,
+            sellerProfile: d.sellerProfile !== undefined ? d.sellerProfile : prev.sellerProfile,
+          };
+          try {
+            localStorage.setItem('portex-current-user', JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+        void syncFromServer();
+        showToast(targetRole === 'SELLER' ? 'Switched to Seller Mode' : 'Switched to Buyer Mode');
+        return true;
+      } catch {
+        showToast('Network error switching mode.');
+        return false;
+      }
+    },
+    [syncFromServer]
+  );
+
   return (
     <PortexContext.Provider
       value={{
@@ -2146,6 +2259,13 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         deleteListing,
         verifyListing,
         syncFromServer,
+        enabledRoles,
+        buyerProfile,
+        sellerProfile,
+        setBuyerProfile,
+        setSellerProfile,
+        refreshAuthContext,
+        switchProfileMode,
         favorites,
         toggleFavorite,
         isFavorite,

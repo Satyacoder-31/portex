@@ -157,7 +157,7 @@ export async function GET(request: Request) {
       openTickets: db.supportTickets.filter(t => t.status === 'OPEN').length,
       pendingWithdrawals: db.withdrawalRequests.filter(w => w.status === 'PENDING').length,
     },
-    users: db.users.map(sanitizeUser),
+    users: db.users.map(u => sanitizeUser(u, db)),
     drivers: db.drivers,
     sellers: db.sellers.map(s => {
       const usr = db.users.find(u => u.id === s.userId);

@@ -56,6 +56,48 @@ export interface MarketplaceUserProfile {
   kycVerified?: boolean;
 }
 
+export interface BuyerProfile {
+  id: string;
+  userId: string;
+  displayName: string;
+  profilePhotoUrl: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  preferredPayment?: 'UPI' | 'COD' | 'CARD' | 'NETBANKING';
+  savedProductIds?: string[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SellerProfileSummary {
+  id: string;
+  userId: string;
+  storeName: string;
+  sellerType?: 'INDIVIDUAL' | 'BUSINESS';
+  storeDescription?: string;
+  businessCategory?: string;
+  profilePhotoUrl?: string;
+  shopLogoUrl?: string;
+  businessEmail?: string;
+  contactPhone?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  website?: string;
+  gstin?: string;
+  upiId?: string;
+  kycStatus: string;
+  badgeType: string;
+  totalSalesCount: number;
+  totalRevenue: number;
+  responseRate: number;
+  trustScore: number;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -63,6 +105,7 @@ export interface User {
   phone: string;
   password?: string;
   role: UserRole;
+  enabledRoles?: UserRole[];
   avatar: string;
   city: string;
   isVerified: boolean;
@@ -71,6 +114,8 @@ export interface User {
   userIntent?: UserIntent;
   porterProfile?: PorterUserProfile;
   marketplaceProfile?: MarketplaceUserProfile;
+  buyerProfile?: BuyerProfile | null;
+  sellerProfile?: SellerProfileSummary | null;
 }
 
 export interface Listing {

@@ -1230,15 +1230,20 @@ export function EnterpriseHomeView() {
  */
 export function SellerHomeView() {
   const router = useRouter();
-  const { listings, currentUser, showToast, setUserRole, deleteListing, dispatchProductDelivery, verifyListing } = usePortex();
+  const { listings, currentUser, sellerProfile, enabledRoles, showToast, setUserRole, switchProfileMode, deleteListing, dispatchProductDelivery } = usePortex();
   const [hasDispatchedId, setHasDispatchedId] = useState<string | null>(null);
 
-  const myListings = listings.filter(
-    l =>
-      l.sellerId === currentUser.id ||
-      l.sellerName === currentUser.name ||
-      (currentUser.role === 'SELLER' && (l.sellerId === 'usr_seller_02' || l.sellerName === 'Priya Patel'))
-  );
+  const myListings = listings.filter(l => l.sellerId === currentUser.id);
+
+  const handlePreviewAsBuyer = async () => {
+    if (enabledRoles.includes('BUYER')) {
+      await switchProfileMode('BUYER');
+    } else {
+      setUserRole('BUYER');
+      showToast('Previewing Buyer Marketplace');
+    }
+    router.push('/marketplace');
+  };
 
   return (
     <div className="space-y-6 mb-10 w-full max-w-full overflow-hidden">
@@ -1258,7 +1263,7 @@ export function SellerHomeView() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base sm:text-xl font-black text-slate-900 dark:text-white truncate max-w-full">
-                  {currentUser.marketplaceProfile?.shopOrDisplayName || 'Patel Curated Home & Vintage Pre-Owned'}
+                  {sellerProfile?.storeName || currentUser.marketplaceProfile?.shopOrDisplayName || `${currentUser.name}'s Store`}
                 </h1>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-sky-300 border border-indigo-500/30">
                   Verified Merchant Store
@@ -1284,11 +1289,7 @@ export function SellerHomeView() {
 
             <button
               type="button"
-              onClick={() => {
-                setUserRole('BUYER');
-                router.push('/marketplace');
-                showToast('Switched to Buyer Marketplace');
-              }}
+              onClick={handlePreviewAsBuyer}
               className="py-2.5 sm:py-3 px-3.5 sm:px-4 bg-slate-50/90 dark:bg-zinc-900/90 hover:bg-indigo-50 dark:hover:bg-zinc-800 text-indigo-700 dark:text-sky-300 font-bold text-xs rounded-xl border border-indigo-500/30 transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />
@@ -1358,11 +1359,7 @@ export function SellerHomeView() {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => {
-                setUserRole('BUYER');
-                router.push('/marketplace');
-                showToast('Switched to Buyer Marketplace view');
-              }}
+              onClick={handlePreviewAsBuyer}
               className="py-2 px-3 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-indigo-50 dark:hover:bg-zinc-800 text-indigo-700 dark:text-sky-300 border border-indigo-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400" />

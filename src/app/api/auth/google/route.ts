@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   attachSessionCookies,
   createSessionForUser,
+  getEffectiveRoles,
   sanitizeUser,
 } from '@/lib/server/authService';
 import { hashPassword } from '@/lib/server/cryptoUtils';
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
           avatarUrl ||
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80',
         role: requestedRole,
+        enabledRoles: [requestedRole],
         city: 'Lucknow',
         isVerified: requestedRole === 'BUYER' || requestedRole === 'ENTERPRISE',
         phoneVerified: false,
@@ -73,17 +75,39 @@ export async function POST(request: Request) {
       };
       mutatePlatformDb(mutDb => {
         mutDb.users.unshift(createdUser);
+        if (requestedRole === 'BUYER') {
+          mutDb.buyerProfiles.unshift({
+            id: `byr_${createdUser.id}`,
+            userId: createdUser.id,
+            displayName: createdUser.fullName,
+            profilePhotoUrl: createdUser.avatarUrl,
+            contactEmail: createdUser.email,
+            contactPhone: createdUser.phone,
+            city: createdUser.city,
+            preferredPayment: 'UPI',
+            savedProductIds: [],
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          });
+        }
         // Driver/Seller sign-ups must open a pending KYC profile for Admin approval
         reconcilePartnerProfiles(mutDb);
       });
       user = createdUser;
     }
 
+    const latestDb = readPlatformDb();
+    const buyerProfile = latestDb.buyerProfiles.find(b => b.userId === user!.id) || null;
+    const sellerProfile = latestDb.sellers.find(s => s.userId === user!.id) || null;
+    const enabledRoles = getEffectiveRoles(user, latestDb);
     const { signedToken } = createSessionForUser(user, request);
     await flushPlatformDbToCloud();
     const res = NextResponse.json({
       success: true,
-      user: sanitizeUser(user),
+      user: sanitizeUser(user, latestDb),
+      enabledRoles,
+      buyerProfile,
+      sellerProfile,
       googleOAuthConfigured: Boolean(process.env.GOOGLE_CLIENT_ID),
     });
     return attachSessionCookies(res, signedToken, user.role);
