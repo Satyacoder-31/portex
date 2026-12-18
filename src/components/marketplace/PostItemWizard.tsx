@@ -330,15 +330,15 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
           sellerRating: srv?.sellerRating ?? 4.9,
           sellerIsVerified: srv?.sellerIsVerified ?? true,
           sellerPhone: srv?.sellerPhone || currentUser?.phone || '+91 97654 32109',
-          status: srv?.status || 'ACTIVE',
-          verificationStatus: srv?.verificationStatus || 'APPROVED',
+          status: srv?.status || 'PENDING_APPROVAL',
+          verificationStatus: srv?.verificationStatus || 'PENDING',
           isFeatured: Boolean(srv?.isFeatured),
         },
         { skipServerSync: true }
       );
 
       setPublishedListingId(srv?.id || created.id);
-      setPublishedVerificationStatus(srv?.verificationStatus || 'APPROVED');
+      setPublishedVerificationStatus(srv?.verificationStatus || 'PENDING');
       submitIdRef.current = null;
       localStorage.removeItem('portex_sell_draft_v1');
       try {

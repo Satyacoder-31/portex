@@ -71,7 +71,8 @@ interface PortexStoreContextType {
   ) => Listing;
   updateListing: (id: string, partial: Partial<Listing>) => void;
   deleteListing: (id: string) => void;
-  verifyListing: (listingId: string, status: 'APPROVED' | 'REJECTED', overrideVehicle?: DeliveryVehicleType) => void;
+  verifyListing: (listingId: string, status: 'APPROVED' | 'REJECTED', overrideVehicle?: DeliveryVehicleType) => Promise<void>;
+  syncFromServer: () => Promise<void>;
 
   favorites: string[];
   toggleFavorite: (listingId: string) => void;
@@ -635,6 +636,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     setIsAuthModalOpen(false);
     setIsGoogleChooserOpen(false);
     showToast(`Welcome back, ${user.name}! Logged in successfully.`);
+    void syncFromServer();
   };
 
   const switchGoogleAccount = (accountId: string) => {
@@ -969,7 +971,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   });
 
   // Cross-device server sync function (fetches newest products & deliveries across mobile and PC)
-  const syncFromServer = async () => {
+  const syncFromServer = React.useCallback(async () => {
     if (typeof window === 'undefined') return;
     try {
       const res = await fetch('/api/listings', { cache: 'no-store' });
@@ -1015,7 +1017,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Offline fallback
     }
-  };
+  }, []);
 
   // Load persisted state from localStorage and synchronize with server
   useEffect(() => {
@@ -1081,6 +1083,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           setCurrentUser(mappedUser);
           setUserRole(d.user.role);
           setIsLoggedIn(true);
+          void syncFromServer();
         }
       })
       .catch(() => {});
@@ -1101,6 +1104,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         try {
           const evt = JSON.parse(e.data);
           if (evt?.payload?.title) showToast(evt.payload.title);
+          void syncFromServer();
         } catch {}
       });
     } catch {}
@@ -1194,7 +1198,30 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     return newListing;
   };
 
-  const verifyListing = (listingId: string, status: 'APPROVED' | 'REJECTED', overrideVehicle?: DeliveryVehicleType) => {
+  const verifyListing = async (listingId: string, status: 'APPROVED' | 'REJECTED', overrideVehicle?: DeliveryVehicleType) => {
+    if (typeof window !== 'undefined') {
+      try {
+        const res = await fetch('/api/listings', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: listingId,
+            verificationStatus: status,
+            status: status === 'APPROVED' ? 'ACTIVE' : undefined,
+            ...(overrideVehicle ? { recommendedVehicle: overrideVehicle } : {}),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.success) {
+          showToast(data?.error || 'Only Admin can moderate or approve listings.');
+          return;
+        }
+      } catch {
+        showToast('Network error updating listing verification status.');
+        return;
+      }
+    }
+
     setListings(prev => {
       const updated = prev.map(l => {
         if (l.id === listingId) {
@@ -1214,20 +1241,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       return updated;
     });
 
-    // Synchronize verification state to server
     if (typeof window !== 'undefined') {
-      try {
-        fetch('/api/listings', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: listingId,
-            verificationStatus: status,
-            status: status === 'APPROVED' ? 'ACTIVE' : undefined,
-            ...(overrideVehicle ? { recommendedVehicle: overrideVehicle } : {}),
-          }),
-        }).catch(() => {});
-      } catch {}
+      void syncFromServer();
     }
 
     if (status === 'APPROVED') {
@@ -2130,6 +2145,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         updateListing,
         deleteListing,
         verifyListing,
+        syncFromServer,
         favorites,
         toggleFavorite,
         isFavorite,

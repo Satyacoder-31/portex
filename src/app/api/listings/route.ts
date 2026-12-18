@@ -26,19 +26,24 @@ export async function GET(request: Request) {
 
   const auth = await getAuthContext(request);
   const viewer = auth?.user || null;
+  const isAdmin = viewer?.role === 'ADMIN';
+  const canSeeAll = includeAll && isAdmin;
   const db = await syncPlatformDbFromCloud();
 
   let listings = db.listings;
 
-  if (!includeAll && viewer?.role !== 'ADMIN') {
-    listings = listings.filter(
-      l =>
-        (l.verificationStatus === 'APPROVED' && l.status !== 'DRAFT') ||
-        (viewer && l.sellerId === viewer.id)
-    );
+  if (!canSeeAll) {
+    listings = listings.filter(l => {
+      const isOwner = Boolean(viewer && l.sellerId === viewer.id);
+      if (isOwner) return true;
+      return (
+        l.verificationStatus === 'APPROVED' &&
+        (l.status === 'ACTIVE' || l.status === 'RESERVED')
+      );
+    });
   }
 
-  if (sellerFilter && (viewer?.role === 'ADMIN' || viewer?.id === sellerFilter)) {
+  if (sellerFilter && (isAdmin || viewer?.id === sellerFilter)) {
     listings = listings.filter(l => l.sellerId === sellerFilter);
   }
 
@@ -46,10 +51,19 @@ export async function GET(request: Request) {
     listings = listings.filter(l => l.status === statusFilter);
   }
 
+  const visibleListings = listings.map(l => {
+    const isPrivileged = isAdmin || Boolean(viewer && l.sellerId === viewer.id);
+    if (isPrivileged) return l;
+    return {
+      ...l,
+      sellerPhone: '',
+    };
+  });
+
   return NextResponse.json({
     success: true,
-    total: listings.length,
-    listings,
+    total: visibleListings.length,
+    listings: visibleListings,
   });
 }
 
@@ -209,7 +223,7 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
-    await syncPlatformDbFromCloud();
+    await syncPlatformDbFromCloud(true);
     const body = await request.json();
     const { id, ...partial } = body;
     if (!id) {
@@ -233,6 +247,7 @@ export async function PATCH(request: Request) {
         if (partial.verificationStatus === 'APPROVED') {
           target.verificationStatus = 'APPROVED';
           target.status = 'ACTIVE';
+          target.moderationReason = undefined;
         } else if (partial.verificationStatus === 'REJECTED') {
           target.verificationStatus = 'REJECTED';
           target.status = 'REJECTED';

@@ -1002,3 +1002,136 @@ test('Listing creation stores multiple photos on one listing, blocks accidental 
   assert.ok(!normalized.listings.some(l => l.id === 'lst-legacy-2'));
   assert.ok(normalized.listings.some(l => l.id === 'lst-legit-later'));
 });
+
+test('Seller-to-Buyer sync: enforces admin approval, blocks includeAll bypass, redacts private phone, and publishes approved items to TradeSquare', async () => {
+  const { GET: listingsGet, POST: listingsPost, PATCH: listingsPatch } = await import('@/app/api/listings/route');
+  const { GET: sellerGet } = await import('@/app/api/seller/route');
+
+  const db = readPlatformDb();
+  const sellerUser = db.users.find(u => u.id === 'usr_seller_02')!;
+  const buyerUser = db.users.find(u => u.id === 'usr_buyer_99')!;
+  const adminUser = db.users.find(u => u.role === 'ADMIN')!;
+  const { signedToken: sellerToken } = createSessionForUser(sellerUser);
+  const { signedToken: buyerToken } = createSessionForUser(buyerUser);
+  const { signedToken: adminToken } = createSessionForUser(adminUser);
+
+  // 1. Seller creates a pending-moderation listing (simulating pre-moderation queue)
+  const pendingTitle = `Vintage Chronograph ${Date.now()}`;
+  const pendingImages = [
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800',
+    'https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800',
+  ];
+  const createRes = await listingsPost(
+    new Request('http://localhost/api/listings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${sellerToken}` },
+      body: JSON.stringify({
+        title: pendingTitle,
+        description: 'Automatic mechanical timepiece in original box',
+        price: 12500,
+        category: 'fashion',
+        images: pendingImages,
+        weightKg: 1.5,
+        dimensions: '20 x 15 x 10 cm',
+        location: {
+          address: 'Royal Palms, Gomti Nagar Extension',
+          city: 'Lucknow',
+          state: 'Uttar Pradesh',
+          pincode: '226010',
+          lat: 26.85,
+          lng: 81.0,
+        },
+      }),
+    })
+  );
+  assert.equal(createRes.status, 201);
+  const createdBody = await createRes.json();
+  const listingId = createdBody.listing.id;
+
+  // Put listing into PENDING_APPROVAL / PENDING state to verify admin gate end-to-end
+  mutatePlatformDb(m => {
+    const rec = m.listings.find(x => x.id === listingId);
+    if (rec) {
+      rec.status = 'PENDING_APPROVAL';
+      rec.verificationStatus = 'PENDING';
+    }
+  });
+
+  // 2. Seller sees it in Seller Hub; Buyer TradeSquare (even with ?includeAll=true) must NOT see PENDING listing
+  const sellerHubRes = await sellerGet(
+    new Request('http://localhost/api/seller', { headers: { cookie: `portex_session=${sellerToken}` } })
+  );
+  assert.equal(sellerHubRes.status, 200);
+  const sellerHubData = await sellerHubRes.json();
+  assert.ok(sellerHubData.listings.some((l: any) => l.id === listingId));
+
+  const buyerBypassTry = await listingsGet(
+    new Request('http://localhost/api/listings?includeAll=true', {
+      headers: { cookie: `portex_session=${buyerToken}` },
+    })
+  );
+  assert.equal(buyerBypassTry.status, 200);
+  const buyerBypassData = await buyerBypassTry.json();
+  assert.ok(!buyerBypassData.listings.some((l: any) => l.id === listingId), 'Pending item must stay hidden from Buyers');
+  // Existing approved listings preserve privacy by redacting sellerPhone for buyers
+  for (const item of buyerBypassData.listings) {
+    if (item.sellerId !== buyerUser.id) {
+      assert.equal(item.sellerPhone, '');
+    }
+  }
+
+  // 3. Seller / Buyer cannot self-approve via PATCH (must return 403)
+  const selfApproveRes = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${sellerToken}` },
+      body: JSON.stringify({ id: listingId, verificationStatus: 'APPROVED' }),
+    })
+  );
+  assert.equal(selfApproveRes.status, 403);
+
+  // 4. Admin approves listing -> immediately visible in Buyer TradeSquare with full details & multiple images
+  const adminApproveRes = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${adminToken}` },
+      body: JSON.stringify({ id: listingId, verificationStatus: 'APPROVED' }),
+    })
+  );
+  assert.equal(adminApproveRes.status, 200);
+  const approvedJson = await adminApproveRes.json();
+  assert.equal(approvedJson.listing.verificationStatus, 'APPROVED');
+  assert.equal(approvedJson.listing.status, 'ACTIVE');
+
+  // Refresh Buyer TradeSquare multiple times -> visible once with all metadata & images, lst-101 still intact
+  const buyerView1 = await (
+    await listingsGet(new Request('http://localhost/api/listings', { headers: { cookie: `portex_session=${buyerToken}` } }))
+  ).json();
+  const buyerView2 = await (
+    await listingsGet(new Request('http://localhost/api/listings', { headers: { cookie: `portex_session=${buyerToken}` } }))
+  ).json();
+  const matches1 = buyerView1.listings.filter((l: any) => l.id === listingId);
+  const matches2 = buyerView2.listings.filter((l: any) => l.id === listingId);
+  assert.equal(matches1.length, 1);
+  assert.equal(matches2.length, 1);
+  assert.equal(matches1[0].title, pendingTitle);
+  assert.equal(matches1[0].price, 12500);
+  assert.deepEqual(matches1[0].images, pendingImages);
+  assert.equal(matches1[0].location.city, 'Lucknow');
+  assert.equal(matches1[0].sellerPhone, '');
+  assert.ok(buyerView1.listings.some((l: any) => l.id === 'lst-101'), 'Existing lst-101 stays intact');
+
+  // 5. Rejecting hides listing from Buyer TradeSquare while keeping Seller visibility
+  const rejectRes = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', cookie: `portex_session=${adminToken}` },
+      body: JSON.stringify({ id: listingId, verificationStatus: 'REJECTED', moderationReason: 'Policy check' }),
+    })
+  );
+  assert.equal(rejectRes.status, 200);
+  const buyerAfterReject = await (
+    await listingsGet(new Request('http://localhost/api/listings', { headers: { cookie: `portex_session=${buyerToken}` } }))
+  ).json();
+  assert.ok(!buyerAfterReject.listings.some((l: any) => l.id === listingId));
+});

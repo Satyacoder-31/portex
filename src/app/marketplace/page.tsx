@@ -55,7 +55,13 @@ function MarketplaceContent() {
     removeRecentSearch,
     clearRecentSearches,
     openVoiceSearch,
+    syncFromServer,
   } = usePortex();
+
+  useEffect(() => {
+    void syncFromServer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(initialCat);
@@ -123,16 +129,18 @@ function MarketplaceContent() {
         itemStatus === 'EXPIRED' ||
         itemStatus === 'DRAFT' ||
         itemStatus === 'PAUSED' ||
-        itemStatus === 'REJECTED'
+        itemStatus === 'REJECTED' ||
+        (itemStatus === 'PENDING_APPROVAL' && userRole !== 'ADMIN' && item.sellerId !== currentUser.id)
       ) {
         return false;
       }
 
       const isApproved = (item.verificationStatus || 'APPROVED') === 'APPROVED';
       const isMyOwnItem =
-        item.sellerId === currentUser.id ||
-        item.sellerName === currentUser.name ||
-        (userRole === 'SELLER' && (item.sellerId === 'usr_seller_02' || item.sellerName === 'Priya Patel'));
+        userRole !== 'BUYER' &&
+        (item.sellerId === currentUser.id ||
+          item.sellerName === currentUser.name ||
+          (userRole === 'SELLER' && (item.sellerId === 'usr_seller_02' || item.sellerName === 'Priya Patel')));
 
       if (!isApproved && userRole !== 'ADMIN' && !isMyOwnItem) {
         return false;

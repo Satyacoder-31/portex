@@ -12,7 +12,7 @@ interface ListingCardProps {
 }
 
 export default function ListingCard({ listing }: ListingCardProps) {
-  const { toggleFavorite, isFavorite, renewListing, currentUser, showToast, verifyListing } = usePortex();
+  const { toggleFavorite, isFavorite, renewListing, currentUser, userRole, showToast, verifyListing } = usePortex();
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const favorite = isFavorite(listing.id);
   const isExpired = listing.status === 'EXPIRED';
@@ -159,13 +159,19 @@ export default function ListingCard({ listing }: ListingCardProps) {
                 <span>Renew Ad</span>
               </button>
             ) : listing.verificationStatus === 'PENDING' ? (
-              <button
-                onClick={() => verifyListing(listing.id, 'APPROVED')}
-                className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 shadow-sm transition-all cursor-pointer"
-                title="Approve item so it goes live for all buyers"
-              >
-                <span>Quick Approve</span>
-              </button>
+              userRole === 'ADMIN' ? (
+                <button
+                  onClick={() => verifyListing(listing.id, 'APPROVED')}
+                  className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 shadow-sm transition-all cursor-pointer"
+                  title="Approve item so it goes live for all buyers"
+                >
+                  <span>Quick Approve</span>
+                </button>
+              ) : (
+                <span className="px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs font-bold flex items-center justify-center">
+                  Under Review
+                </span>
+              )
             ) : (
               <button
                 onClick={() => setShowDeliveryModal(true)}

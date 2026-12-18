@@ -32,16 +32,34 @@ export default function ListingDetailPage() {
   const router = useRouter();
   const listingId = params?.id as string;
 
-  const { listings, toggleFavorite, isFavorite, showToast, renewListing, userRole, currentUser, verifyListing } = usePortex();
-  const listing = listings.find(l => l.id === listingId) || listings[0];
-  const isApproved = (listing.verificationStatus || 'APPROVED') === 'APPROVED';
-  const isPending = listing.verificationStatus === 'PENDING';
-  const isRejected = listing.verificationStatus === 'REJECTED';
+  const { listings, toggleFavorite, isFavorite, showToast, renewListing, userRole, currentUser, verifyListing, syncFromServer } = usePortex();
+  const listing = listings.find(l => l.id === listingId) || null;
+  const isApproved = (listing?.verificationStatus || 'APPROVED') === 'APPROVED';
+  const isPending = listing?.verificationStatus === 'PENDING';
+  const isRejected = listing?.verificationStatus === 'REJECTED';
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [showNegotiation, setShowNegotiation] = useState(false);
   const [deliveryModalMode, setDeliveryModalMode] = useState<'PORTER_DELIVERY' | 'SELF_PICKUP' | null>(null);
+
+  React.useEffect(() => {
+    if (!listings.some(l => l.id === listingId)) {
+      void syncFromServer();
+    }
+  }, [listingId, listings, syncFromServer]);
+
+  if (!listing) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Listing not found or awaiting Admin approval</h2>
+        <p className="text-xs text-slate-500">This item may still be under review or has been removed from TradeSquare.</p>
+        <Link href="/marketplace" className="inline-block px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+          Back to TradeSquare
+        </Link>
+      </div>
+    );
+  }
 
   const favorite = isFavorite(listing.id);
 

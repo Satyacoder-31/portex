@@ -38,7 +38,7 @@ type AdminTab =
   | 'logs';
 
 export default function AdminPage() {
-  const { showToast, loginUser } = usePortex();
+  const { showToast, loginUser, syncFromServer } = usePortex();
   const [tab, setTab] = useState<AdminTab>('overview');
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -996,13 +996,18 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch('/api/listings', {
+                      const res = await fetch('/api/listings', {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ id: l.id, verificationStatus: 'APPROVED' }),
                       });
-                      showToast('Listing approved!');
-                      loadAdminData();
+                      const json = await res.json().catch(() => ({}));
+                      if (!res.ok || !json?.success) {
+                        showToast(json?.error || 'Failed to approve listing.');
+                        return;
+                      }
+                      showToast('Listing approved & synced to Buyer TradeSquare!');
+                      await Promise.all([loadAdminData(), syncFromServer()]);
                     }}
                     className="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-black cursor-pointer"
                   >
@@ -1011,12 +1016,16 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch('/api/listings', {
+                      const res = await fetch('/api/listings', {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ id: l.id, isFeatured: !l.isFeatured }),
                       });
-                      loadAdminData();
+                      if (!res.ok) {
+                        showToast('Failed updating featured status.');
+                        return;
+                      }
+                      await Promise.all([loadAdminData(), syncFromServer()]);
                     }}
                     className="px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-700 dark:text-sky-300 font-bold cursor-pointer"
                   >
@@ -1025,9 +1034,13 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={async () => {
-                      await fetch(`/api/listings?id=${l.id}`, { method: 'DELETE' });
+                      const res = await fetch(`/api/listings?id=${l.id}`, { method: 'DELETE' });
+                      if (!res.ok) {
+                        showToast('Failed removing listing.');
+                        return;
+                      }
                       showToast('Listing removed.');
-                      loadAdminData();
+                      await Promise.all([loadAdminData(), syncFromServer()]);
                     }}
                     className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold cursor-pointer"
                   >
