@@ -212,6 +212,7 @@ function DashboardContent() {
 
   // Seller Verification & Incoming Orders Hub state
   const [sellerData, setSellerData] = useState<any>(null);
+  const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
   const [sellerKycForm, setSellerKycForm] = useState({
     storeName: '',
     address: '',
@@ -229,7 +230,16 @@ function DashboardContent() {
 
   const loadSellerHub = React.useCallback(async () => {
     try {
-      const res = await fetch('/api/seller', { cache: 'no-store' });
+      const [res, meRes] = await Promise.all([
+        fetch('/api/seller', { cache: 'no-store' }),
+        fetch('/api/auth/me', { cache: 'no-store' }),
+      ]);
+      if (meRes.ok) {
+        const meJson = await meRes.json();
+        if (Array.isArray(meJson?.addresses)) {
+          setSavedAddresses(meJson.addresses);
+        }
+      }
       if (res.ok) {
         const d = await res.json();
         if (d.success) {
@@ -553,30 +563,33 @@ function DashboardContent() {
           { id: 'profile', label: 'Driver Credentials & KYC' },
         ];
       case 'SELLER':
-        return [
-          { id: 'seller', label: `Seller KYC & Orders (${sellerData?.incomingOrders?.length || 0})` },
-          { id: 'listings', label: `Store Catalog (${myListings.length})` },
-          { id: 'deliveries', label: `Dispatched & Sold Orders (${deliveries.length})` },
-          { id: 'offers', label: `Buyer Price Offers (${myListings.length > 0 ? 1 : 0})` },
-          { id: 'payouts', label: 'Escrow UPI Payouts' },
-          { id: 'profile', label: 'Store & Pickup Setup' },
-        ];
-      case 'ENTERPRISE':
-        return [
-          { id: 'invoices', label: '18% GST Invoices & ITC' },
-          { id: 'deliveries', label: `Commercial Freight (${deliveries.length})` },
-          { id: 'docks', label: 'Warehouse Docks & Hubs' },
-          { id: 'profile', label: 'Enterprise Shipper Profile' },
-        ];
       case 'BUYER':
-      default:
-        return [
-          { id: 'deliveries', label: `My Orders & Deliveries (${deliveries.length})` },
-          { id: 'seller', label: 'Become Verified Seller (KYC)' },
+      default: {
+        const isSellerActive = enabledRoles.includes('SELLER') || Boolean(sellerData?.sellerProfile || ctxSellerProfile);
+        const isSellerApproved = (sellerData?.sellerProfile?.kycStatus || ctxSellerProfile?.kycStatus) === 'APPROVED';
+        const tabs = [
+          { id: 'listings', label: `My Ads & Store (${myListings.length})` },
+          { id: 'deliveries', label: `Orders & Deliveries (${deliveries.length})` },
           { id: 'wishlist', label: `Saved Wishlist (${favoriteListings.length})` },
-          { id: 'addresses', label: 'Delivery Addresses (2)' },
-          { id: 'profile', label: 'Account Profile & Settings' },
+          { id: 'addresses', label: `Addresses (${savedAddresses.length})` },
+          {
+            id: 'seller',
+            label: isSellerApproved
+              ? `Seller Hub & Orders (${sellerData?.incomingOrders?.length || 0})`
+              : isSellerActive
+              ? 'Seller KYC Status'
+              : 'Become Verified Seller (KYC)',
+          },
         ];
+        if (isSellerActive || myListings.length > 0 || role === 'SELLER') {
+          tabs.push(
+            { id: 'offers', label: `Buyer Price Offers (${myListings.length > 0 ? 1 : 0})` },
+            { id: 'payouts', label: 'Escrow UPI Payouts' }
+          );
+        }
+        tabs.push({ id: 'profile', label: 'Buyer & Seller Profiles' });
+        return tabs;
+      }
     }
   };
 
@@ -742,21 +755,27 @@ function DashboardContent() {
             </>
           )}
 
-          {userRole === 'SELLER' && (
+          {(userRole === 'SELLER' || userRole === 'BUYER') && (
             <>
               <Link
                 href="/sell"
                 className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5"
               >
                 <PlusCircle className="w-4 h-4" />
-                <span>+ Post New Product</span>
+                <span>+ Post Ad</span>
+              </Link>
+              <Link
+                href="/marketplace"
+                className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold"
+              >
+                Browse TradeSquare
               </Link>
               <Link
                 href="/deliver"
                 className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1"
               >
                 <Truck className="w-4 h-4" />
-                <span>Dispatch Sold Item</span>
+                <span>{userRole === 'SELLER' ? 'Dispatch Item' : 'Send Courier'}</span>
               </Link>
             </>
           )}
@@ -777,24 +796,6 @@ function DashboardContent() {
               >
                 Download B2B Invoices
               </button>
-            </>
-          )}
-
-          {userRole === 'BUYER' && (
-            <>
-              <Link
-                href="/deliver"
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
-              >
-                <Truck className="w-4 h-4" />
-                <span>Send Courier / Mini Truck</span>
-              </Link>
-              <Link
-                href="/marketplace"
-                className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold"
-              >
-                Browse Marketplace
-              </Link>
             </>
           )}
 
@@ -1001,7 +1002,7 @@ function DashboardContent() {
       {/* ========================================================
           TAB CONTENT: SELLER SPECIFIC TABS
          ======================================================== */}
-      {userRole === 'SELLER' && activeTab === 'offers' && (
+      {(userRole === 'SELLER' || enabledRoles.includes('SELLER') || myListings.length > 0) && activeTab === 'offers' && (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
           <h3 className="font-black text-sm text-slate-900 dark:text-white">
             Buyer Price Negotiations &amp; Offers
@@ -1066,7 +1067,7 @@ function DashboardContent() {
         </div>
       )}
 
-      {userRole === 'SELLER' && activeTab === 'payouts' && (
+      {(userRole === 'SELLER' || enabledRoles.includes('SELLER') || myListings.length > 0) && activeTab === 'payouts' && (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
@@ -1104,7 +1105,7 @@ function DashboardContent() {
                   Primary Payout UPI Destination
                 </span>
                 <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                  {currentUser.marketplaceProfile?.payoutUpiId || 'priyapatel@okaxis'}
+                  {sellerData?.sellerProfile?.upiId || ctxSellerProfile?.upiId || upiId || 'Not configured'}
                 </span>
               </div>
             </div>
@@ -1384,17 +1385,28 @@ function DashboardContent() {
          ======================================================== */}
       {activeTab === 'listings' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              Active Store Catalog ({myListings.length})
+              My Ads &amp; Active Store Catalog ({myListings.length})
             </h3>
-            <Link
-              href="/sell"
-              className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-sm"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>+ Add Listing</span>
-            </Link>
+            <div className="flex items-center gap-2">
+              {(sellerData?.sellerProfile?.kycStatus || ctxSellerProfile?.kycStatus) !== 'APPROVED' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(enabledRoles.includes('SELLER') ? 'seller' : 'profile')}
+                  className="py-1.5 px-3 bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 text-xs font-bold rounded-xl cursor-pointer"
+                >
+                  Complete Seller KYC to Publish
+                </button>
+              )}
+              <Link
+                href="/sell"
+                className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1 shadow-sm"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>+ Post Ad</span>
+              </Link>
+            </div>
           </div>
 
           {myListings.length > 0 ? (
@@ -1622,29 +1634,41 @@ function DashboardContent() {
 
       {activeTab === 'addresses' && (
         <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-4">
-          <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-            Saved Delivery &amp; Pickup Addresses
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-2xl border border-blue-500/30 bg-blue-50/20 dark:bg-slate-800 space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900 dark:text-white">Home Address</span>
-                <span className="text-[9px] bg-blue-600 text-white font-bold px-1.5 py-0.2 rounded">Default</span>
-              </div>
-              <p className="text-slate-600 dark:text-slate-300">
-                Gomti Nagar Extension, Sector 4, Lucknow, UP 226010
-              </p>
-              <span className="text-[10px] text-slate-400">2nd Floor &bull; Lift Available</span>
-            </div>
-
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-1">
-              <span className="font-bold text-slate-900 dark:text-white">Office / Warehouse</span>
-              <p className="text-slate-600 dark:text-slate-300">
-                E-3/776, Sector-I Aliganj, Lucknow, UP 226024
-              </p>
-              <span className="text-[10px] text-slate-400">Ground Floor &bull; Cargo Dock</span>
-            </div>
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+              Saved Delivery &amp; Pickup Addresses ({savedAddresses.length})
+            </h3>
+            <span className="text-[11px] text-slate-500">Manage below in Account Hub</span>
           </div>
+          {savedAddresses.length === 0 ? (
+            <p className="text-xs text-slate-500">No saved delivery addresses yet. Add one in the Account Hub panel below.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              {savedAddresses.map(addr => (
+                <div
+                  key={addr.id}
+                  className={`p-4 rounded-2xl border space-y-1 ${
+                    addr.isDefault
+                      ? 'border-blue-500/40 bg-blue-50/20 dark:bg-slate-800'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 dark:text-white">{addr.tag || 'Saved Address'}</span>
+                    {addr.isDefault && (
+                      <span className="text-[9px] bg-blue-600 text-white font-bold px-1.5 py-0.2 rounded">Default</span>
+                    )}
+                  </div>
+                  <p className="text-slate-600 dark:text-slate-300">
+                    {addr.line1}, {addr.city}{addr.state ? `, ${addr.state}` : ''} {addr.pincode}
+                  </p>
+                  <span className="text-[10px] text-slate-400">
+                    {addr.contactName} &bull; {addr.contactPhone}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

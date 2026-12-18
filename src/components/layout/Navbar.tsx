@@ -317,16 +317,6 @@ export default function Navbar() {
               { href: '/maps', label: 'Maps' },
             ].map(item => {
               const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-              const activeDisplayName =
-    userRole === 'SELLER'
-      ? sellerProfile?.storeName || currentUser.name
-      : buyerProfile?.displayName || currentUser.name;
-  const activeDisplayAvatar =
-    userRole === 'SELLER'
-      ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
-      : buyerProfile?.profilePhotoUrl || currentUser.avatar;
-  const hasDualBuyerSeller =
-    enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER');
 
   return (
                 <Link
@@ -544,7 +534,7 @@ export default function Navbar() {
                       </div>
                     </div>
 
-                    {hasDualBuyerSeller && (
+                    {hasDualBuyerSeller ? (
                       <div className="grid grid-cols-2 gap-1 p-1 mb-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700">
                         <button
                           type="button"
@@ -580,6 +570,34 @@ export default function Navbar() {
                         >
                           Seller Mode
                         </button>
+                      </div>
+                    ) : (userRole === 'BUYER' || userRole === 'SELLER') && (
+                      <div className="mb-2 p-2 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700 space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1">
+                          <span>Marketplace Options</span>
+                          <span className="text-indigo-600 dark:text-indigo-300">
+                            {userRole === 'BUYER' ? 'Buyer Active' : 'Seller Active'}
+                          </span>
+                        </div>
+                        {userRole === 'BUYER' ? (
+                          <Link
+                            href="/dashboard?tab=profile#become-seller"
+                            onClick={() => setShowProfileDropdown(false)}
+                            className="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs"
+                          >
+                            <Banknote className="w-3.5 h-3.5" />
+                            <span>Become a Seller (Post &amp; Earn)</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            href="/dashboard?tab=profile#activate-buyer"
+                            onClick={() => setShowProfileDropdown(false)}
+                            className="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>Activate Buyer Profile (Shop)</span>
+                          </Link>
+                        )}
                       </div>
                     )}
 
