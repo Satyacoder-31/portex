@@ -264,18 +264,33 @@ export function clearSessionCookies(response: NextResponse): NextResponse {
   return response;
 }
 
-export function revokeUserSessions(userId: string, allSessions = false, currentSid?: string): void {
+export function revokeUserSessions(
+  userId: string,
+  allSessions = false,
+  currentSid?: string,
+  fallbackSession?: PlatformSessionRecord
+): void {
   const nowIso = new Date().toISOString();
   mutatePlatformDb(db => {
     const user = db.users.find(u => u.id === userId);
     if (allSessions && user) {
       user.tokenVersion += 1;
     }
+    let matched = false;
     db.sessions.forEach(s => {
       if (s.userId === userId && (allSessions || s.id === currentSid)) {
         s.revokedAt = nowIso;
+        matched = true;
       }
     });
+    if (!matched && currentSid && fallbackSession) {
+      db.sessions.unshift({
+        ...fallbackSession,
+        id: currentSid,
+        userId,
+        revokedAt: nowIso,
+      });
+    }
   });
 }
 
