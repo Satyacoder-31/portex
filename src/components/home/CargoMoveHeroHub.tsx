@@ -93,7 +93,7 @@ const NINE_SERVICES = [
     href: '/deliver?vehicle=TATA_ACE_MINI_TRUCK&cat=Commercial%20Goods',
     badge: 'Weather Safe',
     icon: Package,
-    accent: 'from-indigo-500 to-violet-600',
+    accent: 'from-[#FF9800] to-[#F57C00]',
   },
   {
     key: 'PICKUP_8FT',
@@ -103,7 +103,7 @@ const NINE_SERVICES = [
     href: '/deliver?vehicle=PICKUP_8FT',
     badge: '8ft Bed',
     icon: Truck,
-    accent: 'from-indigo-600 to-violet-600',
+    accent: 'from-[#FF9800] to-[#FF9800]',
   },
   {
     key: 'HEAVY_COMMERCIAL',
@@ -617,7 +617,7 @@ export default function CargoMoveHeroHub() {
               </Link>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-sky-500/20 cursor-pointer transition-all"
+                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-sky-500/20 cursor-pointer transition-all"
               >
                 <span>Check Live Fare &amp; Book</span>
                 <ArrowRight className="w-4 h-4" />
@@ -746,7 +746,7 @@ export default function CargoMoveHeroHub() {
       </div>
 
       {/* Quick Promotional Enterprise Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-teal-950 border border-indigo-800/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white shadow-sm">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B1424] via-[#101D32] to-[#17263B] border border-[#17263B]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-teal-400 text-slate-950 flex items-center justify-center font-black flex-shrink-0">
             <Sparkles className="w-5 h-5" />

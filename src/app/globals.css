@@ -4,15 +4,39 @@
 
 @layer base {
   :root {
-    --brand-accent: #4f46e5;
-    --brand-sky: #38bdf8;
-    --brand-teal: #0d9488;
-    --brand-glow: rgba(79, 70, 229, 0.3);
-    --brand-black: #09090b;
-    --brand-black-surface: #121216;
-    --brand-black-card: #18181f;
-    --brand-black-border: #27272a;
-    --brand-border: rgba(99, 102, 241, 0.25);
+    /* Official PORTEX Color Identity — Navy + White + Mango Orange */
+    --portex-navy-deep: #0B1424;
+    --portex-navy-dark: #101D32;
+    --portex-navy-surface: #17263B;
+    --portex-orange: #FF9800;
+    --portex-orange-deep: #F57C00;
+    --portex-gold: #FFB52E;
+
+    --portex-bg-main: #F5F7FA;
+    --portex-bg-card: #FFFFFF;
+    --portex-bg-secondary: #EEF2F7;
+    --portex-bg-dark: #0B1424;
+
+    --portex-text-light-primary: #142033;
+    --portex-text-light-secondary: #64748B;
+    --portex-text-dark-primary: #FFFFFF;
+    --portex-text-dark-secondary: #B7C2D0;
+
+    --portex-success: #16A36A;
+    --portex-warning: #E9A23B;
+    --portex-danger: #DC4545;
+    --portex-info: #2878D0;
+
+    /* Legacy variable aliases mapped to official PORTEX tokens */
+    --brand-accent: #FF9800;
+    --brand-sky: #2878D0;
+    --brand-teal: #16A36A;
+    --brand-glow: rgba(255, 152, 0, 0.28);
+    --brand-black: #0B1424;
+    --brand-black-surface: #101D32;
+    --brand-black-card: #17263B;
+    --brand-black-border: #1E314D;
+    --brand-border: rgba(23, 38, 59, 0.16);
   }
 
   *,
@@ -34,17 +58,16 @@
 
   html:not(.dark),
   html:not(.dark) body {
-    background-color: #f6f7f9;
-    color: #0f172a;
+    background-color: var(--portex-bg-main);
+    color: var(--portex-text-light-primary);
   }
 
   html.dark,
   html.dark body {
-    background-color: #0c0d10;
-    color: #f4f4f5;
+    background-color: var(--portex-navy-deep);
+    color: var(--portex-text-dark-primary);
   }
 
-  /* Prevent horizontal stretch from unconstrained containers */
   main,
   header,
   footer,
@@ -62,7 +85,7 @@
   }
 }
 
-/* Custom Indigo-Teal Scrollbars */
+/* PORTEX Navy & Mango Orange Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -73,55 +96,55 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.35);
+  background: rgba(255, 152, 0, 0.35);
   border-radius: 9999px;
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(11, 20, 36, 0.15);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(79, 70, 229, 0.7);
+  background: #FF9800;
 }
 
-/* Indigo-Teal Glassmorphism Helpers */
+/* Navy Glassmorphism Helpers */
 .glass-panel {
-  background: rgba(18, 20, 30, 0.88);
+  background: rgba(16, 29, 50, 0.90);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  border: 1px solid rgba(255, 152, 0, 0.22);
 }
 
 .glass-panel-dark {
-  background: rgba(11, 13, 20, 0.94);
+  background: rgba(11, 20, 36, 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(23, 38, 59, 0.9);
 }
 
-/* Indigo-Teal Glowing Elements */
+/* Accent Glow & Border Helpers */
 .gold-glow {
-  box-shadow: 0 0 25px -4px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 0 25px -4px rgba(255, 152, 0, 0.32);
 }
 
 .gold-glow-subtle {
-  box-shadow: 0 0 15px -3px rgba(99, 102, 241, 0.22);
+  box-shadow: 0 0 15px -3px rgba(255, 152, 0, 0.2);
 }
 
 .gold-border {
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  border: 1px solid rgba(255, 152, 0, 0.32);
 }
 
 .gold-gradient-btn {
-  background: linear-gradient(135deg, #4f46e5 0%, #0284c7 50%, #0d9488 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #FF9800 0%, #FFB52E 50%, #F57C00 100%);
+  color: #0B1424;
   font-weight: 800;
-  box-shadow: 0 4px 18px 0 rgba(79, 70, 229, 0.3);
+  box-shadow: 0 4px 18px 0 rgba(255, 152, 0, 0.28);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .gold-gradient-btn:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.06);
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px 0 rgba(13, 148, 136, 0.4);
+  box-shadow: 0 8px 24px 0 rgba(245, 124, 0, 0.38);
 }
 
 /* Radar pulse animation for live driver matching */
@@ -141,15 +164,15 @@
   animation: radar-ping-gold 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-/* Animated gradient text in Indigo-Sky-Teal */
+/* Mango Orange -> Golden Highlight gradient text */
 .gradient-text {
-  background: linear-gradient(135deg, #818cf8 0%, #38bdf8 50%, #2dd4bf 100%);
+  background: linear-gradient(135deg, #FF9800 0%, #FFB52E 60%, #F57C00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .gradient-text-electric {
-  background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 50%, #14b8a6 100%);
+  background: linear-gradient(135deg, #FF9800 0%, #FFB52E 55%, #F57C00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -161,8 +184,8 @@
 
 .card-hover:hover {
   transform: translateY(-3px);
-  box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.35), 0 0 20px -5px rgba(99, 102, 241, 0.25);
-  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: 0 16px 32px -8px rgba(11, 20, 36, 0.22), 0 0 18px -5px rgba(255, 152, 0, 0.25);
+  border-color: rgba(255, 152, 0, 0.45);
 }
 
 /* Route dash animation on map */
@@ -177,7 +200,7 @@
   animation: dash 1.5s linear infinite;
 }
 
-/* Dual-Tone Indigo-Teal Sell Button Ring */
+/* Official Navy + Mango Orange Sell Button Ring */
 .sell-button-ring {
-  background: conic-gradient(from 225deg, #0f172a 0%, #4f46e5 35%, #14b8a6 65%, #0f172a 100%);
+  background: conic-gradient(from 225deg, #0B1424 0%, #FF9800 40%, #FFB52E 70%, #0B1424 100%);
 }

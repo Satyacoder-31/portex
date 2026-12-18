@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -217,11 +217,11 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
-      <div className="w-full sm:max-w-lg h-[88dvh] sm:h-[640px] bg-white dark:bg-[#0f1118] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-lg h-[88dvh] sm:h-[640px] bg-white dark:bg-[#0B1424] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
         <div className="p-4 border-b border-slate-200 dark:border-zinc-800 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-sky-300 border border-indigo-500/30">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-sky-300 border border-[#FF9800]/30">
                 Negotiation Chat
               </span>
               {paidMode && (
@@ -254,7 +254,7 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
           )}
           {!loading && messages.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-2">
-              <Sparkles className="w-7 h-7 text-indigo-500" />
+              <Sparkles className="w-7 h-7 text-[#FF9800]" />
               <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
                 Start negotiating on this listing
               </p>
@@ -272,7 +272,7 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
                   <div
                     className={`px-3 py-2 rounded-2xl text-xs leading-relaxed ${
                       mine
-                        ? 'bg-gradient-to-r from-indigo-600 to-teal-600 text-white rounded-br-md'
+                        ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] rounded-br-md'
                         : 'bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-zinc-700 rounded-bl-md'
                     }`}
                   >
@@ -287,7 +287,7 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
                   </div>
                   <div className={`text-[9px] text-slate-400 flex items-center gap-1 ${mine ? 'justify-end' : ''}`}>
                     {m.isAutoReply && (
-                      <span className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-sky-300 font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-[#FF9800]/10 text-[#F57C00] dark:text-sky-300 font-bold">
                         Auto-reply
                       </span>
                     )}
@@ -299,7 +299,7 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
           })}
         </div>
 
-        <div className="p-3 border-t border-slate-200 dark:border-zinc-800 space-y-2 bg-white dark:bg-[#0f1118]">
+        <div className="p-3 border-t border-slate-200 dark:border-zinc-800 space-y-2 bg-white dark:bg-[#0B1424]">
           {error && (
             <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-600 dark:text-rose-300 flex items-center gap-2">
               <span className="flex-1">{error}</span>
@@ -322,7 +322,7 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
             </span>
             <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
               <Wallet className="w-3 h-3" /> ₹{wallet.toLocaleString('en-IN')}
-              <Link href="/wallet" className="text-indigo-600 dark:text-sky-400 hover:underline ml-1">
+              <Link href="/wallet" className="text-[#F57C00] dark:text-[#FF9800] hover:underline ml-1">
                 Wallet
               </Link>
             </span>
@@ -333,12 +333,12 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder={paidMode ? `Type message (₹${CHAT_MESSAGE_PRICE})…` : 'Ask about price, condition or pickup…'}
-              className="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
-              className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white disabled:opacity-50 cursor-pointer"
+              className="p-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] disabled:opacity-50 cursor-pointer"
               aria-label="Send negotiation message"
             >
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}

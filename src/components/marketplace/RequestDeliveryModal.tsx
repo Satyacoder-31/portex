@@ -308,11 +308,11 @@ export default function RequestDeliveryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#121522] rounded-3xl shadow-2xl border border-indigo-500/30 overflow-hidden max-h-[92vh] flex flex-col text-slate-900 dark:text-white">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#101D32] rounded-3xl shadow-2xl border border-[#FF9800]/30 overflow-hidden max-h-[92vh] flex flex-col text-slate-900 dark:text-white">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-indigo-100 dark:border-zinc-800 flex items-center justify-between bg-slate-50 dark:bg-[#141724]">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between bg-slate-50 dark:bg-[#141724]">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-sky-400 border border-indigo-500/20">
+            <div className="p-2 rounded-xl bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] border border-[#FF9800]/20">
               {fulfillmentMode === 'SELF_PICKUP' ? <Store className="w-5 h-5" /> : <Truck className="w-5 h-5" />}
             </div>
             <div>
@@ -327,7 +327,7 @@ export default function RequestDeliveryModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 dark:text-zinc-400 hover:bg-indigo-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-slate-600 dark:text-zinc-400 hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -342,12 +342,12 @@ export default function RequestDeliveryModal({
               onClick={() => setFulfillmentMode('SELF_PICKUP')}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                 fulfillmentMode === 'SELF_PICKUP'
-                  ? 'border-sky-400 bg-indigo-500/15 ring-1 ring-sky-400 shadow-lg'
-                  : 'border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-indigo-300'
+                  ? 'border-sky-400 bg-[#FF9800]/15 ring-1 ring-sky-400 shadow-lg'
+                  : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#FF9800]/50'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-sky-400">
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FF9800]">
                   Option A &bull; Free
                 </span>
                 {fulfillmentMode === 'SELF_PICKUP' && <CheckCircle2 className="w-4 h-4 text-sky-400" />}
@@ -365,8 +365,8 @@ export default function RequestDeliveryModal({
               onClick={() => setFulfillmentMode('PORTER_DELIVERY')}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                 fulfillmentMode === 'PORTER_DELIVERY'
-                  ? 'border-sky-400 bg-indigo-500/15 ring-1 ring-sky-400 shadow-lg'
-                  : 'border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-indigo-300'
+                  ? 'border-sky-400 bg-[#FF9800]/15 ring-1 ring-sky-400 shadow-lg'
+                  : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#FF9800]/50'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -385,7 +385,7 @@ export default function RequestDeliveryModal({
           </div>
 
           {/* Item Summary */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 flex items-center gap-3">
+          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 flex items-center gap-3">
             <img
               src={listing.images[0]}
               alt={listing.title}
@@ -393,7 +393,7 @@ export default function RequestDeliveryModal({
                 (e.currentTarget as HTMLImageElement).src =
                   'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=400&q=80';
               }}
-              className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-indigo-100 dark:border-zinc-800"
+              className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-slate-200 dark:border-zinc-800"
             />
             <div className="flex-1 min-w-0">
               <h4 className="font-semibold text-xs text-slate-900 dark:text-zinc-100 truncate">{listing.title}</h4>
@@ -401,16 +401,16 @@ export default function RequestDeliveryModal({
                 <span>Weight: <strong className="text-slate-800 dark:text-zinc-200">{listing.weightKg} kg</strong></span>
                 <span>Dim: <strong className="text-slate-800 dark:text-zinc-200">{listing.dimensions}</strong></span>
                 <span>
-                  Item Price: <strong className="text-indigo-600 dark:text-sky-400 font-bold">₹{effectiveProductPrice.toLocaleString('en-IN')}</strong>
+                  Item Price: <strong className="text-[#F57C00] dark:text-[#FF9800] font-bold">₹{effectiveProductPrice.toLocaleString('en-IN')}</strong>
                 </span>
               </div>
             </div>
           </div>
 
           {/* Seller Pickup Location */}
-          <div className="p-3.5 rounded-2xl border border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-600 dark:text-sky-400">
-              <span className="w-2 h-2 rounded-full bg-indigo-600" />
+          <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#F57C00] dark:text-[#FF9800]">
+              <span className="w-2 h-2 rounded-full bg-[#FF9800]" />
               <span>SELLER PICKUP LOCATION ({listing.sellerName})</span>
             </div>
             <p className="text-xs text-slate-700 dark:text-zinc-300 pl-4 font-medium">
@@ -426,16 +426,16 @@ export default function RequestDeliveryModal({
           {/* PORTER HOME DELIVERY DETAILS */}
           {fulfillmentMode === 'PORTER_DELIVERY' && (
             <>
-              <div className="p-3.5 rounded-2xl border border-indigo-500/30 bg-indigo-600/5 space-y-2.5 relative">
+              <div className="p-3.5 rounded-2xl border border-[#FF9800]/30 bg-[#FF9800]/5 space-y-2.5 relative">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700 dark:text-sky-300">
-                    <span className="w-2 h-2 rounded-full bg-indigo-600" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#F57C00] dark:text-[#FFB52E]">
+                    <span className="w-2 h-2 rounded-full bg-[#FF9800]" />
                     <span>DROP DESTINATION (Your Delivery Address)</span>
                   </div>
                   <button
                     type="button"
                     onClick={useCurrentGps}
-                    className="text-[11px] font-bold text-indigo-600 dark:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-[#F57C00] dark:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <LocateFixed className="w-3.5 h-3.5" /> Use My GPS
                   </button>
@@ -446,11 +446,11 @@ export default function RequestDeliveryModal({
                   value={dropAddress}
                   onChange={e => handleSearchDrop(e.target.value)}
                   placeholder="Search delivery address via Ola Maps..."
-                  className="w-full text-xs font-medium bg-white dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 rounded-xl p-2.5 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-sky-400"
+                  className="w-full text-xs font-medium bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl p-2.5 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-sky-400"
                 />
 
                 {(searchingPlace || suggestions.length > 0) && (
-                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-indigo-200 dark:border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-indigo-100 dark:divide-zinc-800">
+                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-slate-200 dark:border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-[#FF9800]/30 dark:divide-zinc-800">
                     {searchingPlace && (
                       <div className="p-2.5 text-[11px] text-slate-500 flex items-center gap-1.5">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching Ola Maps...
@@ -461,7 +461,7 @@ export default function RequestDeliveryModal({
                         key={s.placeId}
                         type="button"
                         onClick={() => selectDropSuggestion(s)}
-                        className="w-full px-3 py-2 text-left hover:bg-indigo-50 dark:hover:bg-zinc-800 text-xs text-slate-900 dark:text-white cursor-pointer"
+                        className="w-full px-3 py-2 text-left hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 text-xs text-slate-900 dark:text-white cursor-pointer"
                       >
                         <div className="font-bold truncate">{s.name}</div>
                         <div className="text-[10px] text-slate-600 dark:text-zinc-400 truncate">{s.address}</div>
@@ -476,14 +476,14 @@ export default function RequestDeliveryModal({
                     value={contactPhone}
                     onChange={e => setContactPhone(e.target.value)}
                     placeholder="Buyer Receiver Phone"
-                    className="bg-white dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
+                    className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
                   />
                   <input
                     type="text"
                     value={specialInstructions}
                     onChange={e => setSpecialInstructions(e.target.value)}
                     placeholder="Instructions for driver..."
-                    className="bg-white dark:bg-zinc-950 border border-indigo-100 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
+                    className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
                   />
                 </div>
               </div>
@@ -505,14 +505,14 @@ export default function RequestDeliveryModal({
                       onClick={() => q.isCompatible && setSelectedVehicleType(q.vehicle.type)}
                       className={`p-3 rounded-2xl border text-left transition-all relative ${
                         selectedVehicleType === q.vehicle.type
-                          ? 'border-sky-400 bg-indigo-500/15 shadow-lg ring-1 ring-sky-400 cursor-pointer'
+                          ? 'border-sky-400 bg-[#FF9800]/15 shadow-lg ring-1 ring-sky-400 cursor-pointer'
                           : !q.isCompatible
-                          ? 'border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/30 opacity-45 cursor-not-allowed'
-                          : 'border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-indigo-300 cursor-pointer'
+                          ? 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/30 opacity-45 cursor-not-allowed'
+                          : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#FF9800]/50 cursor-pointer'
                       }`}
                     >
                       {q.isRecommended && q.isCompatible && (
-                        <span className="absolute -top-2 right-2 text-[9px] font-black bg-gradient-to-r from-indigo-600 to-teal-500 text-white px-2 py-0.5 rounded-full shadow-sm">
+                        <span className="absolute -top-2 right-2 text-[9px] font-black bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] px-2 py-0.5 rounded-full shadow-sm">
                           Recommended Fit
                         </span>
                       )}
@@ -520,7 +520,7 @@ export default function RequestDeliveryModal({
                       <div className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5">
                         {q.isCompatible ? `Max ${q.vehicle.maxPayloadKg} kg (${q.vehicle.dimensionsLabel})` : q.compatibilityReason}
                       </div>
-                      <div className="text-xs font-black text-indigo-600 dark:text-sky-400 mt-1">
+                      <div className="text-xs font-black text-[#F57C00] dark:text-[#FF9800] mt-1">
                         ₹{Math.round(q.pricing.totalAmount)} Logistics Fare
                       </div>
                     </button>
@@ -549,12 +549,12 @@ export default function RequestDeliveryModal({
                   onClick={() => setPaymentMethod(pm.id as any)}
                   className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     paymentMethod === pm.id
-                      ? 'border-sky-400 bg-indigo-500/15 text-indigo-700 dark:text-sky-300 font-bold ring-1 ring-sky-400'
-                      : 'border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
+                      ? 'border-sky-400 bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold ring-1 ring-sky-400'
+                      : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-xs">
-                    <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-indigo-600 dark:text-sky-400" />
+                    <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-[#F57C00] dark:text-[#FF9800]" />
                     <span>{pm.name}</span>
                   </div>
                   <div className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
@@ -568,7 +568,7 @@ export default function RequestDeliveryModal({
             <div className="space-y-1.5">
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Tag className="w-3.5 h-3.5 text-indigo-600 dark:text-sky-400 absolute left-3 top-2.5" />
+                  <Tag className="w-3.5 h-3.5 text-[#F57C00] dark:text-[#FF9800] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={promoInput}
@@ -580,7 +580,7 @@ export default function RequestDeliveryModal({
                       }
                     }}
                     placeholder="Delivery promo code (PORTEX50 / ELITE20)"
-                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-indigo-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
                   />
                   {(promoInput || appliedPromoCode) && (
                     <button
@@ -597,7 +597,7 @@ export default function RequestDeliveryModal({
                   type="button"
                   onClick={() => applyPromoCode()}
                   disabled={quoting}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
+                  className="px-3.5 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] disabled:opacity-60 text-[#0B1424] text-xs font-bold cursor-pointer transition-colors"
                 >
                   Apply
                 </button>
@@ -617,7 +617,7 @@ export default function RequestDeliveryModal({
           )}
 
           {/* Total Breakdown */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white space-y-2 border border-indigo-500/25">
+          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white space-y-2 border border-[#FF9800]/25">
             <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
               <span>Product Price (Held in Escrow)</span>
               <span>₹{effectiveProductPrice.toLocaleString('en-IN')}</span>
@@ -645,7 +645,7 @@ export default function RequestDeliveryModal({
                 <span>₹0.00 (Free)</span>
               </div>
             )}
-            <div className="pt-2 border-t border-indigo-100 dark:border-zinc-800 flex justify-between font-black text-sm text-indigo-600 dark:text-sky-400">
+            <div className="pt-2 border-t border-slate-200 dark:border-zinc-800 flex justify-between font-black text-sm text-[#F57C00] dark:text-[#FF9800]">
               <span>Total Checkout Amount</span>
               <span>₹{grandTotal.toLocaleString('en-IN')}</span>
             </div>
@@ -653,10 +653,10 @@ export default function RequestDeliveryModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-indigo-100 dark:border-zinc-800 bg-slate-50 dark:bg-[#141724] flex items-center justify-between gap-2">
+        <div className="px-6 py-4 border-t border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-[#141724] flex items-center justify-between gap-2">
           <div className="text-xs text-slate-600 dark:text-zinc-400">
             Fulfillment:{' '}
-            <strong className="text-indigo-600 dark:text-sky-400">
+            <strong className="text-[#F57C00] dark:text-[#FF9800]">
               {fulfillmentMode === 'SELF_PICKUP' ? 'Self Pickup' : 'Porter Home Delivery'}
             </strong>
           </div>
@@ -672,7 +672,7 @@ export default function RequestDeliveryModal({
               type="button"
               onClick={handleConfirm}
               disabled={isSubmitting || (fulfillmentMode === 'PORTER_DELIVERY' && quoting)}
-              className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-sky-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white text-xs font-black rounded-xl shadow-lg shadow-indigo-500/30 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-60"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] text-xs font-black rounded-xl shadow-lg shadow-[#FF9800]/30 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-60"
             >
               <span>
                 {!isLoggedIn

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import {
@@ -222,7 +222,7 @@ export default function DirectionsPlannerPanel({
             onClick={() => onModeChange(id)}
             className={`py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
               mode === id
-                ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shadow-sm'
+                ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black shadow-sm'
                 : 'text-zinc-400 hover:text-white'
             }`}
           >
@@ -259,7 +259,7 @@ export default function DirectionsPlannerPanel({
         {/* Intermediate Waypoints */}
         {waypoints.map((wp, idx) => (
           <div key={wp.id} className="flex items-center gap-1.5">
-            <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+            <span className="w-6 h-6 rounded-full bg-[#FF9800] text-[#0B1424] text-[10px] font-black flex items-center justify-center shrink-0">
               {idx + 1}
             </span>
             <div className="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-zinc-800 text-xs truncate">
@@ -338,7 +338,7 @@ export default function DirectionsPlannerPanel({
             type="button"
             onClick={onCalculateRoute}
             disabled={!originStop || !destinationStop || loadingRoute}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 hover:from-indigo-500 hover:to-teal-400 text-white font-black text-xs disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
           >
             <Navigation className="w-3.5 h-3.5" />
             <span>{loadingRoute ? 'Routing...' : 'Get Route'}</span>
@@ -438,7 +438,7 @@ export default function DirectionsPlannerPanel({
                   type="button"
                   onClick={() => onFocusStep(s.location)}
                   className={`w-full py-2 px-1 text-left flex items-center justify-between gap-2 text-xs hover:bg-zinc-800/40 rounded-lg cursor-pointer ${
-                    isNavigating && idx === activeStepIdx ? 'bg-indigo-500/15 text-sky-300' : 'text-zinc-200'
+                    isNavigating && idx === activeStepIdx ? 'bg-[#FF9800]/15 text-sky-300' : 'text-zinc-200'
                   }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">

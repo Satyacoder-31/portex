@@ -315,7 +315,7 @@ export default function AuthModal({
       <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/90 dark:border-slate-800 my-8 overflow-hidden animate-in zoom-in-95 duration-200">
         
         {/* Top Header Banner */}
-        <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-900 text-white p-5 sm:p-6">
+        <div className="relative bg-gradient-to-r from-[#0B1424] via-[#101D32] to-[#17263B] text-white p-5 sm:p-6">
           <button
             onClick={handleClose}
             className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
@@ -445,13 +445,13 @@ export default function AuthModal({
                     value={loginPhoneOrEmail}
                     onChange={e => setLoginPhoneOrEmail(e.target.value)}
                     placeholder="krishna.verma@example.com or +91 98765 43210"
-                    className="w-full pl-9 pr-24 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full pl-9 pr-24 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                   {loginMode === 'otp' && (
                     <button
                       type="button"
                       onClick={handleSendOtp}
-                      className="absolute right-1.5 top-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold rounded-lg shadow-sm cursor-pointer"
+                      className="absolute right-1.5 top-1.5 px-3 py-1 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-bold rounded-lg shadow-sm cursor-pointer"
                     >
                       {otpSent ? 'Resend OTP' : 'Send OTP'}
                     </button>
@@ -473,7 +473,7 @@ export default function AuthModal({
                     value={loginPassword}
                     onChange={e => setLoginPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full px-3 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
               )}
@@ -510,7 +510,7 @@ export default function AuthModal({
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                className="w-full py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF9800]/25 flex items-center justify-center gap-2 cursor-pointer transition-all"
               >
                 {loginLoading ? (
                   <span>Authenticating...</span>
@@ -576,7 +576,7 @@ export default function AuthModal({
                     onClick={() => setSelectedIntent('MARKETPLACE')}
                     className={`p-3 rounded-2xl border-2 cursor-pointer transition-all ${
                       selectedIntent === 'MARKETPLACE'
-                        ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-950/20 shadow-sm'
+                        ? 'border-[#FF9800] bg-blue-50/50 dark:bg-blue-950/20 shadow-sm'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
@@ -601,16 +601,16 @@ export default function AuthModal({
                     onClick={() => setSelectedIntent('ALL_IN_ONE')}
                     className={`p-3 rounded-2xl border-2 cursor-pointer transition-all ${
                       selectedIntent === 'ALL_IN_ONE'
-                        ? 'border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/20 shadow-sm'
+                        ? 'border-[#FF9800]/40 bg-[#EEF2F7] dark:bg-[#17263B]/20 shadow-sm'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <div className="w-7 h-7 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-xl bg-[#FF9800]/10 text-[#F57C00] flex items-center justify-center">
                         <Zap className="w-4 h-4" />
                       </div>
                       {selectedIntent === 'ALL_IN_ONE' && (
-                        <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+                        <CheckCircle2 className="w-4 h-4 text-[#F57C00]" />
                       )}
                     </div>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -643,7 +643,7 @@ export default function AuthModal({
                       placeholder="e.g. Ramesh Chandra"
                       value={fullName}
                       onChange={e => setFullName(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                     />
                   </div>
 
@@ -657,7 +657,7 @@ export default function AuthModal({
                       placeholder="+91 98765 43210"
                       value={phone}
                       onChange={e => setPhone(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                     />
                   </div>
 
@@ -671,7 +671,7 @@ export default function AuthModal({
                       placeholder="ramesh@example.com"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                     />
                   </div>
 
@@ -686,7 +686,7 @@ export default function AuthModal({
                       placeholder="Minimum 6 characters"
                       value={regPassword}
                       onChange={e => setRegPassword(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                     />
                   </div>
 
@@ -697,7 +697,7 @@ export default function AuthModal({
                     <select
                       value={city}
                       onChange={e => setCity(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                     >
                       <option value="Lucknow">Lucknow (Central Hub)</option>
                       <option value="Delhi NCR">Delhi NCR (Noida / Gurugram)</option>
@@ -939,7 +939,7 @@ export default function AuthModal({
                           placeholder="e.g. mobile@paytm or name@okaxis"
                           value={payoutUpiId}
                           onChange={e => setPayoutUpiId(e.target.value)}
-                          className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                          className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                         />
                       </div>
 
@@ -1011,7 +1011,7 @@ export default function AuthModal({
                           type="checkbox"
                           checked={kycVerified}
                           onChange={e => setKycVerified(e.target.checked)}
-                          className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4"
+                          className="rounded text-blue-600 focus:ring-[#FF9800] w-4 h-4"
                         />
                         <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1">
                           <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
@@ -1033,7 +1033,7 @@ export default function AuthModal({
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="w-full py-3.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-black text-xs uppercase tracking-wider rounded-2xl shadow-xl shadow-blue-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01] disabled:opacity-60"
+                className="w-full py-3.5 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs uppercase tracking-wider rounded-2xl shadow-xl shadow-[#FF9800]/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01] disabled:opacity-60"
               >
                 <Check className="w-4 h-4" />
                 <span>{loginLoading ? 'Creating Account & Signing In...' : 'Complete Registration & Sign In'}</span>

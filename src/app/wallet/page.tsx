@@ -85,7 +85,7 @@ export default function WalletPage() {
           href="/negotiations"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-slate-100"
         >
-          <MessageSquare className="w-4 h-4 text-indigo-500" /> Negotiations
+          <MessageSquare className="w-4 h-4 text-[#FF9800]" /> Negotiations
         </Link>
       </div>
 
@@ -99,7 +99,7 @@ export default function WalletPage() {
           <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{error}</p>
           <Link
             href="/login"
-            className="inline-flex px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-xs font-black"
+            className="inline-flex px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] text-xs font-black"
           >
             Sign in
           </Link>
@@ -107,7 +107,7 @@ export default function WalletPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-teal-600 text-white shadow-lg shadow-indigo-500/20">
+            <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0B1424] via-[#101D32] to-[#17263B] text-white border border-[#FF9800]/30 shadow-lg shadow-[#0B1424]/25">
               <span className="text-[10px] font-black uppercase tracking-wider text-white/70">Available Balance</span>
               <div className="text-3xl font-black mt-1">₹{balance.toLocaleString('en-IN')}</div>
               <p className="text-[10px] text-white/70 mt-1">
@@ -125,7 +125,7 @@ export default function WalletPage() {
                     onClick={() => setAmount(v)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-colors cursor-pointer ${
                       amount === v
-                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]/40'
                         : 'bg-slate-50 dark:bg-zinc-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-zinc-700'
                     }`}
                   >

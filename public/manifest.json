@@ -4,8 +4,8 @@
   "description": "Unified OLX + Porter platform for buying, selling, and on-demand delivery.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#f59e0b",
+  "background_color": "#0B1424",
+  "theme_color": "#FF9800",
   "orientation": "portrait-primary",
   "icons": [
     {

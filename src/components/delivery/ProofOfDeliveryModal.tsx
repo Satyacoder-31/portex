@@ -127,7 +127,7 @@ export default function ProofOfDeliveryModal({
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
       <form
         onSubmit={handleFormSubmit}
-        className="max-w-lg w-full rounded-3xl bg-[#0e0e14] border-2 border-indigo-500/40 p-5 sm:p-6 space-y-4 text-white shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="max-w-lg w-full rounded-3xl bg-[#0e0e14] border-2 border-[#FF9800]/40 p-5 sm:p-6 space-y-4 text-white shadow-2xl max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -158,7 +158,7 @@ export default function ProofOfDeliveryModal({
               value={otp}
               onChange={e => setOtp(e.target.value)}
               placeholder="Ask customer"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-indigo-500/40 font-mono text-center text-base font-black tracking-widest text-sky-300"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-[#FF9800]/40 font-mono text-center text-base font-black tracking-widest text-sky-300"
             />
           </div>
           <div>

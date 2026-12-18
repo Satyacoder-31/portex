@@ -123,7 +123,7 @@ export default function NavigationHud({
             <button
               type="button"
               onClick={onEnableGps}
-              className="px-2.5 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium cursor-pointer"
+              className="px-2.5 py-1 rounded-full bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-medium cursor-pointer"
             >
               Enable
             </button>

@@ -143,13 +143,13 @@ export default function GoogleAccountChooserModal() {
       case 'SELLER':
         return {
           label: 'Seller',
-          color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+          color: 'bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] border-[#FF9800]/20',
           icon: ShoppingBag,
         };
       case 'DRIVER':
         return {
           label: 'Driver Partner',
-          color: 'bg-indigo-500/10 text-indigo-600 dark:text-sky-400 border-indigo-500/20',
+          color: 'bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] border-[#FF9800]/20',
           icon: Truck,
         };
       case 'BUYER':
@@ -261,7 +261,7 @@ export default function GoogleAccountChooserModal() {
 
                       <div className="flex items-center gap-1">
                         {isLoading ? (
-                          <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-[#FF9800] border-t-transparent rounded-full animate-spin" />
                         ) : isCurrent ? (
                           <div className="w-7 h-7 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                             <Check className="w-4 h-4 stroke-[3]" />
@@ -315,7 +315,7 @@ export default function GoogleAccountChooserModal() {
                   placeholder="e.g. Rahul Sharma"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                 />
               </div>
 
@@ -329,7 +329,7 @@ export default function GoogleAccountChooserModal() {
                   placeholder="e.g. rahul.sharma@gmail.com"
                   value={newEmail}
                   onChange={e => setNewEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                 />
               </div>
 
@@ -373,7 +373,7 @@ export default function GoogleAccountChooserModal() {
                 <button
                   type="submit"
                   disabled={selectedLoadingId === 'new'}
-                  className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition-all"
+                  className="flex-1 py-2.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl shadow-md shadow-[#FF9800]/25 flex items-center justify-center gap-2 transition-all"
                 >
                   {selectedLoadingId === 'new' ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

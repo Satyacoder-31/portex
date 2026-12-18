@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
@@ -667,7 +667,7 @@ function DashboardContent() {
         <div className="pt-2 flex flex-col gap-2">
           <Link
             href="/login"
-            className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-500/20"
+            className="w-full py-3 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md shadow-[#FF9800]/20"
           >
             <span>Sign In to Your Account</span>
             <ArrowRight className="w-4 h-4" />
@@ -696,7 +696,7 @@ function DashboardContent() {
                   : buyerProfile?.profilePhotoUrl || currentUser.avatar
               }
               alt={userRole === 'SELLER' ? ctxSellerProfile?.storeName || currentUser.name : buyerProfile?.displayName || currentUser.name}
-              className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl object-cover border-2 border-indigo-500 shadow-md"
+              className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl object-cover border-2 border-[#FF9800] shadow-md"
             />
             <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 absolute -bottom-0.5 -right-0.5 border-2 border-white dark:border-slate-900" />
           </div>
@@ -710,12 +710,12 @@ function DashboardContent() {
               </h1>
               
               {userRole === 'DRIVER' && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400 font-bold flex items-center gap-1">
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] font-bold flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5" /> Fleet Pilot (4.98 ⭐)
                 </span>
               )}
               {userRole === 'SELLER' && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold flex items-center gap-1">
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] font-bold flex items-center gap-1">
                   <ShoppingBag className="w-3.5 h-3.5" /> Verified Merchant Store
                 </span>
               )}
@@ -747,7 +747,7 @@ function DashboardContent() {
               </span>
             )}
             {userRole === 'DRIVER' && (
-              <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-sky-400">
+              <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800]">
                 Tata Ace Gold &bull; UP 32 EN 4920 &bull; Helper Assigned
               </span>
             )}
@@ -757,13 +757,13 @@ function DashboardContent() {
         {/* Action Buttons Adapted to Persona */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {enabledRoles.includes('BUYER') && enabledRoles.includes('SELLER') && (
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-indigo-200/70 dark:border-slate-700">
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
               <button
                 type="button"
                 onClick={() => void switchProfileMode('BUYER')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                   userRole === 'BUYER'
-                    ? 'bg-indigo-600 text-white shadow-xs'
+                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -774,7 +774,7 @@ function DashboardContent() {
                 onClick={() => void switchProfileMode('SELLER')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
                   userRole === 'SELLER'
-                    ? 'bg-violet-600 text-white shadow-xs'
+                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
@@ -786,7 +786,7 @@ function DashboardContent() {
             <>
               <Link
                 href="/driver"
-                className="px-4 py-2 bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-white font-black rounded-xl text-xs shadow-md shadow-indigo-500/20 flex items-center gap-1.5"
+                className="px-4 py-2 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black rounded-xl text-xs shadow-md shadow-[#FF9800]/20 flex items-center gap-1.5"
               >
                 <Zap className="w-4 h-4" />
                 <span>Open Pilot Cockpit</span>
@@ -812,7 +812,7 @@ function DashboardContent() {
             <>
               <Link
                 href="/sell"
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 flex items-center gap-1.5"
+                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-[#FF9800] hover:from-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-[#FF9800]/20 flex items-center gap-1.5"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>+ Post Ad</span>
@@ -858,11 +858,11 @@ function DashboardContent() {
             onClick={() => setActiveTab('profile')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'profile'
-                ? 'bg-purple-600 text-white border-purple-600 shadow-md shadow-purple-500/20'
+                ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]/40 shadow-md shadow-[#FF9800]/30'
                 : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
             }`}
           >
-            <Settings className="w-3.5 h-3.5 text-purple-400" />
+            <Settings className="w-3.5 h-3.5 text-[#FFB52E]" />
             <span>Edit Profile</span>
           </button>
 
@@ -886,7 +886,7 @@ function DashboardContent() {
             onClick={() => setActiveTab(tab.id)}
             className={`pb-3 transition-colors relative whitespace-nowrap cursor-pointer ${
               activeTab === tab.id
-                ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600'
+                ? 'text-blue-600 dark:text-blue-400 border-b-2 border-[#FF9800]'
                 : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
             }`}
           >
@@ -928,7 +928,7 @@ function DashboardContent() {
 
             <div className="p-5 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
               <span className="text-xs font-bold uppercase text-slate-500">Fuel &amp; Performance Bonus</span>
-              <div className="text-2xl font-black text-indigo-500 mt-1">₹420.00</div>
+              <div className="text-2xl font-black text-[#FF9800] mt-1">₹420.00</div>
               <p className="text-[11px] text-slate-500 mt-1">Unlocked: 50km milestone achieved today</p>
               <div className="mt-4 text-xs font-bold text-emerald-600 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1072,7 +1072,7 @@ function DashboardContent() {
               </p>
               <Link
                 href="/sell"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl shadow-md transition-all cursor-pointer"
               >
                 <span>+ Post Your First Product</span>
               </Link>
@@ -1178,7 +1178,7 @@ function DashboardContent() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-indigo-600 dark:text-sky-400" />
+                  <ShieldCheck className="w-5 h-5 text-[#F57C00] dark:text-[#FF9800]" />
                   <span>Marketplace Seller KYC &amp; Bank Verification</span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -1303,7 +1303,7 @@ function DashboardContent() {
                 </div>
               </div>
               <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
-                <label className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-dashed border-indigo-300 dark:border-slate-600 font-bold cursor-pointer">
+                <label className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-dashed border-[#FF9800]/50 dark:border-slate-600 font-bold cursor-pointer">
                   {sellerKycForm.identityDocUrl ? '✓ Identity Doc Attached' : 'Upload Identity Document Photo'}
                   <input
                     type="file"
@@ -1321,7 +1321,7 @@ function DashboardContent() {
                 <button
                   type="submit"
                   disabled={submittingSellerKyc}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer"
                 >
                   {submittingSellerKyc ? 'Submitting...' : 'Submit / Resubmit Seller KYC'}
                 </button>
@@ -1345,8 +1345,8 @@ function DashboardContent() {
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-black text-indigo-600 dark:text-sky-400">#{ord.orderNumber}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-sky-300 font-bold text-[10px]">
+                        <span className="font-mono font-black text-[#F57C00] dark:text-[#FF9800]">#{ord.orderNumber}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-sky-300 font-bold text-[10px]">
                           {ord.fulfillmentMode || 'PORTER_DELIVERY'}
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px]">
@@ -1375,7 +1375,7 @@ function DashboardContent() {
                               loadSellerHub();
                             }
                           }}
-                          className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold cursor-pointer"
+                          className="px-3 py-1.5 rounded-xl bg-[#FF9800] text-[#0B1424] font-bold cursor-pointer"
                         >
                           Confirm Availability
                         </button>
@@ -1419,7 +1419,7 @@ function DashboardContent() {
                       {ord.deliveryId && (
                         <Link
                           href={`/tracking/${ord.deliveryId}`}
-                          className="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-bold"
+                          className="px-3.5 py-1.5 rounded-xl bg-[#FF9800] text-[#0B1424] font-bold"
                         >
                           Track Driver &rarr;
                         </Link>
@@ -1578,7 +1578,7 @@ function DashboardContent() {
                 return (
                   <div
                     key={item.id}
-                    className="bg-white dark:bg-[#121318] rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-visible shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative"
+                    className="bg-white dark:bg-[#101D32] rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-visible shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative"
                   >
                     {/* Top Blurred-Backdrop Image Hero + Date Validity Banner */}
                     <div className="relative h-44 bg-zinc-900 rounded-t-2xl overflow-hidden">
@@ -1821,7 +1821,7 @@ function DashboardContent() {
                               className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${
                                 isCurrent
                                   ? 'bg-emerald-600/20 text-emerald-500 cursor-default'
-                                  : 'bg-blue-700 hover:bg-blue-800 text-white'
+                                  : 'bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424]'
                               }`}
                             >
                               {isCurrent ? 'Active' : subscribingCode === plan.code ? 'Activating...' : 'Select Plan'}
@@ -1908,7 +1908,7 @@ function DashboardContent() {
                             ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
                             : isDelivered
                             ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20'
+                            : 'bg-[#FF9800]/10 text-[#FF9800] border border-[#FF9800]/20'
                         }`}
                       >
                         {isDelivered ? '✓ Delivered & Closed' : del.status.replace(/_/g, ' ')}
@@ -1949,7 +1949,7 @@ function DashboardContent() {
 
                     <Link
                       href={`/tracking/${del.id}`}
-                      className="py-1.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-sm"
+                      className="py-1.5 px-3 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs rounded-xl shadow-sm"
                     >
                       {isDelivered ? 'View POD' : 'Track Live \u2192'}
                     </Link>
@@ -1982,7 +1982,7 @@ function DashboardContent() {
           ) : (
             <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-3xl border border-slate-200 dark:border-slate-800 space-y-2">
               <p className="text-xs text-slate-500">Your wishlist is empty.</p>
-              <Link href="/marketplace" className="inline-block py-2 px-4 bg-blue-600 text-white text-xs font-bold rounded-xl">
+              <Link href="/marketplace" className="inline-block py-2 px-4 bg-[#FF9800] text-[#0B1424] text-xs font-bold rounded-xl">
                 Explore Marketplace
               </Link>
             </div>
@@ -2014,7 +2014,7 @@ function DashboardContent() {
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 dark:text-white">{addr.tag || 'Saved Address'}</span>
                     {addr.isDefault && (
-                      <span className="text-[9px] bg-blue-600 text-white font-bold px-1.5 py-0.2 rounded">Default</span>
+                      <span className="text-[9px] bg-[#FF9800] text-[#0B1424] font-bold px-1.5 py-0.2 rounded">Default</span>
                     )}
                   </div>
                   <p className="text-slate-600 dark:text-slate-300">
@@ -2036,7 +2036,7 @@ function DashboardContent() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 dark:border-slate-800 gap-4">
             <div>
               <h2 className="text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Settings className="w-5 h-5 text-purple-600" />
+                <Settings className="w-5 h-5 text-[#F57C00]" />
                 <span>Account Profile &amp; Preferences</span>
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -2105,7 +2105,7 @@ function DashboardContent() {
                         <button
                           type="button"
                           onClick={() => avatarFileRef.current?.click()}
-                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                          className="px-3 py-1.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl cursor-pointer"
                         >
                           {uploadingAvatar ? 'Compressing...' : buyerPhotoUrl ? 'Change Buyer Photo' : 'Upload Buyer Photo'}
                         </button>
@@ -2150,7 +2150,7 @@ function DashboardContent() {
                       type="button"
                       disabled={savingBuyerProfile}
                       onClick={handleSaveBuyerOnly}
-                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl cursor-pointer"
                     >
                       {savingBuyerProfile ? 'Saving Buyer...' : 'Save Buyer Profile'}
                     </button>
@@ -2166,14 +2166,14 @@ function DashboardContent() {
               <div className="p-5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#F57C00] dark:text-[#FFB52E]">
                       Seller Store Profile &amp; Logo
                     </h4>
                     <p className="text-[11px] text-slate-500">
                       Stored independently from your Buyer personal photo.
                     </p>
                   </div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E]">
                     {sellerData?.sellerProfile?.kycStatus || ctxSellerProfile?.kycStatus || 'Not Activated'}
                   </span>
                 </div>
@@ -2184,7 +2184,7 @@ function DashboardContent() {
                       <img
                         src={sellerPhotoUrl || sellerShopLogoUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80'}
                         alt="Seller store photo"
-                        className="w-16 h-16 rounded-2xl object-cover border-2 border-purple-500"
+                        className="w-16 h-16 rounded-2xl object-cover border-2 border-[#FF9800]"
                       />
                       <div className="flex flex-wrap gap-2">
                         <input
@@ -2216,14 +2216,14 @@ function DashboardContent() {
                         <button
                           type="button"
                           onClick={() => sellerPhotoInputRef.current?.click()}
-                          className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                          className="px-3 py-1.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl cursor-pointer"
                         >
                           {sellerPhotoUrl ? 'Change Seller Photo' : 'Upload Seller Photo'}
                         </button>
                         <button
                           type="button"
                           onClick={() => shopLogoInputRef.current?.click()}
-                          className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-purple-400 text-purple-700 dark:text-purple-300 text-xs font-bold rounded-xl cursor-pointer"
+                          className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-[#FF9800]/40 text-[#F57C00] dark:text-[#FFB52E] text-xs font-bold rounded-xl cursor-pointer"
                         >
                           {sellerShopLogoUrl ? 'Change Business Logo' : 'Upload Business Logo'}
                         </button>
@@ -2267,7 +2267,7 @@ function DashboardContent() {
                       type="button"
                       disabled={savingSellerProfile}
                       onClick={handleSaveSellerOnly}
-                      className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl cursor-pointer"
                     >
                       {savingSellerProfile ? 'Saving Seller...' : 'Save Seller Profile'}
                     </button>
@@ -2296,7 +2296,7 @@ function DashboardContent() {
                     value={name}
                     onChange={e => setName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
 
@@ -2310,7 +2310,7 @@ function DashboardContent() {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder="name@example.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
 
@@ -2324,7 +2324,7 @@ function DashboardContent() {
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
 
@@ -2335,7 +2335,7 @@ function DashboardContent() {
                   <select
                     value={city}
                     onChange={e => setCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   >
                     <option value="Lucknow">Lucknow (Central Hub)</option>
                     <option value="Kanpur">Kanpur</option>
@@ -2361,7 +2361,7 @@ function DashboardContent() {
                   onClick={() => setRole('BUYER')}
                   className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     role === 'BUYER'
-                      ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-600/40 shadow-sm'
+                      ? 'border-[#FF9800] bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-600/40 shadow-sm'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
@@ -2378,13 +2378,13 @@ function DashboardContent() {
                   onClick={() => setRole('SELLER')}
                   className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     role === 'SELLER'
-                      ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-600/40 shadow-sm'
+                      ? 'border-[#FF9800]/40 bg-[#EEF2F7] dark:bg-[#17263B]/40 ring-2 ring-[#FF9800]/30 shadow-sm'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <Banknote className="w-4 h-4 text-indigo-600" />
-                    {role === 'SELLER' && <CheckCircle2 className="w-4 h-4 text-indigo-600" />}
+                    <Banknote className="w-4 h-4 text-[#F57C00]" />
+                    {role === 'SELLER' && <CheckCircle2 className="w-4 h-4 text-[#F57C00]" />}
                   </div>
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white">Seller</div>
                   <div className="text-[10px] text-slate-500">Publish products &amp; UPI payouts</div>
@@ -2412,13 +2412,13 @@ function DashboardContent() {
                   onClick={() => setRole('DRIVER')}
                   className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                     role === 'DRIVER'
-                      ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/40 ring-2 ring-indigo-500/40 shadow-sm'
+                      ? 'border-[#FF9800] bg-[#EEF2F7] dark:bg-[#17263B]/40 ring-2 ring-[#FF9800]/40 shadow-sm'
                       : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <Zap className="w-4 h-4 text-indigo-500" />
-                    {role === 'DRIVER' && <CheckCircle2 className="w-4 h-4 text-indigo-500" />}
+                    <Zap className="w-4 h-4 text-[#FF9800]" />
+                    {role === 'DRIVER' && <CheckCircle2 className="w-4 h-4 text-[#FF9800]" />}
                   </div>
                   <div className="font-extrabold text-xs text-slate-900 dark:text-white">Driver Partner</div>
                   <div className="text-[10px] text-slate-500">Accept delivery runs &amp; earn</div>
@@ -2441,7 +2441,7 @@ function DashboardContent() {
                     value={address}
                     onChange={e => setAddress(e.target.value)}
                     placeholder="House/Plot, Street, Area name"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
                 <div>
@@ -2454,17 +2454,17 @@ function DashboardContent() {
                     onChange={e => setPincode(e.target.value)}
                     placeholder="226010"
                     maxLength={6}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
               </div>
             </div>
 
             {/* 5. Seller Payout Details (UPI & Store) */}
-            <div className="p-5 bg-gradient-to-br from-indigo-50/50 to-purple-50/50 dark:from-slate-800/60 dark:to-slate-800/40 rounded-2xl border border-indigo-200 dark:border-slate-700 space-y-4">
+            <div className="p-5 bg-gradient-to-br from-[#EEF2F7] to-[#F5F7FA] dark:from-slate-800/60 dark:to-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-950 dark:text-indigo-300">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#0B1424] dark:text-[#FFB52E]">
                     Seller Store &amp; Instant Payout Settings
                   </h4>
                   <p className="text-[11px] text-slate-500">
@@ -2486,7 +2486,7 @@ function DashboardContent() {
                     value={shopName}
                     onChange={e => setShopName(e.target.value)}
                     placeholder="e.g. Ramesh Electronics &amp; Curated Tech"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
 
@@ -2499,7 +2499,7 @@ function DashboardContent() {
                     value={upiId}
                     onChange={e => setUpiId(e.target.value)}
                     placeholder="e.g. ramesh@okhdfcbank"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono font-bold text-blue-600 dark:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-mono font-bold text-blue-600 dark:text-blue-400 focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
                   />
                 </div>
 
@@ -2562,7 +2562,7 @@ function DashboardContent() {
             )}
 
             {role === 'DRIVER' && (
-              <div className="p-4 bg-indigo-50/50 dark:bg-indigo-950/20 rounded-2xl border border-indigo-500/30 text-xs space-y-3">
+              <div className="p-4 bg-[#EEF2F7] dark:bg-[#17263B]/20 rounded-2xl border border-[#FF9800]/30 text-xs space-y-3">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   Vehicle You Operate
                 </label>
@@ -2586,7 +2586,7 @@ function DashboardContent() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-blue-500/25 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer"
+                  className="px-6 py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF9800]/25 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>{isSaving ? 'Saving Changes...' : 'Save Profile Changes'}</span>
@@ -2621,11 +2621,11 @@ function DashboardContent() {
             <form
               id="become-seller"
               onSubmit={handleActivateSellerSubmit}
-              className="p-5 bg-gradient-to-br from-purple-50/60 to-indigo-50/50 dark:from-purple-950/20 dark:to-slate-900 rounded-2xl border border-purple-300 dark:border-purple-800/60 space-y-4 text-xs"
+              className="p-5 bg-gradient-to-br from-[#FF9800]/10 to-[#EEF2F7] dark:from-[#0B1424] dark:to-slate-900 rounded-2xl border border-[#FF9800]/40 dark:border-[#17263B] space-y-4 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-black text-sm text-purple-900 dark:text-purple-200">
+                  <h3 className="font-black text-sm text-[#142033] dark:text-[#FFB52E]">
                     Become a Seller (Link to Existing Account)
                   </h3>
                   <p className="text-[11px] text-slate-600 dark:text-slate-400">
@@ -2640,7 +2640,7 @@ function DashboardContent() {
                       onClick={() => setActivateSellerForm(f => ({ ...f, sellerType: t }))}
                       className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
                         activateSellerForm.sellerType === t
-                          ? 'bg-purple-600 text-white'
+                          ? 'bg-[#FF9800] text-[#0B1424]'
                           : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                       }`}
                     >
@@ -2716,7 +2716,7 @@ function DashboardContent() {
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap gap-2">
-                  <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-400 text-purple-700 dark:text-purple-300 font-bold cursor-pointer">
+                  <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#FF9800]/40 text-[#F57C00] dark:text-[#FFB52E] font-bold cursor-pointer">
                     {activateSellerForm.profilePhotoUrl ? '✓ Seller Photo Attached' : 'Upload Independent Seller Photo'}
                     <input
                       type="file"
@@ -2732,7 +2732,7 @@ function DashboardContent() {
                     />
                   </label>
                   {activateSellerForm.sellerType === 'BUSINESS' && (
-                    <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-purple-400 text-purple-700 dark:text-purple-300 font-bold cursor-pointer">
+                    <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#FF9800]/40 text-[#F57C00] dark:text-[#FFB52E] font-bold cursor-pointer">
                       {activateSellerForm.shopLogoUrl ? '✓ Business Logo Attached' : 'Upload Business Logo'}
                       <input
                         type="file"
@@ -2753,7 +2753,7 @@ function DashboardContent() {
                 <button
                   type="submit"
                   disabled={activatingSeller}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-black cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black cursor-pointer"
                 >
                   {activatingSeller ? 'Activating Seller...' : 'Become a Seller & Submit KYC'}
                 </button>
@@ -2829,7 +2829,7 @@ function DashboardContent() {
                 <button
                   type="submit"
                   disabled={activatingBuyer}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-black cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-[#FF9800] text-white font-black cursor-pointer"
                 >
                   {activatingBuyer ? 'Activating Buyer...' : 'Activate Buyer Profile'}
                 </button>

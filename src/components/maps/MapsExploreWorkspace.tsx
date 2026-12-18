@@ -922,7 +922,7 @@ export default function MapsExploreWorkspace() {
   return (
     <div
       ref={workspaceRef}
-      className="relative w-full h-[calc(100dvh-68px)] min-h-[480px] sm:min-h-[600px] md:h-[calc(100vh-68px)] bg-[#09090b] overflow-hidden flex select-none pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
+      className="relative w-full h-[calc(100dvh-68px)] min-h-[480px] sm:min-h-[600px] md:h-[calc(100vh-68px)] bg-[#0B1424] overflow-hidden flex select-none pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0"
     >
       {/* Location Permission Workflow Modal */}
       <LocationPermissionModal
@@ -955,7 +955,7 @@ export default function MapsExploreWorkspace() {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-500 text-white text-[11px] font-black flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] text-[11px] font-black flex items-center gap-1 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" /> View Map
           </button>
@@ -977,7 +977,7 @@ export default function MapsExploreWorkspace() {
               onClick={() => setActiveTab(id)}
               className={`py-2 px-1 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] font-bold cursor-pointer transition-all ${
                 activeTab === id
-                  ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white font-black shadow-sm'
+                  ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black shadow-sm'
                   : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
               }`}
             >
@@ -1017,7 +1017,7 @@ export default function MapsExploreWorkspace() {
                           onClick={() => handleQuickCategorySelect(id)}
                           className={`p-2 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 truncate cursor-pointer transition-colors ${
                             active
-                              ? 'bg-indigo-500/20 border-indigo-500/60 text-sky-300'
+                              ? 'bg-[#FF9800]/20 border-[#FF9800]/60 text-sky-300'
                               : 'bg-zinc-900/70 border-zinc-800 text-zinc-300 hover:border-zinc-700'
                           }`}
                         >
@@ -1057,7 +1057,7 @@ export default function MapsExploreWorkspace() {
                               }}
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer border ${
                                 selectedCategory?.id === chip.id
-                                  ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300'
+                                  ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-[#FF9800]/50'
                                   : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700'
                               }`}
                             >
@@ -1118,7 +1118,7 @@ export default function MapsExploreWorkspace() {
                           onClick={() => handleSelectPlace(place)}
                           className={`p-3 rounded-2xl border transition-all cursor-pointer space-y-1.5 ${
                             isSel
-                              ? 'bg-indigo-500/15 border-indigo-500/60 shadow-md'
+                              ? 'bg-[#FF9800]/15 border-[#FF9800]/60 shadow-md'
                               : 'bg-zinc-900/70 border-zinc-800 hover:border-zinc-700'
                           }`}
                         >
@@ -1422,7 +1422,7 @@ export default function MapsExploreWorkspace() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black cursor-pointer"
                 >
                   Save &amp; Render Geofence
                 </button>
@@ -1475,7 +1475,7 @@ export default function MapsExploreWorkspace() {
 
           {activeTab === 'driver' && (
             <div className="space-y-3 text-xs">
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-500/15 to-slate-900 border border-indigo-500/40 space-y-2.5">
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#FFB52E]/20 to-slate-900 border border-[#FF9800]/40 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-black text-sky-300 flex items-center gap-1.5">
                     <Truck className="w-4 h-4" /> Driver Live Cockpit
@@ -1523,7 +1523,7 @@ export default function MapsExploreWorkspace() {
                 <div className="flex gap-2 pt-1">
                   <Link
                     href="/driver"
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-center"
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-center"
                   >
                     Open Dispatch &amp; OTP Terminal
                   </Link>
@@ -1558,7 +1558,7 @@ export default function MapsExploreWorkspace() {
                       setActiveTab('directions');
                       calculateRoute(orig, dest);
                     }}
-                    className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold cursor-pointer"
                   >
                     Load Trip Route on Full Map
                   </button>
@@ -1657,7 +1657,7 @@ export default function MapsExploreWorkspace() {
             <div className="relative flex-1 min-w-[220px] max-w-xl">
               <form
                 onSubmit={handleFullTextSearch}
-                className="flex items-center bg-[#0c0c11]/95 backdrop-blur-xl border border-indigo-500/35 rounded-2xl shadow-2xl px-3 py-1.5 gap-2"
+                className="flex items-center bg-[#0c0c11]/95 backdrop-blur-xl border border-[#FF9800]/35 rounded-2xl shadow-2xl px-3 py-1.5 gap-2"
               >
                 <Search className="w-4 h-4 text-sky-400 shrink-0" />
                 <input
@@ -1699,7 +1699,7 @@ export default function MapsExploreWorkspace() {
                     setActiveTab('directions');
                     setSidebarOpen(true);
                   }}
-                  className="p-1.5 rounded-xl bg-sky-500/20 hover:bg-indigo-600 text-sky-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                  className="p-1.5 rounded-xl bg-sky-500/20 hover:bg-[#FF9800] text-sky-300 hover:text-white transition-colors cursor-pointer shrink-0"
                   title="Directions & Route Planner"
                 >
                   <Navigation className="w-4 h-4" />
@@ -1754,7 +1754,7 @@ export default function MapsExploreWorkspace() {
                 className={`px-3 py-2.5 rounded-2xl border shadow-xl backdrop-blur-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
                   permStatus === 'granted'
                     ? 'bg-[#0c0c11]/95 border-emerald-500/40 text-emerald-300'
-                    : 'bg-[#0c0c11]/95 border-indigo-500/40 text-sky-300'
+                    : 'bg-[#0c0c11]/95 border-[#FF9800]/40 text-sky-300'
                 }`}
                 title="Detect Current Location"
               >
@@ -1775,7 +1775,7 @@ export default function MapsExploreWorkspace() {
                 onClick={() => setShowLayersMenu(!showLayersMenu)}
                 className={`px-3 py-2.5 rounded-2xl border shadow-xl backdrop-blur-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
                   showLayersMenu
-                    ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
+                    ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-[#FF9800]/50 font-black'
                     : 'bg-[#0c0c11]/95 border-zinc-700 text-white'
                 }`}
                 title="Map Styles & Layers"
@@ -1832,7 +1832,7 @@ export default function MapsExploreWorkspace() {
                   }}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border shadow-md backdrop-blur-xl cursor-pointer transition-all ${
                     active
-                      ? 'bg-gradient-to-r from-indigo-600 to-teal-500 text-white border-indigo-300 font-black'
+                      ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-[#FF9800]/50 font-black'
                       : 'bg-[#0c0c11]/90 hover:bg-zinc-900 text-zinc-200 border-zinc-700/80'
                   }`}
                 >
@@ -1851,7 +1851,7 @@ export default function MapsExploreWorkspace() {
                   setShowSearchAreaBtn(false);
                   fetchNearbyByCategory(selectedCategory, viewportCenter.lat, viewportCenter.lng);
                 }}
-                className="pointer-events-auto px-4 py-1.5 rounded-full bg-white text-slate-900 font-black text-xs shadow-2xl border border-sky-400 hover:bg-indigo-600 hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
+                className="pointer-events-auto px-4 py-1.5 rounded-full bg-white text-slate-900 font-black text-xs shadow-2xl border border-sky-400 hover:bg-[#FF9800] hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Search this area</span>
@@ -1861,7 +1861,7 @@ export default function MapsExploreWorkspace() {
 
           {/* Persistent non-intrusive Location Status Banner when denied, unavailable, or dismissed */}
           {(permStatus === 'denied' || permStatus === 'unavailable' || (permStatus === 'prompt' && !permModalOpen)) && (
-            <div className="pointer-events-auto self-start max-w-xl px-3.5 py-2 rounded-2xl bg-[#0e0e14]/95 border border-indigo-500/40 backdrop-blur-xl shadow-xl flex items-center gap-2.5 text-xs">
+            <div className="pointer-events-auto self-start max-w-xl px-3.5 py-2 rounded-2xl bg-[#0e0e14]/95 border border-[#FF9800]/40 backdrop-blur-xl shadow-xl flex items-center gap-2.5 text-xs">
               <AlertTriangle className="w-4 h-4 text-sky-400 shrink-0" />
               <span className="text-zinc-200 truncate">
                 {permStatus === 'denied'
@@ -1879,7 +1879,7 @@ export default function MapsExploreWorkspace() {
                     requestCurrentLocation(true);
                   }
                 }}
-                className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-[11px] shrink-0 cursor-pointer"
+                className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-[11px] shrink-0 cursor-pointer"
               >
                 {permStatus === 'denied' ? 'How to Allow' : 'Enable GPS'}
               </button>
@@ -1896,7 +1896,7 @@ export default function MapsExploreWorkspace() {
 
         {/* FLOATING MAP LAYERS POPOVER */}
         {showLayersMenu && !isNavigating && (
-          <div className="absolute top-16 right-14 z-30 w-72 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/35 shadow-2xl text-white space-y-3">
+          <div className="absolute top-16 right-14 z-30 w-72 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-[#FF9800]/35 shadow-2xl text-white space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-sky-400">
                 Ola Maps Styles &amp; Layers
@@ -2060,7 +2060,7 @@ export default function MapsExploreWorkspace() {
 
         {/* CLICKED MAP PIN REVERSE-GEOCODE CARD */}
         {!isNavigating && !selectedPlace && clickedPin && (
-          <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-[370px] z-30 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-indigo-500/40 shadow-2xl text-white space-y-2.5">
+          <div className="absolute bottom-4 left-3 right-16 sm:right-auto sm:w-[370px] z-30 p-4 rounded-3xl bg-[#0e0e14]/95 backdrop-blur-2xl border border-[#FF9800]/40 shadow-2xl text-white space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="text-[10px] font-black uppercase text-sky-400 block">
@@ -2098,7 +2098,7 @@ export default function MapsExploreWorkspace() {
                     source: 'OLA_MAPS',
                   })
                 }
-                className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Navigation className="w-3.5 h-3.5" /> Directions Here
               </button>

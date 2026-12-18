@@ -377,7 +377,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
       <div className="bg-slate-900 px-4 sm:px-6 py-3.5 border-b border-slate-800">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
-            <span className="p-1.5 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex-shrink-0 shadow-sm">
+            <span className="p-1.5 rounded-xl bg-gradient-to-tr from-blue-600 to-[#FF9800] text-white flex-shrink-0 shadow-sm">
               <ShoppingBag className="w-4 h-4" />
             </span>
             <div>
@@ -447,14 +447,14 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     }}
                     className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-600/40 -translate-y-0.5 shadow-md'
+                        ? 'border-[#FF9800] bg-blue-50/70 dark:bg-blue-950/40 ring-2 ring-blue-600/40 -translate-y-0.5 shadow-md'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30'
                     }`}
                   >
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center mb-2 ${
                         isSelected
-                          ? 'bg-blue-600 text-white shadow-sm'
+                          ? 'bg-[#FF9800] text-[#0B1424] shadow-sm'
                           : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                       }`}
                     >
@@ -480,7 +480,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     onClick={() => setSubCategory(sub)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                       subCategory === sub
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800] shadow-sm'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent hover:border-slate-300'
                     }`}
                   >
@@ -562,7 +562,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                       imgs: CATEGORY_SAMPLE_PHOTOS.furniture,
                     })
                   }
-                  className="px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-sky-400 text-[10px] font-bold border border-indigo-200 dark:border-indigo-700 cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-[#EEF2F7] dark:bg-[#17263B]/40 text-[#F57C00] dark:text-[#FF9800] text-[10px] font-bold border border-slate-200 dark:border-[#17263B] cursor-pointer"
                 >
                   Dining Table
                 </button>
@@ -578,7 +578,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                 placeholder="e.g., Apple MacBook Pro 16-inch M2 Pro 32GB RAM"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                className="w-full p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                className="w-full p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
               />
             </div>
 
@@ -591,7 +591,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                 placeholder="Describe key specs, condition, original box, accessories, purchase date, warranty..."
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                className="w-full p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                className="w-full p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
               />
             </div>
 
@@ -607,7 +607,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     onClick={() => setCondition(c)}
                     className={`py-2 px-3 rounded-xl text-xs font-bold border text-center transition-all cursor-pointer ${
                       condition === c
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800] shadow-sm'
                         : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -636,7 +636,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
               <button
                 type="button"
                 onClick={handleApplySamplePack}
-                className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 text-xs font-bold hover:bg-indigo-100 transition-colors flex items-center gap-1 cursor-pointer"
+                className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#EEF2F7] dark:bg-[#17263B]/40 text-[#F57C00] dark:text-[#FF9800] border border-slate-200 dark:border-[#17263B] text-xs font-bold hover:bg-[#EEF2F7] transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Apply {category} Sample Photos</span>
@@ -649,7 +649,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isProcessingPhotos}
-                className="p-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                className="p-3 rounded-2xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
               >
                 <ImageIcon className="w-4 h-4" />
                 <span>Upload From Files / Gallery</span>
@@ -688,7 +688,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                 <button
                   type="button"
                   onClick={handleAddImageUrl}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold"
+                  className="px-4 py-2 bg-[#FF9800] text-[#0B1424] rounded-xl text-xs font-bold"
                 >
                   Add
                 </button>
@@ -741,14 +741,14 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     {/* Cover badge */}
                     <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
                       {idx === 0 ? (
-                        <span className="bg-blue-600 text-white text-[9px] font-black px-2 py-0.5 rounded-md shadow-sm">
+                        <span className="bg-[#FF9800] text-[#0B1424] text-[9px] font-black px-2 py-0.5 rounded-md shadow-sm">
                           COVER PHOTO
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleSetCoverPhoto(idx)}
-                          className="bg-black/75 hover:bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-sm transition-colors cursor-pointer"
+                          className="bg-black/75 hover:bg-[#FF9800] text-[#0B1424] text-[9px] font-bold px-1.5 py-0.5 rounded backdrop-blur-sm transition-colors cursor-pointer"
                         >
                           Make Cover
                         </button>
@@ -790,7 +790,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     placeholder="145000"
                     value={price}
                     onChange={e => setPrice(Number(e.target.value))}
-                    className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-lg font-black text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                    className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-lg font-black text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                   />
                 </div>
               </div>
@@ -806,7 +806,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                     placeholder="230000"
                     value={originalPrice}
                     onChange={e => setOriginalPrice(Number(e.target.value))}
-                    className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-lg font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                    className="w-full pl-9 pr-4 py-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl text-lg font-bold text-slate-900 dark:text-white focus:outline-none focus:border-[#FF9800]"
                   />
                 </div>
               </div>
@@ -815,7 +815,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
             {price && originalPrice && Number(originalPrice) > Number(price) && (
               <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold flex items-center justify-between border border-blue-200 dark:border-blue-800">
                 <span>Buyer Discount Display:</span>
-                <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px]">
+                <span className="px-2 py-0.5 rounded-md bg-[#FF9800] text-[#0B1424] text-[11px]">
                   {Math.round(((Number(originalPrice) - Number(price)) / Number(originalPrice)) * 100)}% OFF MRP
                 </span>
               </div>
@@ -1091,7 +1091,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
                   type="button"
                   onClick={handlePublish}
                   disabled={isPublishing}
-                  className="px-8 py-3.5 bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-extrabold text-sm rounded-2xl shadow-xl shadow-blue-500/25 transition-all hover:scale-105 cursor-pointer"
+                  className="px-8 py-3.5 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-extrabold text-sm rounded-2xl shadow-xl shadow-[#FF9800]/25 transition-all hover:scale-105 cursor-pointer"
                 >
                   {isPublishing ? 'Publishing Product...' : 'Publish Product to Marketplace 🚀'}
                 </button>
@@ -1120,7 +1120,7 @@ export default function PostItemWizard({ onClose }: PostItemWizardProps) {
             <button
               type="button"
               onClick={handleNext}
-              className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 flex items-center gap-1.5 transition-all hover:scale-[1.02] cursor-pointer"
+              className="px-6 py-2.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl shadow-md shadow-[#FF9800]/20 flex items-center gap-1.5 transition-all hover:scale-[1.02] cursor-pointer"
             >
               <span>{step === 7 ? 'Proceed to Publish' : 'Continue'}</span>
               <ChevronRight className="w-4 h-4" />

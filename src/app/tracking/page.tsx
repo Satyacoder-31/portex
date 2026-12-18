@@ -149,7 +149,7 @@ export default function TrackingIndexPage() {
 
                   <Link
                     href={`/tracking/${d.id}`}
-                    className="px-3.5 py-1.5 bg-slate-900 dark:bg-slate-800 hover:bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
+                    className="px-3.5 py-1.5 bg-slate-900 dark:bg-slate-800 hover:bg-[#FF9800] text-[#0B1424] rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
                   >
                     <span>Track Live</span>
                     <ArrowRight className="w-3.5 h-3.5" />

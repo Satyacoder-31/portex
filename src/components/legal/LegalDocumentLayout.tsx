@@ -38,8 +38,8 @@ export default function LegalDocumentLayout({
         <span className="text-zinc-400 font-mono">Updated: {lastUpdated}</span>
       </div>
 
-      <div className="p-6 sm:p-8 rounded-3xl bg-[#0e0e14] border border-indigo-500/30 space-y-3 shadow-2xl">
-        <span className="px-3 py-1 rounded-full bg-indigo-500/15 text-sky-300 border border-indigo-500/30 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5">
+      <div className="p-6 sm:p-8 rounded-3xl bg-[#0e0e14] border border-[#FF9800]/30 space-y-3 shadow-2xl">
+        <span className="px-3 py-1 rounded-full bg-[#FF9800]/15 text-sky-300 border border-[#FF9800]/30 text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5" /> {badge}
         </span>
         <h1 className="text-2xl sm:text-3xl font-black tracking-tight">{title}</h1>
