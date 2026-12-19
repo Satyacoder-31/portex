@@ -37,7 +37,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab = searchParams.get('tab') === 'register' ? 'register' : 'login';
-  const initialRole = searchParams.get('role') as UserRole | null;
+  const isDriverRegistration = searchParams.get('role') === 'DRIVER';
 
   const { loginUser, registerUser, registeredUsers, currentUser, isLoggedIn, showToast } = usePortex();
 
@@ -68,10 +68,6 @@ function LoginForm() {
   const [sandbox2faHint, setSandbox2faHint] = useState<string | null>(null);
 
   // Register Form State
-  const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole || 'BUYER');
-  const [includeBuyerToo, setIncludeBuyerToo] = useState(false);
-  const [includeSellerSetup, setIncludeSellerSetup] = useState(initialRole === 'SELLER');
-  const [includeBusinessSetup, setIncludeBusinessSetup] = useState(false);
   const [accountConflictEmail, setAccountConflictEmail] = useState<string | null>(null);
   const [fullName, setFullName] = useState('');
   const [regPhone, setRegPhone] = useState('+91 ');
@@ -79,24 +75,7 @@ function LoginForm() {
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [city, setCity] = useState('Lucknow');
-  const [businessName, setBusinessName] = useState('');
-  const [gstin, setGstin] = useState('');
-  const [businessDescription, setBusinessDescription] = useState('');
-  const [billingAddress, setBillingAddress] = useState('');
-  const [businessLogoUrl, setBusinessLogoUrl] = useState('');
-  const [bulkPurchasingEnabled, setBulkPurchasingEnabled] = useState(true);
-  const [bulkSellingEnabled, setBulkSellingEnabled] = useState(true);
-  const [sellerStoreName, setSellerStoreName] = useState('');
-  const [sellerType, setSellerType] = useState<'INDIVIDUAL' | 'BUSINESS'>('INDIVIDUAL');
-  const [sellerDescription, setSellerDescription] = useState('');
-  const [sellerAddress, setSellerAddress] = useState('');
-  const [sellerUpi, setSellerUpi] = useState('');
-  const [sellerPan, setSellerPan] = useState('');
-  const [sellerBankAcc, setSellerBankAcc] = useState('');
-  const [sellerBankIfsc, setSellerBankIfsc] = useState('');
-  const [buyerPhotoUrl, setBuyerPhotoUrl] = useState('');
-  const [sellerPhotoUrl, setSellerPhotoUrl] = useState('');
-  const [shopLogoUrl, setShopLogoUrl] = useState('');
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
   const [driverVehicle, setDriverVehicle] = useState<DeliveryVehicleType>('TATA_ACE_MINI_TRUCK');
   const [driverVehicleModel, setDriverVehicleModel] = useState('');
   const [driverAadhaar, setDriverAadhaar] = useState('');
@@ -224,7 +203,7 @@ function LoginForm() {
         body: JSON.stringify({
           email: targetEmail,
           name: targetName,
-          role: activeTab === 'register' ? selectedRole : 'BUYER',
+          role: activeTab === 'register' && isDriverRegistration ? 'DRIVER' : 'BUYER',
         }),
       });
       const data = await res.json();
@@ -365,57 +344,49 @@ function LoginForm() {
       return;
     }
 
-    const effectiveRole: UserRole = selectedRole;
-    const isSellerActive = effectiveRole === 'SELLER' || (effectiveRole !== 'DRIVER' && includeSellerSetup);
-    const isBuyerActive = effectiveRole === 'BUYER' || (effectiveRole !== 'DRIVER' && includeBuyerToo);
-    const isBusinessActive = effectiveRole === 'ENTERPRISE' || (effectiveRole !== 'DRIVER' && includeBusinessSetup);
+    const effectiveRole: UserRole = isDriverRegistration ? 'DRIVER' : 'BUYER';
 
     setAccountConflictEmail(null);
     setLoading(true);
     try {
+      const payload = isDriverRegistration
+        ? {
+            role: 'DRIVER',
+            fullName: fullName.trim(),
+            phone: regPhone.trim(),
+            email: regEmail.trim().toLowerCase(),
+            password: regPassword,
+            city,
+            avatarUrl: profilePhotoUrl || undefined,
+            panNumber: driverPan,
+            bankAccountNo: driverBankAcc,
+            bankIfsc: driverBankIfsc,
+            vehicleType: driverVehicle,
+            vehicleModel: driverVehicleModel || undefined,
+            aadhaarNumber: driverAadhaar,
+            drivingLicense: driverLicense,
+            rcNumber: driverRc,
+            insuranceNumber: driverInsurance,
+            fitnessCertNo: driverFitness,
+            pollutionCertNo: driverPuc,
+            emergencyContact: driverEmergency,
+            preferredArea: driverArea,
+          }
+        : {
+            role: 'BUYER',
+            fullName: fullName.trim(),
+            phone: regPhone.trim(),
+            email: regEmail.trim().toLowerCase(),
+            password: regPassword,
+            city,
+            buyerPhotoUrl: profilePhotoUrl || undefined,
+            avatarUrl: profilePhotoUrl || undefined,
+          };
+
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          role: effectiveRole,
-          activateBuyerToo: isBuyerActive && effectiveRole !== 'BUYER' ? true : undefined,
-          activateSellerToo: isSellerActive && effectiveRole !== 'SELLER' ? true : undefined,
-          activateBusinessToo: isBusinessActive && effectiveRole !== 'ENTERPRISE' ? true : undefined,
-          fullName: fullName.trim(),
-          phone: regPhone.trim(),
-          email: regEmail.trim().toLowerCase(),
-          password: regPassword,
-          city,
-          companyName: isBusinessActive ? businessName || undefined : undefined,
-          businessName: businessName || undefined,
-          gstin: gstin || undefined,
-          businessDescription: isBusinessActive ? businessDescription || undefined : undefined,
-          billingAddress: isBusinessActive ? billingAddress || undefined : undefined,
-          businessLogoUrl: isBusinessActive && businessLogoUrl ? businessLogoUrl : undefined,
-          bulkPurchasingEnabled: isBusinessActive ? bulkPurchasingEnabled : undefined,
-          bulkSellingEnabled: isBusinessActive ? bulkSellingEnabled : undefined,
-          storeName: isSellerActive ? sellerStoreName || undefined : undefined,
-          sellerType: isSellerActive ? sellerType : undefined,
-          storeDescription: isSellerActive ? sellerDescription || undefined : undefined,
-          address: isSellerActive ? sellerAddress || undefined : billingAddress || undefined,
-          buyerPhotoUrl: isBuyerActive && buyerPhotoUrl ? buyerPhotoUrl : undefined,
-          sellerPhotoUrl: isSellerActive && sellerPhotoUrl ? sellerPhotoUrl : undefined,
-          shopLogoUrl: isSellerActive && shopLogoUrl ? shopLogoUrl : undefined,
-          upiId: isSellerActive ? sellerUpi || undefined : undefined,
-          panNumber: selectedRole === 'DRIVER' ? driverPan : sellerPan,
-          bankAccountNo: selectedRole === 'DRIVER' ? driverBankAcc : sellerBankAcc,
-          bankIfsc: selectedRole === 'DRIVER' ? driverBankIfsc : sellerBankIfsc,
-          vehicleType: driverVehicle,
-          vehicleModel: driverVehicleModel || undefined,
-          aadhaarNumber: driverAadhaar,
-          drivingLicense: driverLicense,
-          rcNumber: driverRc,
-          insuranceNumber: driverInsurance,
-          fitnessCertNo: driverFitness,
-          pollutionCertNo: driverPuc,
-          emergencyContact: driverEmergency,
-          preferredArea: driverArea,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -1171,89 +1142,36 @@ function LoginForm() {
                 </div>
               )}
 
-              {/* Unified Registration Selector: Buyer, Seller, Business (B2B), Driver */}
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                  Choose Registration Profile
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRole('BUYER');
-                      setIncludeBuyerToo(false);
-                    }}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'BUYER'
-                        ? 'border-[#FF9800] bg-[#FF9800]/10 dark:bg-[#17263B] shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <ShoppingBag className="w-4 h-4 text-[#FF9800]" />
-                      {selectedRole === 'BUYER' && <CheckCircle2 className="w-3.5 h-3.5 text-[#FF9800]" />}
+              {isDriverRegistration ? (
+                <div className="p-3.5 rounded-2xl bg-[#101D32]/5 dark:bg-[#101D32] border border-teal-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Truck className="w-4 h-4 text-teal-500" />
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        Driver Partner Onboarding
+                      </span>
                     </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Register as Buyer</div>
-                    <div className="text-[10px] text-slate-500">Shop deals &amp; addresses</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRole('SELLER');
-                      setIncludeSellerSetup(false);
-                    }}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'SELLER'
-                        ? 'border-[#FF9800] bg-[#FF9800]/10 dark:bg-[#17263B] shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      Separate fleet pilot registration with vehicle &amp; KYC verification.
+                    </p>
+                  </div>
+                  <Link
+                    href="/login?tab=register"
+                    className="text-[11px] font-bold text-[#F57C00] dark:text-[#FF9800] hover:underline shrink-0"
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <Banknote className="w-4 h-4 text-[#F57C00]" />
-                      {selectedRole === 'SELLER' && <CheckCircle2 className="w-3.5 h-3.5 text-[#FF9800]" />}
-                    </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Register as Seller</div>
-                    <div className="text-[10px] text-slate-500">Store ads, payouts &amp; KYC</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRole('ENTERPRISE');
-                      setIncludeBusinessSetup(false);
-                    }}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'ENTERPRISE'
-                        ? 'border-[#FF9800] bg-[#FF9800]/10 dark:bg-[#17263B] shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Building2 className="w-4 h-4 text-[#2878D0]" />
-                      {selectedRole === 'ENTERPRISE' && <CheckCircle2 className="w-3.5 h-3.5 text-[#FF9800]" />}
-                    </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Business (B2B)</div>
-                    <div className="text-[10px] text-slate-500">GSTIN, bulk trade &amp; credit</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedRole('DRIVER')}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${selectedRole === 'DRIVER'
-                        ? 'border-teal-500 bg-teal-50/60 dark:bg-teal-950/40 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <Zap className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                      {selectedRole === 'DRIVER' && <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />}
-                    </div>
-                    <div className="font-extrabold text-xs text-slate-900 dark:text-white">Driver Partner</div>
-                    <div className="text-[10px] text-slate-500">Fleet rides &amp; KYC</div>
-                  </button>
+                    Create customer account instead &rarr;
+                  </Link>
                 </div>
-                <p className="mt-2 text-[10px] leading-relaxed text-slate-500 dark:text-slate-400">
-                  One PORTEX account supports Buyer, Seller, and Business (B2B) profiles under the same User ID with independent photos, logos, and settings.
-                </p>
-              </div>
+              ) : (
+                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#101D32] border border-slate-200 dark:border-[#1E314D]">
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    Create Your Unified PORTEX Account
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    One account for shopping, cargo booking, selling on TradeSquare, and Business (B2B). You can activate &amp; customize your Buyer, Seller, or Business profiles anytime after registration.
+                  </p>
+                </div>
+              )}
 
               {/* 1-Click Google Sign Up */}
               <button
@@ -1386,280 +1304,49 @@ function LoginForm() {
                   )}
                 </div>
 
-                {/* Dynamic Role-specific Field */}
-                {(selectedRole === 'ENTERPRISE' || includeBusinessSetup) && (
-                  <div className="p-3 bg-emerald-50/60 dark:bg-[#101D32] rounded-xl border border-emerald-500/25 space-y-2.5">
-                    <div className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-[#FFB52E]">
-                      Business (B2B) Profile &amp; Independent Logo
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          Company / Business Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={businessName}
-                          onChange={e => setBusinessName(e.target.value)}
-                          placeholder="e.g. Sharma Trade Distribution"
-                          className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                          GSTIN (Optional, for 18% ITC)
-                        </label>
-                        <input
-                          type="text"
-                          value={gstin}
-                          onChange={e => setGstin(e.target.value.toUpperCase())}
-                          placeholder="09AAECS1429B1Z2"
-                          className="w-full px-3 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                        />
-                      </div>
-                      <input
-                        type="text"
-                        required
-                        value={billingAddress}
-                        onChange={e => setBillingAddress(e.target.value)}
-                        placeholder="Registered Business Address *"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                      <input
-                        type="text"
-                        value={businessDescription}
-                        onChange={e => setBusinessDescription(e.target.value)}
-                        placeholder="Business Description & Bulk Trade Focus"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-3 text-[11px]">
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={bulkPurchasingEnabled}
-                            onChange={e => setBulkPurchasingEnabled(e.target.checked)}
-                            className="rounded"
-                          />
-                          <span>Bulk Purchasing</span>
-                        </label>
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={bulkSellingEnabled}
-                            onChange={e => setBulkSellingEnabled(e.target.checked)}
-                            className="rounded"
-                          />
-                          <span>Bulk Selling</span>
-                        </label>
-                      </div>
-                      <label className="px-3 py-1.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-bold cursor-pointer">
-                        {businessLogoUrl ? '✓ B2B Logo Set' : 'Upload Independent B2B Logo'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async e => {
-                            const f = e.target.files?.[0];
-                            if (f) setBusinessLogoUrl(await compressImageFile(f, 400, 400, 0.85));
-                          }}
-                        />
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {selectedRole !== 'DRIVER' && (
-                  <div className="space-y-2">
-                    {(selectedRole === 'BUYER' || includeBuyerToo) && (
-                      <div className="p-3 bg-blue-50/60 dark:bg-blue-950/20 rounded-xl border border-blue-500/20 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          {buyerPhotoUrl ? (
-                            <img src={buyerPhotoUrl} alt="Buyer photo" className="w-10 h-10 rounded-xl object-cover border border-blue-400" />
-                          ) : (
-                            <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-slate-800 flex items-center justify-center text-blue-600 text-xs font-bold">
-                              Photo
-                            </div>
-                          )}
-                          <div>
-                            <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">Buyer Personal Profile Photo (Optional)</div>
-                            <div className="text-[10px] text-slate-500">Stored independently from Seller &amp; B2B logos</div>
-                          </div>
-                        </div>
-                        <label className="px-3 py-1.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-bold cursor-pointer shrink-0">
-                          {buyerPhotoUrl ? 'Change' : 'Upload Photo'}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async e => {
-                              const f = e.target.files?.[0];
-                              if (f) setBuyerPhotoUrl(await compressImageFile(f, 400, 400, 0.85));
-                            }}
-                          />
-                        </label>
+                {/* Optional Profile Photo */}
+                <div className="p-3 bg-slate-50 dark:bg-[#101D32] rounded-xl border border-slate-200 dark:border-[#1E314D] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {profilePhotoUrl ? (
+                      <img src={profilePhotoUrl} alt="Profile preview" className="w-10 h-10 rounded-xl object-cover border border-[#FF9800]" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-[#17263B] flex items-center justify-center text-slate-500 dark:text-slate-300">
+                        <UserIcon className="w-4 h-4" />
                       </div>
                     )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      {selectedRole !== 'BUYER' && (
-                        <label className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 cursor-pointer text-[11px] font-bold">
-                          <span>Also enable Buyer</span>
-                          <input
-                            type="checkbox"
-                            checked={includeBuyerToo}
-                            onChange={e => setIncludeBuyerToo(e.target.checked)}
-                            className="rounded w-4 h-4"
-                          />
-                        </label>
-                      )}
-                      {selectedRole !== 'SELLER' && (
-                        <label className="p-2.5 rounded-xl bg-[#FF9800]/10 dark:bg-[#17263B]/40 border border-[#FF9800]/30 flex items-center justify-between gap-2 cursor-pointer text-[11px] font-bold">
-                          <span>Also enable Seller Store</span>
-                          <input
-                            type="checkbox"
-                            checked={includeSellerSetup}
-                            onChange={e => setIncludeSellerSetup(e.target.checked)}
-                            className="rounded w-4 h-4"
-                          />
-                        </label>
-                      )}
-                      {selectedRole !== 'ENTERPRISE' && (
-                        <label className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-500/30 flex items-center justify-between gap-2 cursor-pointer text-[11px] font-bold">
-                          <span>Also enable Business B2B</span>
-                          <input
-                            type="checkbox"
-                            checked={includeBusinessSetup}
-                            onChange={e => setIncludeBusinessSetup(e.target.checked)}
-                            className="rounded w-4 h-4"
-                          />
-                        </label>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {(selectedRole === 'SELLER' || (selectedRole !== 'DRIVER' && includeSellerSetup)) && (
-                  <div className="p-3 bg-[#FF9800]/10 dark:bg-[#17263B]/20 rounded-xl border border-[#FF9800]/20 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div className="sm:col-span-2 flex items-center justify-between gap-2 pb-1">
-                      <span className="text-[11px] font-extrabold text-[#F57C00] dark:text-[#FFB52E] uppercase">Seller Account Type</span>
-                      <div className="flex gap-1.5">
-                        {(['INDIVIDUAL', 'BUSINESS'] as const).map(t => (
-                          <button
-                            key={t}
-                            type="button"
-                            onClick={() => setSellerType(t)}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
-                              sellerType === t
-                                ? 'bg-[#FF9800] text-[#0B1424]'
-                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
-                            }`}
-                          >
-                            {t === 'INDIVIDUAL' ? 'Individual Seller' : 'Business Seller'}
-                          </button>
-                        ))}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Profile Photo (Optional)</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        You can customize Seller &amp; Business logos separately later.
                       </div>
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Store / Brand Display Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={sellerStoreName}
-                        onChange={e => setSellerStoreName(e.target.value)}
-                        placeholder="e.g. Ramesh Electronics"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Payout UPI ID *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={sellerUpi}
-                        onChange={e => setSellerUpi(e.target.value)}
-                        placeholder="ramesh@okhdfcbank"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Seller PAN (KYC)
-                      </label>
-                      <input
-                        type="text"
-                        value={sellerPan}
-                        onChange={e => setSellerPan(e.target.value)}
-                        placeholder="ABCDE1234F"
-                        className="w-full px-3 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Bank Account Number
-                      </label>
-                      <input
-                        type="text"
-                        value={sellerBankAcc}
-                        onChange={e => setSellerBankAcc(e.target.value)}
-                        placeholder="Account Number"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={sellerAddress}
-                        onChange={e => setSellerAddress(e.target.value)}
-                        placeholder="Store / Pickup Address"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                      <input
-                        type="text"
-                        value={sellerDescription}
-                        onChange={e => setSellerDescription(e.target.value)}
-                        placeholder="About Seller / Store Description"
-                        className="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
-                      />
-                    </div>
-                    <div className="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1">
-                      <label className="px-3 py-1.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-bold cursor-pointer">
-                        {sellerPhotoUrl ? '✓ Seller Photo Set' : 'Upload Seller Profile Photo'}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async e => {
-                            const f = e.target.files?.[0];
-                            if (f) setSellerPhotoUrl(await compressImageFile(f, 400, 400, 0.85));
-                          }}
-                        />
-                      </label>
-                      {sellerType === 'BUSINESS' && (
-                        <label className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-[#FF9800]/40 text-[#F57C00] dark:text-[#FFB52E] text-[11px] font-bold cursor-pointer">
-                          {shopLogoUrl ? '✓ Business Logo Set' : 'Upload Business Logo'}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={async e => {
-                              const f = e.target.files?.[0];
-                              if (f) setShopLogoUrl(await compressImageFile(f, 400, 400, 0.85));
-                            }}
-                          />
-                        </label>
-                      )}
-                    </div>
                   </div>
-                )}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {profilePhotoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setProfilePhotoUrl('')}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-[#17263B] text-slate-700 dark:text-slate-300 text-[11px] font-bold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                    <label className="px-3 py-1.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-bold cursor-pointer">
+                      {profilePhotoUrl ? 'Change' : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async e => {
+                          const f = e.target.files?.[0];
+                          if (f) setProfilePhotoUrl(await compressImageFile(f, 400, 400, 0.85));
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
 
-                {selectedRole === 'DRIVER' && (
+                {isDriverRegistration && (
                   <div className="p-3.5 bg-sky-50/60 dark:bg-sky-950/25 rounded-xl border border-teal-500/30 space-y-2.5">
                     <div className="text-[11px] font-black uppercase tracking-wider text-teal-600 dark:text-teal-400">
                       Driver KYC &amp; Vehicle Onboarding (Admin Approval Required)
@@ -1857,17 +1544,27 @@ function LoginForm() {
                 </button>
               </form>
 
-              <div className="text-center pt-2">
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Already have an account?{' '}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('login')}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                >
-                  Sign in here &rarr;
-                </button>
+              <div className="text-center pt-2 space-y-1.5">
+                <div>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Already have an account?{' '}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('login')}
+                    className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  >
+                    Sign in here &rarr;
+                  </button>
+                </div>
+                {!isDriverRegistration && (
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Driving for PORTEX Fleet?{' '}
+                    <Link href="/login?tab=register&role=DRIVER" className="font-bold text-[#F57C00] dark:text-[#FF9800] hover:underline">
+                      Driver Partner Onboarding &rarr;
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
           )}
