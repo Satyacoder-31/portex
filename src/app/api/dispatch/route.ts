@@ -8,7 +8,7 @@ import {
   sweepExpiredDispatchOffers,
 } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { DEFAULT_VEHICLE_DIMENSIONS_CM, flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { DEFAULT_VEHICLE_DIMENSIONS_CM, flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { DriverVehicleRecord } from '@/lib/server/platformTypes';
 import type { DeliveryVehicleType } from '@/types';
 
@@ -18,6 +18,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request, ['DRIVER', 'ADMIN']);
   if (!auth.ok) return auth.response;
 
+  await syncPlatformDbFromCloud();
   const swept = sweepExpiredDispatchOffers();
   if (Array.isArray(swept) ? swept.length > 0 : Boolean(swept)) {
     await flushPlatformDbToCloud();
@@ -31,27 +32,48 @@ export async function GET(request: Request) {
     auth.user.role === 'ADMIN' ||
     Boolean(driver && driver.isOnline && driver.isOnDuty && driver.kycStatus === 'APPROVED');
 
+  const nowMs = Date.now();
+  const excludedDeliveryIds = new Set(
+    db.dispatchOffers
+      .filter(
+        o =>
+          o.driverId === auth.user.id &&
+          (o.status === 'REJECTED' ||
+            o.status === 'EXPIRED' ||
+            (o.status === 'OFFERED' && new Date(o.expiresAt).getTime() <= nowMs))
+      )
+      .map(o => o.deliveryId)
+  );
+
   const pendingOffers = canReceiveNewOffers
     ? db.dispatchOffers.filter(o => {
-        if (o.status !== 'OFFERED' || new Date(o.expiresAt).getTime() <= Date.now()) return false;
+        if (o.status !== 'OFFERED' || new Date(o.expiresAt).getTime() <= nowMs) return false;
         if (auth.user.role === 'ADMIN') return true;
         if (o.driverId !== auth.user.id || !driver) return false;
         const del = db.deliveries.find(d => d.id === o.deliveryId);
-        return del ? Boolean(findEligibleVehicleForDriver(driver, del)) : false;
+        return del && !del.driverId ? Boolean(findEligibleVehicleForDriver(driver, del)) : false;
+      })
+    : [];
+
+  const claimableDeliveries = canReceiveNewOffers
+    ? db.deliveries.filter(d => {
+        const claimable = ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status);
+        if (!claimable || d.driverId) return false;
+        if (auth.user.role !== 'ADMIN' && excludedDeliveryIds.has(d.id)) return false;
+        return true;
       })
     : [];
 
   // Open broadcast bookings strictly compatible with driver's Admin-approved vehicles
-  const openRadarJobs = canReceiveNewOffers
-    ? db.deliveries
-        .filter(d => {
-          const claimable = ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status);
-          if (!claimable || d.driverId) return false;
-          if (auth.user.role === 'ADMIN') return true;
-          return driver ? Boolean(findEligibleVehicleForDriver(driver, d)) : false;
-        })
-        .map(d => sanitizeDeliveryForViewer(d, auth.user))
-    : [];
+  const openRadarJobs = claimableDeliveries
+    .filter(d => {
+      if (auth.user.role === 'ADMIN') return true;
+      return driver ? Boolean(findEligibleVehicleForDriver(driver, d)) : false;
+    })
+    .map(d => sanitizeDeliveryForViewer(d, auth.user));
+
+  // All unclaimed claimable bookings across the fleet (for "All Fleet" view when Online)
+  const allFleetRadarJobs = claimableDeliveries.map(d => sanitizeDeliveryForViewer(d, auth.user));
 
   // Fleet-wide live active/linked deliveries for visibility (strictly sanitized)
   const fleetDeliveries = db.deliveries
@@ -71,6 +93,7 @@ export async function GET(request: Request) {
     kycDocuments,
     pendingOffers,
     openRadarJobs,
+    allFleetRadarJobs,
     fleetDeliveries,
     driverPayouts,
     driverEarnings,
@@ -83,6 +106,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const action = body.action;
     const nowIso = new Date().toISOString();
@@ -424,6 +448,7 @@ export async function POST(request: Request) {
       await flushPlatformDbToCloud();
       return NextResponse.json({
         success: true,
+        decision,
         message: outcome.message,
         delivery: sanitizeDeliveryForViewer(outcome.delivery, auth.user),
       });

@@ -1817,3 +1817,238 @@ test('16. Unified Buyer, Seller & B2B single-account auth, role switching, indep
   assert.ok(dbCheck.businessAccounts.some(b => b.id === 'biz_sharma_01'));
   assert.ok(dbCheck.listings.length >= 4);
 });
+
+test('Driver Dispatch E2E: login, duty toggle, strict vehicle filter, atomic accept, admin sync, persistent reject & offline block', async () => {
+  const { POST: loginPost } = await import('@/app/api/auth/login/route');
+  const { GET: dispatchGet, POST: dispatchPost } = await import('@/app/api/dispatch/route');
+  const { GET: adminOverviewGet } = await import('@/app/api/admin/overview/route');
+  const { isVehicleMatched } = await import('@/lib/data/mockData');
+
+  // Strict vehicle matching helper must never conflate heavy/medium trucks with Tata Ace mini truck
+  assert.equal(isVehicleMatched('EICHER_14FT', 'TATA_ACE_MINI_TRUCK'), false);
+  assert.equal(isVehicleMatched('TWO_WHEELER', 'TATA_ACE_MINI_TRUCK'), false);
+  assert.equal(isVehicleMatched('TATA_ACE_MINI_TRUCK', 'TATA_ACE_MINI_TRUCK'), true);
+
+  // 1. Driver logs in
+  const drvLoginRes = await loginPost(
+    new Request('http://localhost/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method: 'password', identifier: 'imran.driver@portexlogistics.in', password: 'password123' }),
+    })
+  );
+  assert.equal(drvLoginRes.status, 200);
+  const drvLogin = await drvLoginRes.json();
+  const drvHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${drvLogin.sessionToken}` };
+
+  // Seed two Tata Ace requests + one Eicher 14ft request + second eligible Tata Ace driver
+  const ts = Date.now();
+  const aceAcceptId = `del_e2e_ace_accept_${ts}`;
+  const aceRejectId = `del_e2e_ace_reject_${ts}`;
+  const eicherOtherId = `del_e2e_eicher_other_${ts}`;
+  const secondAceDriverUserId = `usr_drv_ace2_${ts}`;
+  let secondAceToken = '';
+
+  mutatePlatformDb(db => {
+    const baseDelivery = db.deliveries[0];
+    const nowIso = new Date().toISOString();
+
+    // Ensure Imran has no leftover active delivery from earlier subtests before claiming a new ride
+    db.deliveries.forEach(d => {
+      if (
+        d.driverId === 'usr_drv_imran' &&
+        !['DELIVERED', 'CANCELLED', 'DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
+      ) {
+        d.status = 'DELIVERED';
+      }
+    });
+
+    db.deliveries.unshift(
+      {
+        ...structuredClone(baseDelivery),
+        id: aceAcceptId,
+        trackingNumber: `PRTX-ACE1-${ts.toString().slice(-4)}`,
+        vehicleType: 'TATA_ACE_MINI_TRUCK',
+        vehicleName: 'Tata Ace Gold CNG',
+        status: 'SEARCHING_FOR_DRIVER',
+        driverId: undefined,
+        driverName: undefined,
+        driverPhone: undefined,
+        driverVehicleId: undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        ...structuredClone(baseDelivery),
+        id: aceRejectId,
+        trackingNumber: `PRTX-ACE2-${ts.toString().slice(-4)}`,
+        vehicleType: 'TATA_ACE_MINI_TRUCK',
+        vehicleName: 'Tata Ace Gold CNG',
+        status: 'SEARCHING_FOR_DRIVER',
+        driverId: undefined,
+        driverName: undefined,
+        driverPhone: undefined,
+        driverVehicleId: undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        ...structuredClone(baseDelivery),
+        id: eicherOtherId,
+        trackingNumber: `PRTX-EIC1-${ts.toString().slice(-4)}`,
+        vehicleType: 'EICHER_14FT',
+        vehicleName: 'Eicher 14ft Truck',
+        status: 'SEARCHING_FOR_DRIVER',
+        driverId: undefined,
+        driverName: undefined,
+        driverPhone: undefined,
+        driverVehicleId: undefined,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }
+    );
+
+    const existingSampleUser = db.users.find(u => u.id === 'usr_drv_imran')!;
+    db.users.push({
+      ...structuredClone(existingSampleUser),
+      id: secondAceDriverUserId,
+      fullName: 'Rajesh Tata Ace Pilot',
+      email: `rajesh.ace.${ts}@portex.test`,
+      phone: `+91 98111 ${ts.toString().slice(-5)}`,
+    });
+    const imranDrv = db.drivers.find(d => d.userId === 'usr_drv_imran')!;
+    db.drivers.push({
+      ...structuredClone(imranDrv),
+      id: `drv_ace2_${ts}`,
+      userId: secondAceDriverUserId,
+      fullName: 'Rajesh Tata Ace Pilot',
+      isOnline: true,
+      isOnDuty: true,
+      kycStatus: 'APPROVED',
+      vehicleType: 'TATA_ACE_MINI_TRUCK',
+      vehicles: imranDrv.vehicles?.map(v => ({
+        ...structuredClone(v),
+        id: `veh_ace2_${ts}`,
+        vehicleType: 'TATA_ACE_MINI_TRUCK',
+        kycStatus: 'APPROVED',
+      })),
+    });
+  });
+
+  const secondUser = readPlatformDb().users.find(u => u.id === secondAceDriverUserId)!;
+  secondAceToken = createSessionForUser(secondUser).signedToken;
+
+  // 2. Driver switches Online
+  const onlineRes = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: drvHeaders,
+      body: JSON.stringify({ action: 'toggleDuty', isOnline: true, isOnDuty: true }),
+    })
+  );
+  assert.equal(onlineRes.status, 200);
+  const onlineData = await onlineRes.json();
+  assert.equal(onlineData.driver.isOnline, true);
+  assert.equal(onlineData.driver.isOnDuty, true);
+
+  // 3 & 4. Radar fetches eligible requests & My Vehicle Only vs All Fleet separates strictly
+  const radar1 = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: drvHeaders }))).json();
+  assert.equal(radar1.success, true);
+  const myIds1 = radar1.openRadarJobs.map((j: any) => j.id);
+  const allIds1 = radar1.allFleetRadarJobs.map((j: any) => j.id);
+  assert.ok(myIds1.includes(aceAcceptId));
+  assert.ok(myIds1.includes(aceRejectId));
+  assert.equal(myIds1.includes(eicherOtherId), false, 'Eicher 14ft must NOT appear in Tata Ace My Vehicle Only filter');
+  assert.ok(allIds1.includes(eicherOtherId), 'Eicher 14ft should appear in All Fleet filter');
+
+  // 5. Driver accepts aceAcceptId
+  const acceptRes = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: drvHeaders,
+      body: JSON.stringify({ action: 'respond', deliveryId: aceAcceptId, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(acceptRes.status, 200);
+  const acceptBody = await acceptRes.json();
+  assert.equal(acceptBody.delivery.driverId, 'usr_drv_imran');
+  assert.equal(acceptBody.delivery.status, 'DRIVER_ASSIGNED');
+
+  // 6. Admin Console reflects driver assignment immediately
+  const adminLogin = await (
+    await loginPost(
+      new Request('http://localhost/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          method: 'password',
+          identifier: 'admin@portexlogistics.in',
+          password: 'admin123',
+          twoFactorCode: '918273',
+        }),
+      })
+    )
+  ).json();
+  const adminOverview = await (
+    await adminOverviewGet(
+      new Request('http://localhost/api/admin/overview', {
+        headers: { Authorization: `Bearer ${adminLogin.sessionToken}` },
+      })
+    )
+  ).json();
+  const adminAssigned = adminOverview.deliveries.find((d: any) => d.id === aceAcceptId);
+  assert.ok(adminAssigned);
+  assert.equal(adminAssigned.driverId, 'usr_drv_imran');
+  assert.equal(adminAssigned.status, 'DRIVER_ASSIGNED');
+
+  // 7. Driver rejects aceRejectId (broadcast job with no pre-created offer row)
+  const rejectRes = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: drvHeaders,
+      body: JSON.stringify({ action: 'respond', deliveryId: aceRejectId, decision: 'REJECT' }),
+    })
+  );
+  assert.equal(rejectRes.status, 200);
+
+  // Neither accepted nor rejected job reappears for Imran on radar refresh
+  const radarAfterReject = await (
+    await dispatchGet(new Request('http://localhost/api/dispatch', { headers: drvHeaders }))
+  ).json();
+  const myIdsAfter = radarAfterReject.openRadarJobs.map((j: any) => j.id);
+  assert.equal(myIdsAfter.includes(aceAcceptId), false);
+  assert.equal(myIdsAfter.includes(aceRejectId), false, 'Rejected booking must stay hidden from rejecting driver');
+
+  // 8. Second eligible driver still receives aceRejectId!
+  const radarSecondDriver = await (
+    await dispatchGet(
+      new Request('http://localhost/api/dispatch', {
+        headers: { Authorization: `Bearer ${secondAceToken}` },
+      })
+    )
+  ).json();
+  assert.ok(
+    radarSecondDriver.openRadarJobs.some((j: any) => j.id === aceRejectId),
+    'Rejected booking stays available for other eligible online drivers'
+  );
+
+  // 9 & 10. Driver switches Offline -> receives ZERO offers & cannot accept while offline
+  const offlineRes = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: drvHeaders,
+      body: JSON.stringify({ action: 'toggleDuty', isOnline: false, isOnDuty: false }),
+    })
+  );
+  assert.equal(offlineRes.status, 200);
+  const offlineData = await offlineRes.json();
+  assert.equal(offlineData.driver.isOnline, false);
+  assert.equal(offlineData.driver.isOnDuty, false);
+
+  const offlineRadar = await (
+    await dispatchGet(new Request('http://localhost/api/dispatch', { headers: drvHeaders }))
+  ).json();
+  assert.equal(offlineRadar.openRadarJobs.length, 0);
+  assert.equal(offlineRadar.allFleetRadarJobs.length, 0);
+  assert.equal(offlineRadar.pendingOffers.length, 0);
+});

@@ -459,29 +459,6 @@ export function getAutoVehicleForWeight(weightKg: number): { type: DeliveryVehic
 
 export function isVehicleMatched(orderVehicle?: DeliveryVehicleType, driverVehicle?: DeliveryVehicleType): boolean {
   if (!orderVehicle || !driverVehicle) return false;
-  if (orderVehicle === driverVehicle) return true;
-
-  // 2-Wheeler strictly requires 2-Wheeler
-  if (orderVehicle === 'TWO_WHEELER') {
-    return driverVehicle === 'TWO_WHEELER';
-  }
-
-  // 3-Wheeler Auto / Electric Cargo
-  if (orderVehicle === 'THREE_WHEELER_AUTO' || orderVehicle === 'ELECTRIC_CARGO') {
-    return driverVehicle === 'THREE_WHEELER_AUTO' || driverVehicle === 'ELECTRIC_CARGO';
-  }
-
-  // Mini Truck / Large Commercial Fleet
-  const truckVehicles: DeliveryVehicleType[] = [
-    'TATA_ACE_MINI_TRUCK',
-    'PICKUP_8FT',
-    'TEMPO_CLOSED',
-    'EICHER_14FT',
-  ];
-  if (truckVehicles.includes(orderVehicle)) {
-    return truckVehicles.includes(driverVehicle);
-  }
-
   return orderVehicle === driverVehicle;
 }
 

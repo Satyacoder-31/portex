@@ -128,7 +128,7 @@ interface PortexStoreContextType {
   isDriverOnline: boolean;
   setIsDriverOnline: (online: boolean) => void;
   driverVehicleType: DeliveryVehicleType;
-  setDriverVehicleType: (type: DeliveryVehicleType) => void;
+  setDriverVehicleType: (type: DeliveryVehicleType, options?: { silent?: boolean }) => void;
   incomingJob: IncomingJobRequest | null;
   acceptIncomingJob: (jobId: string) => boolean;
   rejectIncomingJob: () => void;
@@ -254,13 +254,18 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const setDriverVehicleType = (type: DeliveryVehicleType) => {
+  const setDriverVehicleType = React.useCallback((type: DeliveryVehicleType, options?: { silent?: boolean }) => {
     setDriverVehicleTypeState(type);
     try {
       localStorage.setItem('portex_driver_vehicle', type);
     } catch { }
-    showToast(`Driver vehicle set to: ${type.replace(/_/g, ' ')}`);
-  };
+    if (!options?.silent) {
+      setToastMessage(`Driver vehicle set to: ${type.replace(/_/g, ' ')}`);
+      setTimeout(() => {
+        setToastMessage(prev => (prev === `Driver vehicle set to: ${type.replace(/_/g, ' ')}` ? null : prev));
+      }, 3500);
+    }
+  }, []);
 
   // Registered Users Directory (Persisted in localStorage)
   const [registeredUsers, setRegisteredUsers] = useState<User[]>(INITIAL_REGISTERED_USERS);

@@ -57,6 +57,10 @@ export async function GET(request: Request) {
           send(evt.type, evt);
           return;
         }
+        if (viewerRole === 'DRIVER' && (evt.type === 'delivery:update' || evt.type === 'dispatch:offer')) {
+          send(evt.type, evt);
+          return;
+        }
         if (viewerRole === 'ADMIN') {
           send(evt.type, evt);
         }

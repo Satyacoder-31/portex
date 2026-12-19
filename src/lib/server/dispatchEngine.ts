@@ -280,6 +280,19 @@ export function respondToDeliveryOffer(params: {
       if (offer) {
         offer.status = 'REJECTED';
         offer.respondedAt = nowIso;
+      } else {
+        db.dispatchOffers.unshift({
+          id: `off_rej_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          deliveryId,
+          driverId: driverUserId,
+          driverName: driver.fullName,
+          status: 'REJECTED',
+          distanceKm: 0,
+          offeredFare: del.pricing.driverEarning,
+          expiresAt: nowIso,
+          respondedAt: nowIso,
+          createdAt: nowIso,
+        });
       }
       return { success: true, status: 200, delivery: del, rejectedAndShouldReassign: true };
     }
@@ -388,6 +401,12 @@ export function respondToDeliveryOffer(params: {
   publishRealtimeEvent({
     type: 'delivery:update',
     targetUserId: result.delivery.customerId,
+    entityId: result.delivery.id,
+    payload: result.delivery,
+  });
+  publishRealtimeEvent({
+    type: 'delivery:update',
+    targetUserId: driverUserId,
     entityId: result.delivery.id,
     payload: result.delivery,
   });

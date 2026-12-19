@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   Truck,
@@ -26,6 +26,7 @@ import {
   Info,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
+import { getTabSessionToken } from '@/lib/client/tabSession';
 import { compressImageFile } from '@/lib/utils/imageUpload';
 import confetti from 'canvas-confetti';
 import OlaMapsNavigation from '@/components/delivery/OlaMapsNavigation';
@@ -56,6 +57,16 @@ export default function DriverDashboardPage() {
   const [kycDocs, setKycDocs] = useState<any[]>([]);
   const [dispatchOffers, setDispatchOffers] = useState<any[]>([]);
   const [radarJobs, setRadarJobs] = useState<any[]>([]);
+  const [allFleetJobs, setAllFleetJobs] = useState<any[]>([]);
+  const [radarLoading, setRadarLoading] = useState<boolean>(false);
+  const [radarError, setRadarError] = useState<string | null>(null);
+  const [radarLastUpdated, setRadarLastUpdated] = useState<string | null>(null);
+  const [togglingDuty, setTogglingDuty] = useState<boolean>(false);
+  const [processingJobId, setProcessingJobId] = useState<string | null>(null);
+  const inFlightRadarRef = useRef<boolean>(false);
+  const hasLoadedWorkspaceRef = useRef<boolean>(false);
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
   const [fleetDeliveries, setFleetDeliveries] = useState<any[]>([]);
   const [payoutRecords, setPayoutRecords] = useState<any[]>([]);
   const [driverEarningsLedger, setDriverEarningsLedger] = useState<any[]>([]);
@@ -86,31 +97,54 @@ export default function DriverDashboardPage() {
   const [newVehPhoto, setNewVehPhoto] = useState('');
   const [addingVehicle, setAddingVehicle] = useState(false);
 
-  const loadDriverWorkspace = useCallback(async () => {
+  const loadDriverWorkspace = useCallback(async (options?: { manual?: boolean; force?: boolean; silent?: boolean }) => {
+    if (inFlightRadarRef.current && !options?.force) return;
+    inFlightRadarRef.current = true;
+    const shouldShowLoader = Boolean(options?.manual || !hasLoadedWorkspaceRef.current);
+    if (shouldShowLoader) {
+      setRadarLoading(true);
+    }
     try {
       const [dispRes, delRes, wdRes] = await Promise.all([
         fetch('/api/dispatch', { cache: 'no-store' }),
         fetch('/api/deliveries', { cache: 'no-store' }),
         fetch('/api/driver/withdraw', { cache: 'no-store' }),
       ]);
-      if (dispRes.ok) {
-        const dData = await dispRes.json();
-        if (dData.success) {
-          setServerDriver(dData.driver);
-          setKycDocs(dData.kycDocuments || []);
-          setDispatchOffers(dData.pendingOffers || []);
-          setRadarJobs(dData.openRadarJobs || []);
-          setFleetDeliveries(dData.fleetDeliveries || []);
-          setPayoutRecords(dData.driverPayouts || []);
-          if (Array.isArray(dData.driverEarnings)) setDriverEarningsLedger(dData.driverEarnings);
-          if (dData.driver) {
-            setIsDriverOnline(Boolean(dData.driver.isOnline && dData.driver.isOnDuty));
-            if (dData.driver.residentialAddress) setResAddress(dData.driver.residentialAddress);
-            if (dData.driver.vehicleType) {
-              setDriverVehicleType(dData.driver.vehicleType);
-            }
+
+      const dData = await dispRes.json().catch(() => ({}));
+      if (dispRes.ok && dData.success) {
+        hasLoadedWorkspaceRef.current = true;
+        setRadarError(null);
+        setRadarLastUpdated(new Date().toISOString());
+        setServerDriver(dData.driver);
+        setKycDocs(dData.kycDocuments || []);
+        setDispatchOffers(dData.pendingOffers || []);
+        const nextRadarJobs = Array.isArray(dData.openRadarJobs) ? dData.openRadarJobs : [];
+        const nextAllFleetJobs = Array.isArray(dData.allFleetRadarJobs) ? dData.allFleetRadarJobs : nextRadarJobs;
+        setRadarJobs(nextRadarJobs);
+        setAllFleetJobs(nextAllFleetJobs);
+        setFleetDeliveries(dData.fleetDeliveries || []);
+        setPayoutRecords(dData.driverPayouts || []);
+        if (Array.isArray(dData.driverEarnings)) setDriverEarningsLedger(dData.driverEarnings);
+        if (dData.driver) {
+          const onlineNow = Boolean(dData.driver.isOnline && dData.driver.isOnDuty);
+          setIsDriverOnline(onlineNow);
+          if (dData.driver.residentialAddress) setResAddress(dData.driver.residentialAddress);
+          if (dData.driver.vehicleType) {
+            setDriverVehicleType(dData.driver.vehicleType, { silent: true });
+          }
+          if (options?.manual) {
+            showToastRef.current(
+              onlineNow
+                ? `Radar refreshed: ${nextRadarJobs.length} matching request${nextRadarJobs.length === 1 ? '' : 's'} (${nextAllFleetJobs.length} fleet total)`
+                : 'Radar synced — you are currently OFFLINE.'
+            );
           }
         }
+      } else {
+        const errMsg = dData?.error || (dispRes.status === 401 ? 'Please sign in with a driver account to access dispatch.' : 'Could not refresh dispatch radar.');
+        setRadarError(errMsg);
+        if (options?.manual) showToastRef.current(errMsg);
       }
       if (wdRes.ok) {
         const wData = await wdRes.json();
@@ -127,17 +161,49 @@ export default function DriverDashboardPage() {
         }
       }
     } catch {
-      // Fallback safely
+      const errMsg = 'Network error syncing dispatch radar. Please retry.';
+      setRadarError(errMsg);
+      if (options?.manual) showToastRef.current(errMsg);
+    } finally {
+      inFlightRadarRef.current = false;
+      setRadarLoading(false);
     }
   }, [setIsDriverOnline, setDriverVehicleType]);
 
   useEffect(() => {
     loadDriverWorkspace();
-    const timer = setInterval(loadDriverWorkspace, 7000);
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadDriverWorkspace({ silent: true });
+    }, 10000);
     return () => clearInterval(timer);
   }, [loadDriverWorkspace]);
 
-  const effectiveDeliveries = serverDeliveries.length > 0 ? serverDeliveries : deliveries;
+  // Real-time Server-Sent Events subscription so new dispatches and assignments reflect without reload
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;
+    const token = getTabSessionToken();
+    const url = token
+      ? `/api/realtime/stream?token=${encodeURIComponent(token)}`
+      : '/api/realtime/stream';
+    let source: EventSource | null = null;
+    try {
+      source = new EventSource(url);
+      const handleRealtimeEvent = () => {
+        loadDriverWorkspace({ silent: true, force: true });
+      };
+      source.addEventListener('dispatch:offer', handleRealtimeEvent);
+      source.addEventListener('delivery:update', handleRealtimeEvent);
+      source.addEventListener('driver:duty', handleRealtimeEvent);
+    } catch {
+      // Fall back to interval polling
+    }
+    return () => {
+      if (source) source.close();
+    };
+  }, [loadDriverWorkspace]);
+
+  const effectiveDeliveries = hasLoadedWorkspaceRef.current || serverDeliveries.length > 0 ? serverDeliveries : deliveries;
   const completedDeliveries = effectiveDeliveries.filter(d => d.status === 'DELIVERED');
 
   const driverProfile = {
@@ -170,19 +236,18 @@ export default function DriverDashboardPage() {
     bankIfsc: serverDriver?.bankIfsc || 'SBIN0004120',
   };
 
-  const allBroadcastJobs =
-    radarJobs.length > 0
-      ? radarJobs
-      : effectiveDeliveries.filter(
-          d =>
-            ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status) &&
-            !d.driverId
-        );
+  const isClaimableRadarBooking = (d: any) =>
+    ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status) && !d.driverId;
 
-  const broadcastJobs = allBroadcastJobs.filter(d => {
-    if (!filterMyVehicleOnly) return true;
-    return isVehicleMatched(d.vehicleType, driverVehicleType);
-  });
+  const myVehicleRadarJobs = isDriverOnline
+    ? radarJobs.filter(d => isClaimableRadarBooking(d) && isVehicleMatched(d.vehicleType, driverVehicleType))
+    : [];
+
+  const allFleetRadarJobs = isDriverOnline
+    ? allFleetJobs.filter(isClaimableRadarBooking)
+    : [];
+
+  const broadcastJobs = filterMyVehicleOnly ? myVehicleRadarJobs : allFleetRadarJobs;
 
   const activeTrip =
     effectiveDeliveries.find(
@@ -192,40 +257,88 @@ export default function DriverDashboardPage() {
         !['DELIVERED', 'CANCELLED', 'DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
     ) || null;
 
-  const handleAcceptJob = async (jobId: string, offerId?: string) => {
+  const handleAcceptJob = async (jobId: string, offerId?: string, switchToVehicleId?: string) => {
+    if (processingJobId) return;
+    setProcessingJobId(jobId);
     try {
+      if (switchToVehicleId) {
+        const swRes = await fetch('/api/dispatch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'switchVehicle', vehicleId: switchToVehicleId }),
+        });
+        const swData = await swRes.json().catch(() => ({}));
+        if (!swRes.ok || !swData.success) {
+          showToast(swData.error || 'Could not switch to matching vehicle.');
+          return;
+        }
+        if (swData.driver?.vehicleType) {
+          setDriverVehicleType(swData.driver.vehicleType, { silent: true });
+        }
+      }
+
       const res = await fetch('/api/dispatch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'respond', deliveryId: jobId, decision: 'ACCEPT', offerId }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         showToast(data.error || 'Booking already taken or unavailable.');
+        await loadDriverWorkspace({ silent: true, force: true });
         return;
       }
+
+      setRadarJobs(prev => prev.filter(j => j.id !== jobId));
+      setAllFleetJobs(prev => prev.filter(j => j.id !== jobId));
+      setDispatchOffers(prev => prev.filter(o => o.deliveryId !== jobId));
+      if (data.delivery) {
+        setServerDeliveries(prev => {
+          const without = prev.filter(d => d.id !== data.delivery.id);
+          return [data.delivery, ...without];
+        });
+      }
+      setActiveTab('trips');
       confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
-      showToast('Ride claimed atomically! Proceed to pickup.');
-      await loadDriverWorkspace();
+      showToast(data.message || 'Ride claimed atomically! Proceed to pickup.');
+      await loadDriverWorkspace({ silent: true, force: true });
     } catch {
       showToast('Network error claiming delivery.');
+    } finally {
+      setProcessingJobId(null);
     }
   };
 
   const handleRejectJob = async (jobId: string, offerId?: string) => {
+    if (processingJobId) return;
+    setProcessingJobId(jobId);
     try {
-      await fetch('/api/dispatch', {
+      const res = await fetch('/api/dispatch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'respond', deliveryId: jobId, decision: 'REJECT', offerId }),
       });
-      showToast('Offer declined & reassigned to nearby fleet.');
-      await loadDriverWorkspace();
-    } catch {}
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Could not decline request.');
+        return;
+      }
+      setRadarJobs(prev => prev.filter(j => j.id !== jobId));
+      setAllFleetJobs(prev => prev.filter(j => j.id !== jobId));
+      setDispatchOffers(prev => prev.filter(o => o.deliveryId !== jobId));
+      showToast(data.message || 'Offer declined. Booking remains open for other eligible drivers.');
+      await loadDriverWorkspace({ silent: true, force: true });
+    } catch {
+      showToast('Network error declining request.');
+    } finally {
+      setProcessingJobId(null);
+    }
   };
 
   const handleDutyToggle = async () => {
+    if (togglingDuty) return;
     const nextOnline = !isDriverOnline;
+    setTogglingDuty(true);
     try {
       const res = await fetch('/api/dispatch', {
         method: 'POST',
@@ -236,16 +349,25 @@ export default function DriverDashboardPage() {
           isOnDuty: nextOnline,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         showToast(data.error || 'Could not update duty status.');
         return;
       }
       setIsDriverOnline(nextOnline);
-      showToast(nextOnline ? 'You are now ONLINE & ON-DUTY for dispatches!' : 'You are now OFFLINE.');
-      await loadDriverWorkspace();
+      if (data.driver) setServerDriver(data.driver);
+      if (!nextOnline) {
+        setRadarJobs([]);
+        setAllFleetJobs([]);
+        setDispatchOffers([]);
+        setRadarError(null);
+      }
+      showToast(nextOnline ? 'You are now ONLINE & ON-DUTY for dispatches!' : 'You are now OFFLINE. New offers paused.');
+      await loadDriverWorkspace({ silent: true, force: true });
     } catch {
       showToast('Network error toggling duty.');
+    } finally {
+      setTogglingDuty(false);
     }
   };
 
@@ -427,9 +549,9 @@ export default function DriverDashboardPage() {
                       });
                       const d = await res.json();
                       if (res.ok && d.success) {
-                        setDriverVehicleType(veh.vehicleType);
+                        setDriverVehicleType(veh.vehicleType, { silent: true });
                         showToast(`Active dispatch vehicle switched to ${veh.vehicleModel} (${veh.regNumber})`);
-                        await loadDriverWorkspace();
+                        await loadDriverWorkspace({ silent: true, force: true });
                       } else {
                         showToast(d.error || 'Could not switch vehicle.');
                       }
@@ -456,13 +578,16 @@ export default function DriverDashboardPage() {
 
           <button
             type="button"
-            onClick={loadDriverWorkspace}
-            className="p-3 sm:px-4 sm:py-3.5 rounded-2xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs shadow-lg shadow-[#FF9800]/25 flex items-center gap-1.5 transition-transform hover:scale-105 cursor-pointer"
+            disabled={radarLoading}
+            onClick={() => loadDriverWorkspace({ manual: true, force: true })}
+            className={`p-3 sm:px-4 sm:py-3.5 rounded-2xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs shadow-lg shadow-[#FF9800]/25 flex items-center gap-1.5 transition-transform ${
+              radarLoading ? 'opacity-70 cursor-wait' : 'hover:scale-105 cursor-pointer'
+            }`}
             title="Refresh live dispatch radar"
           >
-            <Radio className="w-4 h-4 animate-pulse" />
-            <span className="hidden sm:inline">Refresh Radar</span>
-            <span className="sm:hidden">Radar</span>
+            <Radio className={`w-4 h-4 ${radarLoading ? 'animate-spin' : 'animate-pulse'}`} />
+            <span className="hidden sm:inline">{radarLoading ? 'Refreshing...' : 'Refresh Radar'}</span>
+            <span className="sm:hidden">{radarLoading ? '...' : 'Radar'}</span>
           </button>
 
           <div className="text-right">
@@ -480,15 +605,20 @@ export default function DriverDashboardPage() {
 
           <button
             type="button"
+            disabled={togglingDuty}
             onClick={handleDutyToggle}
-            className={`p-3.5 rounded-2xl transition-all shadow-lg flex items-center gap-2 font-bold text-xs cursor-pointer ${
+            className={`p-3.5 rounded-2xl transition-all shadow-lg flex items-center gap-2 font-bold text-xs ${
+              togglingDuty ? 'opacity-70 cursor-wait' : 'cursor-pointer'
+            } ${
               isDriverOnline
                 ? 'bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-emerald-500/30'
                 : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400'
             }`}
           >
             <Power className="w-5 h-5" />
-            <span className="hidden sm:inline">{isDriverOnline ? 'Go Offline' : 'Go Online'}</span>
+            <span className="hidden sm:inline">
+              {togglingDuty ? 'Updating...' : isDriverOnline ? 'Go Offline' : 'Go Online'}
+            </span>
           </button>
         </div>
       </div>
@@ -641,208 +771,267 @@ export default function DriverDashboardPage() {
       </div>
 
       {/* SECTION: LIVE BROADCAST DISPATCH RADAR */}
-      {isDriverOnline && (
-        <div className="p-6 bg-gradient-to-br from-white via-[#F5F7FA] to-[#EEF2F7] dark:from-[#11192e] dark:to-[#0f1624] rounded-3xl border-2 border-blue-500/40 shadow-2xl space-y-4 animate-in fade-in">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-blue-500/30">
-            <div className="flex items-center gap-3">
-              <span className="relative flex h-3.5 w-3.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-500"></span>
-              </span>
-              <div>
-                <h2 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>Broadcast Dispatch Radar</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-[#F57C00] dark:text-blue-300 font-bold border border-blue-400/30">
-                    {broadcastJobs.length} Request{broadcastJobs.length !== 1 ? 's' : ''} for {driverProfile.vehicleModel}
+      <div className="p-6 bg-white dark:bg-[#101D32] rounded-3xl border-2 border-slate-200 dark:border-[#1E314D] shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-[#1E314D]">
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-3.5 w-3.5">
+              {isDriverOnline && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF9800] opacity-75"></span>
+              )}
+              <span
+                className={`relative inline-flex rounded-full h-3.5 w-3.5 ${
+                  isDriverOnline ? 'bg-[#FF9800]' : 'bg-slate-500'
+                }`}
+              ></span>
+            </span>
+            <div>
+              <h2 className="text-base font-black text-[#142033] dark:text-white flex items-center gap-2 flex-wrap">
+                <span>Broadcast Dispatch Radar</span>
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold border border-[#FF9800]/30">
+                  {isDriverOnline
+                    ? `${broadcastJobs.length} Request${broadcastJobs.length !== 1 ? 's' : ''} (${filterMyVehicleOnly ? driverProfile.vehicleModel : 'All Fleet'})`
+                    : 'Offline — Offers Paused'}
+                </span>
+                {radarLoading && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#EEF2F7] dark:bg-[#17263B] text-slate-600 dark:text-[#B7C2D0] font-semibold">
+                    Syncing...
                   </span>
-                </h2>
-                <p className="text-xs text-[#F57C00] dark:text-blue-200/80">
-                  Requests automatically dispatched to matching vehicles across Lucknow. First pilot to accept gets assigned.
-                </p>
-              </div>
-            </div>
-
-            {/* Filter Toggle */}
-            <div className="flex items-center gap-1.5 p-1 bg-slate-50 dark:bg-zinc-950 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setFilterMyVehicleOnly(true)}
-                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
-                  filterMyVehicleOnly
-                    ? 'bg-[#FF9800] text-[#0B1424] font-black'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-white'
-                }`}
-              >
-                My Vehicle Only ({broadcastJobs.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterMyVehicleOnly(false)}
-                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
-                  !filterMyVehicleOnly
-                    ? 'bg-[#FF9800] text-[#0B1424] font-black'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-white'
-                }`}
-              >
-                All Fleet ({allBroadcastJobs.length})
-              </button>
+                )}
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-[#B7C2D0]">
+                {isDriverOnline
+                  ? `Requests automatically dispatched to matching vehicles. First pilot to accept gets assigned.${radarLastUpdated ? ` Last synced ${new Date(radarLastUpdated).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : ''}`
+                  : 'Go Online to receive live delivery requests matched to your approved vehicle.'}
+              </p>
             </div>
           </div>
 
-          {broadcastJobs.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {broadcastJobs.map(job => {
-                const isJobMatched = isVehicleMatched(job.vehicleType, driverVehicleType);
-                const reqVehicleName = getVehicleDisplayName(job.vehicleType);
-
-                return (
-                  <div
-                    key={job.id}
-                    className={`p-5 rounded-2xl border space-y-4 transition-colors shadow-lg ${
-                      isJobMatched
-                        ? 'bg-white dark:bg-[#101D32]/90 border-blue-500/30 hover:border-blue-400'
-                        : 'bg-slate-950/90 border-[#FF9800]/30 hover:border-sky-400'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] font-mono text-blue-400 font-bold block">
-                          {job.trackingNumber}
-                        </span>
-                        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white mt-0.5">
-                          {job.packageType}
-                        </h3>
-                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                          {isJobMatched ? (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold border border-emerald-500/30 flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3" /> Vehicle Matched ({reqVehicleName})
-                            </span>
-                          ) : (
-                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#FF9800]/20 text-[#F57C00] dark:text-[#FFB52E] font-bold border border-[#FF9800]/30 flex items-center gap-1">
-                              <AlertCircle className="w-3 h-3" /> Requires {reqVehicleName}
-                            </span>
-                          )}
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">
-                            Weight: {job.packageWeightKg || 2.5} kg
-                          </span>
-                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-teal-700 dark:text-emerald-300 font-semibold">
-                            {job.distanceKm} km
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="text-right">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 block uppercase font-bold">Driver Earning</span>
-                        <span className="text-lg font-black text-teal-600 dark:text-emerald-400">
-                          ₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300 bg-slate-950/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                      <div className="flex items-start gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0 mt-1" />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-teal-600 dark:text-emerald-400 block">
-                            1. Source (Pickup Location)
-                          </span>
-                          <span className="font-semibold text-slate-900 dark:text-white break-words block">{job.pickup.address}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-800/80">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#FF9800] flex-shrink-0 mt-1" />
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-[#F57C00] dark:text-[#FF9800] block">
-                            2. Destination (Drop Location)
-                          </span>
-                          <span className="font-semibold text-slate-900 dark:text-white break-words block">{job.drop.address}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {isJobMatched ? (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleAcceptJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
-                          className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>ACCEPT RIDE (₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')})</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRejectJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
-                          className="px-4 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    ) : (job.packageWeightKg || 0) <= driverProfile.maxPayloadKg ? (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleAcceptJob(job.id, dispatchOffers.find(o => o.deliveryId === job.id)?.id)}
-                          className="flex-1 py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
-                        >
-                          <Truck className="w-4 h-4 text-slate-900 dark:text-white" />
-                          <span>Accept Compatible Load ({job.packageWeightKg}kg &le; {driverProfile.maxPayloadKg}kg)</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDriverVehicleType(job.vehicleType);
-                            handleAcceptJob(job.id);
-                          }}
-                          className="flex-1 py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
-                        >
-                          <Truck className="w-4 h-4 text-slate-900 dark:text-white" />
-                          <span>Switch to {job.vehicleType.split('_')[0]} &amp; Accept</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            showToast(`Payload (${job.packageWeightKg}kg) exceeds ${driverProfile.maxPayloadKg}kg limit on ${driverProfile.vehicleModel}.`);
-                          }}
-                          className="px-3.5 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 cursor-not-allowed"
-                          title="Exceeds vehicle payload limit"
-                        >
-                          Overweight
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="p-8 text-center bg-slate-50 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="relative w-12 h-12 mx-auto flex items-center justify-center">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-40" />
-                <div className="w-10 h-10 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center">
-                  <Radio className="w-5 h-5 animate-pulse" />
-                </div>
-              </div>
-              <div>
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                  Radar Active for {driverProfile.vehicleModel}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-0.5">
-                  Listening for deliveries dispatched across Lucknow. When an order matches your vehicle, it will alert here in real time.
-                </p>
-                {allBroadcastJobs.length > 0 && (
-                  <p className="text-xs text-[#F57C00] dark:text-[#FF9800] font-medium mt-2">
-                    💡 There are {allBroadcastJobs.length} ride requests for other vehicles. Tap above vehicle buttons or click &quot;All Fleet&quot; to inspect.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
+          {/* Filter Toggle */}
+          <div className="flex items-center gap-1.5 p-1 bg-[#EEF2F7] dark:bg-[#0B1424] rounded-xl border border-slate-200 dark:border-[#1E314D] text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setFilterMyVehicleOnly(true)}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                filterMyVehicleOnly
+                  ? 'bg-[#FF9800] text-[#0B1424] font-black'
+                  : 'text-slate-600 dark:text-[#B7C2D0] hover:text-[#142033] dark:hover:text-white'
+              }`}
+            >
+              My Vehicle Only ({myVehicleRadarJobs.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterMyVehicleOnly(false)}
+              className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                !filterMyVehicleOnly
+                  ? 'bg-[#FF9800] text-[#0B1424] font-black'
+                  : 'text-slate-600 dark:text-[#B7C2D0] hover:text-[#142033] dark:hover:text-white'
+              }`}
+            >
+              All Fleet ({allFleetRadarJobs.length})
+            </button>
+          </div>
         </div>
-      )}
+
+        {radarError ? (
+          <div className="p-6 text-center bg-rose-50 dark:bg-rose-950/30 rounded-2xl border border-rose-200 dark:border-rose-500/30 space-y-3">
+            <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
+            <div>
+              <h3 className="font-bold text-sm text-rose-700 dark:text-rose-300">
+                Dispatch Radar Sync Error
+              </h3>
+              <p className="text-xs text-rose-600 dark:text-rose-200/80 max-w-md mx-auto mt-1">
+                {radarError}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => loadDriverWorkspace({ manual: true, force: true })}
+              className="px-4 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black text-xs cursor-pointer"
+            >
+              Retry Radar Sync
+            </button>
+          </div>
+        ) : !isDriverOnline ? (
+          <div className="p-8 text-center bg-[#EEF2F7] dark:bg-[#0B1424] rounded-2xl border border-dashed border-slate-300 dark:border-[#1E314D] space-y-3">
+            <div className="w-11 h-11 rounded-full bg-slate-200 dark:bg-[#17263B] text-slate-600 dark:text-[#B7C2D0] flex items-center justify-center mx-auto">
+              <Power className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-sm text-[#142033] dark:text-white">
+                You Are Currently Offline
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-[#B7C2D0] max-w-md mx-auto mt-1">
+                No new delivery requests are delivered while off duty. Switch back Online to resume live dispatch alerts.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={togglingDuty}
+              onClick={handleDutyToggle}
+              className="px-5 py-2.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black text-xs shadow-lg shadow-[#FF9800]/20 cursor-pointer"
+            >
+              {togglingDuty ? 'Going Online...' : 'Go Online Now'}
+            </button>
+          </div>
+        ) : radarLoading && broadcastJobs.length === 0 ? (
+          <div className="p-8 text-center bg-[#EEF2F7] dark:bg-[#0B1424] rounded-2xl border border-slate-200 dark:border-[#1E314D] space-y-2">
+            <Radio className="w-6 h-6 text-[#FF9800] animate-spin mx-auto" />
+            <p className="text-xs font-semibold text-slate-600 dark:text-[#B7C2D0]">
+              Scanning live dispatch queue for {driverProfile.vehicleModel}...
+            </p>
+          </div>
+        ) : broadcastJobs.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {broadcastJobs.map(job => {
+              const isJobMatched = isVehicleMatched(job.vehicleType, driverVehicleType);
+              const reqVehicleName = getVehicleDisplayName(job.vehicleType);
+              const matchingApprovedVehicle = (serverDriver?.vehicles || []).find(
+                (v: any) => v.kycStatus === 'APPROVED' && v.vehicleType === job.vehicleType
+              );
+              const offerId = dispatchOffers.find(o => o.deliveryId === job.id)?.id;
+              const isBusy = processingJobId === job.id;
+
+              return (
+                <div
+                  key={job.id}
+                  className={`p-5 rounded-2xl border space-y-4 transition-colors shadow-lg ${
+                    isJobMatched
+                      ? 'bg-[#EEF2F7] dark:bg-[#0B1424] border-[#2878D0]/40 hover:border-[#2878D0]'
+                      : 'bg-[#EEF2F7] dark:bg-[#0B1424] border-[#FF9800]/40 hover:border-[#FF9800]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="text-[10px] font-mono text-[#2878D0] dark:text-[#60A5FA] font-bold block">
+                        {job.trackingNumber}
+                      </span>
+                      <h3 className="font-extrabold text-sm text-[#142033] dark:text-white mt-0.5">
+                        {job.packageType}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        {isJobMatched ? (
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#16A36A]/15 text-[#16A36A] font-bold border border-[#16A36A]/30 flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" /> Vehicle Matched ({reqVehicleName})
+                          </span>
+                        ) : (
+                          <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold border border-[#FF9800]/30 flex items-center gap-1">
+                            <AlertCircle className="w-3 h-3" /> Requires {reqVehicleName}
+                          </span>
+                        )}
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-white dark:bg-[#17263B] text-slate-700 dark:text-[#B7C2D0] font-mono border border-slate-200 dark:border-[#1E314D]">
+                          Weight: {job.packageWeightKg || 2.5} kg
+                        </span>
+                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-[#16A36A]/15 text-[#16A36A] font-semibold">
+                          {job.distanceKm} km
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <span className="text-[10px] text-slate-500 dark:text-[#B7C2D0] block uppercase font-bold">Driver Earning</span>
+                      <span className="text-lg font-black text-[#16A36A]">
+                        ₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-xs text-slate-700 dark:text-[#B7C2D0] bg-white dark:bg-[#17263B] p-3.5 rounded-xl border border-slate-200 dark:border-[#1E314D]">
+                    <div className="flex items-start gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#16A36A] flex-shrink-0 mt-1" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#16A36A] block">
+                          1. Source (Pickup Location)
+                        </span>
+                        <span className="font-semibold text-[#142033] dark:text-white break-words block">{job.pickup.address}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2 pt-1.5 border-t border-slate-200 dark:border-[#1E314D]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#FF9800] flex-shrink-0 mt-1" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#F57C00] dark:text-[#FF9800] block">
+                          2. Destination (Drop Location)
+                        </span>
+                        <span className="font-semibold text-[#142033] dark:text-white break-words block">{job.drop.address}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    {isJobMatched ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(processingJobId)}
+                        onClick={() => handleAcceptJob(job.id, offerId)}
+                        className="flex-1 py-3 bg-[#FF9800] hover:bg-[#FFB52E] disabled:opacity-60 text-[#0B1424] font-black text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-2 transition-transform hover:scale-[1.01] cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        <span>
+                          {isBusy
+                            ? 'Claiming Ride...'
+                            : `ACCEPT RIDE (₹${Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')})`}
+                        </span>
+                      </button>
+                    ) : matchingApprovedVehicle ? (
+                      <button
+                        type="button"
+                        disabled={Boolean(processingJobId)}
+                        onClick={() => handleAcceptJob(job.id, offerId, matchingApprovedVehicle.id)}
+                        className="flex-1 py-3 bg-[#FF9800] hover:bg-[#FFB52E] disabled:opacity-60 text-[#0B1424] font-black text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-1.5 transition-transform hover:scale-[1.01] cursor-pointer"
+                      >
+                        <Truck className="w-4 h-4" />
+                        <span>{isBusy ? 'Claiming...' : `Switch to ${matchingApprovedVehicle.vehicleModel} & Accept`}</span>
+                      </button>
+                    ) : (
+                      <span
+                        className="flex-1 py-3 px-3 bg-slate-200 dark:bg-[#17263B] text-slate-600 dark:text-[#B7C2D0] font-bold text-xs rounded-xl border border-slate-300 dark:border-[#1E314D] flex items-center justify-center gap-1.5 cursor-not-allowed"
+                        title={`Requires an Admin-approved ${reqVehicleName} on your account`}
+                      >
+                        <AlertCircle className="w-4 h-4 text-[#F57C00]" />
+                        <span>Requires Approved {reqVehicleName}</span>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      disabled={Boolean(processingJobId)}
+                      onClick={() => handleRejectJob(job.id, offerId)}
+                      className="px-4 py-3 bg-white dark:bg-[#17263B] hover:bg-slate-100 dark:hover:bg-[#1E314D] disabled:opacity-60 text-[#142033] dark:text-white font-bold text-xs rounded-xl border border-slate-300 dark:border-[#1E314D] cursor-pointer"
+                    >
+                      {isBusy ? '...' : 'Reject'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-8 text-center bg-[#EEF2F7] dark:bg-[#0B1424] rounded-2xl border border-dashed border-slate-300 dark:border-[#1E314D] space-y-3">
+            <div className="relative w-12 h-12 mx-auto flex items-center justify-center">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF9800] opacity-40" />
+              <div className="w-10 h-10 rounded-full bg-[#FF9800]/20 text-[#F57C00] dark:text-[#FF9800] flex items-center justify-center">
+                <Radio className="w-5 h-5 animate-pulse" />
+              </div>
+            </div>
+            <div>
+              <h3 className="font-bold text-sm text-[#142033] dark:text-white">
+                Radar Active for {driverProfile.vehicleModel}
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-[#B7C2D0] max-w-md mx-auto mt-0.5">
+                Listening for deliveries matched to your active vehicle. New orders appear automatically without page reloads.
+              </p>
+              {filterMyVehicleOnly && allFleetRadarJobs.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilterMyVehicleOnly(false)}
+                  className="text-xs text-[#F57C00] dark:text-[#FF9800] font-bold mt-2 underline cursor-pointer"
+                >
+                  View {allFleetRadarJobs.length} request{allFleetRadarJobs.length === 1 ? '' : 's'} for other fleet vehicles in All Fleet
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Live Fleet Matrix Across Small to Heavy Commercial Vehicles */}
       {fleetDeliveries.length > 0 && (
