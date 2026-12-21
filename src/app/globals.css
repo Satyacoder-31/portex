@@ -58,12 +58,14 @@
 
   html:not(.dark),
   html:not(.dark) body {
+    color-scheme: light;
     background-color: var(--portex-bg-main);
     color: var(--portex-text-light-primary);
   }
 
   html.dark,
   html.dark body {
+    color-scheme: dark;
     background-color: var(--portex-navy-deep);
     color: var(--portex-text-dark-primary);
   }

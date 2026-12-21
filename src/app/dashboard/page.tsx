@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
@@ -798,7 +798,7 @@ function DashboardContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Role-Adapted Profile Overview Header */}
-      <div className="bg-white dark:bg-[#0F1B2D] rounded-2xl border border-slate-200 dark:border-[#1E314D] shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-[#0F1B2D] text-[#0B1424] dark:text-white rounded-2xl border border-slate-200 dark:border-[#1E314D] shadow-sm overflow-hidden">
         {/* Top Row: Identity + Account Controls */}
         <div className="px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -825,7 +825,7 @@ function DashboardContent() {
 
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate max-w-full">
+                <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#0B1424] dark:text-white truncate max-w-full">
                   {userRole === 'ENTERPRISE'
                     ? ctxBusinessProfile?.companyName || currentUser.name
                     : userRole === 'SELLER'
@@ -834,28 +834,28 @@ function DashboardContent() {
                 </h1>
 
                 {userRole === 'DRIVER' && (
-                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-[#FF9800]/12 text-[#D97706] dark:text-[#FFB52E] border border-[#FF9800]/25 font-semibold inline-flex items-center gap-1">
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-[#FF9800]/15 text-amber-800 dark:text-[#FFB52E] border border-amber-200 dark:border-[#FF9800]/30 font-semibold inline-flex items-center gap-1">
                     <Zap className="w-3 h-3" /> Fleet Pilot (4.98)
                   </span>
                 )}
                 {userRole === 'SELLER' && (
-                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-[#FF9800]/12 text-[#D97706] dark:text-[#FFB52E] border border-[#FF9800]/25 font-semibold inline-flex items-center gap-1">
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-[#FF9800]/15 text-amber-800 dark:text-[#FFB52E] border border-amber-200 dark:border-[#FF9800]/30 font-semibold inline-flex items-center gap-1">
                     <ShoppingBag className="w-3 h-3" /> Verified Merchant
                   </span>
                 )}
                 {userRole === 'ENTERPRISE' && (
-                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 font-semibold inline-flex items-center gap-1">
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 font-semibold inline-flex items-center gap-1">
                     <Truck className="w-3 h-3" /> B2B Enterprise
                   </span>
                 )}
                 {userRole === 'BUYER' && (
-                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#17263B] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#243957] font-semibold inline-flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-[#FF9800]" /> Verified Member
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#17263B] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#243957] font-semibold inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-[#F57C00] dark:text-[#FF9800]" /> Verified Member
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5 truncate">
                 {currentUser.email} &bull; {currentUser.phone} &bull; {currentUser.city}
               </p>
             </div>
@@ -1004,20 +1004,20 @@ function DashboardContent() {
           </div>
 
           {/* Right-aligned subtle account metadata badge */}
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 min-w-0">
+          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300 min-w-0">
             {userRole === 'ENTERPRISE' && (
               <span className="truncate">
-                GSTIN: <strong className="text-slate-700 dark:text-slate-200">09AAECS1429B1Z2</strong> &bull; Transport Nagar Dock 4
+                GSTIN: <strong className="text-[#0B1424] dark:text-white">09AAECS1429B1Z2</strong> &bull; Transport Nagar Dock 4
               </span>
             )}
             {userRole === 'SELLER' && currentUser.marketplaceProfile?.payoutUpiId && (
               <span className="truncate">
-                UPI Payout: <strong className="text-slate-700 dark:text-slate-200">{currentUser.marketplaceProfile.payoutUpiId}</strong>
+                UPI Payout: <strong className="text-[#0B1424] dark:text-white">{currentUser.marketplaceProfile.payoutUpiId}</strong>
               </span>
             )}
             {userRole === 'DRIVER' && (
               <span className="truncate">
-                <strong className="text-slate-700 dark:text-slate-200">Tata Ace Gold</strong> &bull; UP 32 EN 4920 &bull; Helper Assigned
+                <strong className="text-[#0B1424] dark:text-white">Tata Ace Gold</strong> &bull; UP 32 EN 4920 &bull; Helper Assigned
               </span>
             )}
           </div>

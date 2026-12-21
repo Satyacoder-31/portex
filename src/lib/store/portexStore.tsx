@@ -915,15 +915,18 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         if (savedTheme === 'dark') {
           document.documentElement.classList.add('dark');
           document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.style.colorScheme = 'dark';
         } else {
           document.documentElement.classList.remove('dark');
           document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.style.colorScheme = 'light';
         }
       } else {
         // Default PORTEX Navy + White + Mango Orange light theme
         setThemeState('light');
         document.documentElement.classList.remove('dark');
         document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.style.colorScheme = 'light';
       }
     } catch {
       // ignore
@@ -1107,9 +1110,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       if (newTheme === 'dark') {
         document.documentElement.classList.add('dark');
         document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
       } else {
         document.documentElement.classList.remove('dark');
         document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.style.colorScheme = 'light';
       }
     } catch {
       // ignore
