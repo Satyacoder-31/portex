@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Loader2, Send, Wallet, X, Sparkles, ShieldCheck } from 'lucide-react';
+import { Loader2, Send, Wallet, X, Sparkles, ShieldCheck, Tag } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
 import { CHAT_FREE_MESSAGES, CHAT_MESSAGE_PRICE } from '@/lib/utils/wallet';
 
@@ -23,6 +23,7 @@ type ServerMessage = {
   content: string;
   isAutoReply?: boolean;
   offerAmount?: number;
+  offerStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   createdAt: string;
 };
 
@@ -51,6 +52,10 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
   const [wallet, setWallet] = useState(0);
   const [freeLeft, setFreeLeft] = useState(CHAT_FREE_MESSAGES);
   const [input, setInput] = useState('');
+  const [showOfferInput, setShowOfferInput] = useState(false);
+  const [offerValue, setOfferValue] = useState('');
+  const [offerNote, setOfferNote] = useState('');
+  const [respondingMsgId, setRespondingMsgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -187,6 +192,83 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
     }
   };
 
+  const handleSendOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericOffer = Math.round(Number(offerValue));
+    if (!conv || !Number.isFinite(numericOffer) || numericOffer <= 0 || sending) return;
+
+    setSending(true);
+    setError(null);
+    try {
+      const content =
+        offerNote.trim() || `I would like to offer ₹${numericOffer.toLocaleString('en-IN')} for this item.`;
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sendMessage',
+          conversationId: conv.id,
+          content,
+          offerAmount: numericOffer,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.error || 'Offer could not be sent.');
+        if (typeof data.walletBalance === 'number') setWallet(data.walletBalance);
+        return;
+      }
+
+      setOfferValue('');
+      setOfferNote('');
+      setShowOfferInput(false);
+      setMessages(prev => {
+        const next = [...prev, data.message];
+        if (data.autoReply) next.push(data.autoReply);
+        return next;
+      });
+      if (typeof data.walletBalance === 'number') setWallet(data.walletBalance);
+      if (typeof data.freeLeft === 'number') setFreeLeft(data.freeLeft);
+      showToast(`Price offer of ₹${numericOffer.toLocaleString('en-IN')} sent in chat!`);
+      setTimeout(scrollToBottom, 40);
+    } catch {
+      setError('Network error while sending offer.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleRespondOffer = async (messageId: string, status: 'ACCEPTED' | 'DECLINED') => {
+    if (!conv || respondingMsgId) return;
+    setRespondingMsgId(messageId);
+    setError(null);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'respondOffer',
+          conversationId: conv.id,
+          messageId,
+          status,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.error || 'Could not update offer status.');
+        return;
+      }
+      setMessages(prev =>
+        prev.map(m => (m.id === messageId ? { ...m, offerStatus: status } : m))
+      );
+      showToast(status === 'ACCEPTED' ? 'Offer accepted!' : 'Offer declined.');
+    } catch {
+      setError('Network error while updating offer.');
+    } finally {
+      setRespondingMsgId(null);
+    }
+  };
+
   const handleTopUp = async (amount = 500) => {
     setTopUpBusy(true);
     setError(null);
@@ -277,9 +359,55 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
                     }`}
                   >
                     {m.offerAmount ? (
-                      <div className="space-y-0.5">
-                        <span className="block font-black">Offer ₹{Number(m.offerAmount).toLocaleString('en-IN')}</span>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-black">Offer ₹{Number(m.offerAmount).toLocaleString('en-IN')}</span>
+                          {m.offerStatus && (
+                            <span
+                              className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full ${
+                                m.offerStatus === 'ACCEPTED'
+                                  ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                  : m.offerStatus === 'DECLINED'
+                                  ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                  : 'bg-black/15 dark:bg-white/15'
+                              }`}
+                            >
+                              {m.offerStatus}
+                            </span>
+                          )}
+                        </div>
                         {m.content && <span className="block text-[11px] opacity-90">{m.content}</span>}
+                        {!mine && m.offerStatus === 'PENDING' && (
+                          <div className="flex items-center gap-1.5 pt-1">
+                            <button
+                              type="button"
+                              disabled={respondingMsgId === m.id}
+                              onClick={() => void handleRespondOffer(m.id, 'ACCEPTED')}
+                              className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              Accept
+                            </button>
+                            <button
+                              type="button"
+                              disabled={respondingMsgId === m.id}
+                              onClick={() => void handleRespondOffer(m.id, 'DECLINED')}
+                              className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowOfferInput(true);
+                                setOfferValue(String(Math.round(Number(m.offerAmount) * 1.05)));
+                                setOfferNote(`Counteroffer for ₹${Math.round(Number(m.offerAmount) * 1.05).toLocaleString('en-IN')}`);
+                              }}
+                              className="px-2 py-1 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[10px] font-bold cursor-pointer"
+                            >
+                              Counter
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       m.content
@@ -328,7 +456,78 @@ export default function NegotiationChatModal({ open, onClose, listing, conversat
             </span>
           </div>
 
+          {showOfferInput && (
+            <form
+              onSubmit={handleSendOffer}
+              className="p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-[#FF9800]/35 space-y-2"
+            >
+              <div className="flex items-center justify-between text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                <span className="flex items-center gap-1">
+                  <Tag className="w-3 h-3 text-[#FF9800]" />
+                  Submit Price Offer / Counteroffer
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowOfferInput(false)}
+                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative w-32 shrink-0">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">₹</span>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={offerValue}
+                    onChange={e => setOfferValue(e.target.value)}
+                    placeholder="Amount"
+                    className="w-full pl-6 pr-2 py-2 rounded-xl bg-white dark:bg-[#0B1424] border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={offerNote}
+                  onChange={e => setOfferNote(e.target.value)}
+                  placeholder="Optional note…"
+                  className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white dark:bg-[#0B1424] border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !Number(offerValue)}
+                  className="px-3 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold shrink-0 disabled:opacity-50 cursor-pointer"
+                >
+                  Send
+                </button>
+              </div>
+            </form>
+          )}
+
           <form onSubmit={handleSend} className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setShowOfferInput(prev => {
+                  const next = !prev;
+                  if (next && !offerValue && (conv?.listingPrice || listing?.price)) {
+                    const basePrice = conv?.listingPrice || listing?.price || 0;
+                    setOfferValue(String(Math.round(basePrice * 0.9)));
+                  }
+                  return next;
+                });
+              }}
+              className={`p-2.5 rounded-xl border text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+                showOfferInput
+                  ? 'bg-[#FF9800]/15 border-[#FF9800]/50 text-[#D97706] dark:text-[#FFB52E]'
+                  : 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-slate-300 hover:border-[#FF9800]/50'
+              }`}
+              title="Submit price offer"
+              aria-label="Submit price offer"
+            >
+              <Tag className="w-4 h-4" />
+            </button>
             <input
               value={input}
               onChange={e => setInput(e.target.value)}

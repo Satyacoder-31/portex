@@ -10,7 +10,6 @@ import {
   MapPin,
   Truck,
   MessageSquare,
-  Tag,
   CheckCircle2,
   ChevronRight,
   ArrowLeft,
@@ -23,7 +22,6 @@ import {
   Clock,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
-import MakeOfferModal from '@/components/marketplace/MakeOfferModal';
 import RequestDeliveryModal from '@/components/marketplace/RequestDeliveryModal';
 import NegotiationChatModal from '@/components/marketplace/NegotiationChatModal';
 
@@ -39,7 +37,6 @@ export default function ListingDetailPage() {
   const isRejected = listing?.verificationStatus === 'REJECTED';
 
   const [selectedImage, setSelectedImage] = useState(0);
-  const [showOfferModal, setShowOfferModal] = useState(false);
   const [showNegotiation, setShowNegotiation] = useState(false);
   const [deliveryModalMode, setDeliveryModalMode] = useState<'PORTER_DELIVERY' | 'SELF_PICKUP' | null>(null);
 
@@ -414,24 +411,14 @@ export default function ListingDetailPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      onClick={() => setShowOfferModal(true)}
-                      className="py-3 px-3 rounded-2xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                      <Tag className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Make an Offer</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowNegotiation(true)}
-                      className="py-3 px-3 rounded-2xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-[#FF9800]/20 cursor-pointer"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>Negotiate / Chat Seller</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowNegotiation(true)}
+                    className="w-full py-3 px-4 rounded-2xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md shadow-[#FF9800]/20 cursor-pointer"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Negotiate / Chat Seller</span>
+                  </button>
                 </>
               ) : (
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-[#FF9800]/30 text-center space-y-2">
@@ -516,9 +503,6 @@ export default function ListingDetailPage() {
       </div>
 
       {/* Modals */}
-      {showOfferModal && (
-        <MakeOfferModal listing={listing} onClose={() => setShowOfferModal(false)} />
-      )}
       {deliveryModalMode && (
         <RequestDeliveryModal
           listing={listing}
