@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Wallet, Loader2, MessageSquare, Plus, ArrowDownLeft, ArrowUpRight, ShieldCheck } from 'lucide-react';
-import { CHAT_FREE_MESSAGES, CHAT_MESSAGE_PRICE } from '@/lib/utils/wallet';
+import { CHAT_FREE_MESSAGES, CHAT_UNLOCK_FEE } from '@/lib/utils/wallet';
 
 type Tx = {
   id: string;
@@ -78,7 +78,7 @@ export default function WalletPage() {
         <div>
           <h1 className="text-xl font-black text-slate-900 dark:text-white">PORTEX Wallet</h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Used for paid negotiation messages after {CHAT_FREE_MESSAGES} free messages (₹{CHAT_MESSAGE_PRICE}/message).
+            Used for the one-time ₹{CHAT_UNLOCK_FEE} negotiation unlock fee after {CHAT_FREE_MESSAGES} free messages per side.
           </p>
         </div>
         <Link
@@ -111,7 +111,7 @@ export default function WalletPage() {
               <span className="text-[10px] font-black uppercase tracking-wider text-white/70">Available Balance</span>
               <div className="text-3xl font-black mt-1">₹{balance.toLocaleString('en-IN')}</div>
               <p className="text-[10px] text-white/70 mt-1">
-                ≈ {Math.floor(balance / CHAT_MESSAGE_PRICE)} paid negotiation messages
+                Covers {Math.floor(balance / CHAT_UNLOCK_FEE)} one-time ₹{CHAT_UNLOCK_FEE} negotiation unlocks
               </p>
             </div>
 

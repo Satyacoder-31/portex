@@ -24,6 +24,7 @@ interface RequestDeliveryModalProps {
   listing: Listing;
   offerPrice?: number;
   initialMode?: 'PORTER_DELIVERY' | 'SELF_PICKUP';
+  codOnly?: boolean;
   onClose: () => void;
 }
 
@@ -39,6 +40,7 @@ export default function RequestDeliveryModal({
   listing,
   offerPrice,
   initialMode = 'PORTER_DELIVERY',
+  codOnly = false,
   onClose,
 }: RequestDeliveryModalProps) {
   const router = useRouter();
@@ -48,7 +50,9 @@ export default function RequestDeliveryModal({
   const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>(
     listing.recommendedVehicle || 'TWO_WHEELER'
   );
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE_UPI' | 'CASH_ON_DELIVERY' | 'CARD' | 'NETBANKING' | 'WALLET'>('ONLINE_UPI');
+  const [paymentMethod, setPaymentMethod] = useState<'ONLINE_UPI' | 'CASH_ON_DELIVERY' | 'CARD' | 'NETBANKING' | 'WALLET'>(
+    codOnly ? 'CASH_ON_DELIVERY' : 'ONLINE_UPI'
+  );
   const [dropAddress, setDropAddress] = useState('E-3/776, Sector-I Aliganj, Lucknow, UP 226024');
   const [dropLat, setDropLat] = useState(26.8854);
   const [dropLng, setDropLng] = useState(80.9452);
@@ -269,7 +273,10 @@ export default function RequestDeliveryModal({
               ? appliedPromoCode
               : undefined,
           specialInstructions,
-          paymentMethod: paymentMethod === 'CASH_ON_DELIVERY' ? 'CASH_ON_DELIVERY' : `RAZORPAY_${paymentMethod}`,
+          paymentMethod:
+            codOnly || paymentMethod === 'CASH_ON_DELIVERY'
+              ? 'CASH_ON_DELIVERY'
+              : `RAZORPAY_${paymentMethod}`,
           confirmSandboxImmediate: true,
         }),
       });
@@ -533,34 +540,55 @@ export default function RequestDeliveryModal({
           {/* Choose Payment Method */}
           <div>
             <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2 block">
-              Payment Method (Escrow Protected)
+              {codOnly ? 'Payment Method (Negotiated Deal — COD Only)' : 'Payment Method (Escrow Protected)'}
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-              {[
-                { id: 'ONLINE_UPI', name: 'Instant UPI / QR', sub: 'PhonePe, GPay, Paytm', icon: QrCode },
-                { id: 'CASH_ON_DELIVERY', name: 'Pay on Handover', sub: 'Cash / UPI on Drop', icon: Banknote },
-                { id: 'CARD', name: 'Debit / Credit Card', sub: 'Visa, Mastercard, RuPay', icon: CreditCard },
-                { id: 'NETBANKING', name: 'Net Banking', sub: 'All Indian Banks', icon: ShieldCheck },
-                { id: 'WALLET', name: 'Portex Wallet', sub: 'Escrow Protected', icon: Package },
-              ].map(pm => (
-                <button
-                  key={pm.id}
-                  type="button"
-                  onClick={() => setPaymentMethod(pm.id as any)}
-                  className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
-                    paymentMethod === pm.id
-                      ? 'border-sky-400 bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold ring-1 ring-sky-400'
-                      : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 font-bold text-xs">
-                    <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-[#F57C00] dark:text-[#FF9800]" />
-                    <span>{pm.name}</span>
+            {codOnly ? (
+              <div className="p-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                    <Banknote className="w-4 h-4" />
                   </div>
-                  <div className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
-                </button>
-              ))}
-            </div>
+                  <div>
+                    <div className="text-xs font-black text-slate-900 dark:text-white">
+                      Cash on Delivery (COD Only)
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-zinc-400">
+                      Locked to COD for negotiated marketplace deals · Pay on handover/drop
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">
+                  Selected
+                </span>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                {[
+                  { id: 'ONLINE_UPI', name: 'Instant UPI / QR', sub: 'PhonePe, GPay, Paytm', icon: QrCode },
+                  { id: 'CASH_ON_DELIVERY', name: 'Pay on Handover', sub: 'Cash / UPI on Drop', icon: Banknote },
+                  { id: 'CARD', name: 'Debit / Credit Card', sub: 'Visa, Mastercard, RuPay', icon: CreditCard },
+                  { id: 'NETBANKING', name: 'Net Banking', sub: 'All Indian Banks', icon: ShieldCheck },
+                  { id: 'WALLET', name: 'Portex Wallet', sub: 'Escrow Protected', icon: Package },
+                ].map(pm => (
+                  <button
+                    key={pm.id}
+                    type="button"
+                    onClick={() => setPaymentMethod(pm.id as any)}
+                    className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                      paymentMethod === pm.id
+                        ? 'border-sky-400 bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold ring-1 ring-sky-400'
+                        : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-xs">
+                      <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-[#F57C00] dark:text-[#FF9800]" />
+                      <span>{pm.name}</span>
+                    </div>
+                    <div className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Promo Code for Porter Delivery */}

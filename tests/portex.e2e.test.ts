@@ -2052,3 +2052,322 @@ test('Driver Dispatch E2E: login, duty toggle, strict vehicle filter, atomic acc
   assert.equal(offlineRadar.allFleetRadarJobs.length, 0);
   assert.equal(offlineRadar.pendingOffers.length, 0);
 });
+
+test('Smart Negotiation System: 5 free + ₹50 one-time unlock, anti-spam, 24h expiry + extend, price lock, COD checkout', async () => {
+  const { GET: chatGet, POST: chatPost } = await import('@/app/api/chat/route');
+  const { POST: ordersPost } = await import('@/app/api/orders/route');
+
+  const nowIso = new Date().toISOString();
+  const ts = Date.now();
+  const listingId = `lst_neg_${ts}`;
+
+  const db0 = readPlatformDb();
+  const buyer = db0.users.find(u => u.id === 'usr_buyer_99')!;
+  const seller = db0.users.find(u => u.id === 'usr_seller_02')!;
+  const { signedToken: buyerToken } = createSessionForUser(buyer);
+  const { signedToken: sellerToken } = createSessionForUser(seller);
+
+  const buyerHeaders = { 'Content-Type': 'application/json', cookie: `portex_session=${buyerToken}` };
+  const sellerHeaders = { 'Content-Type': 'application/json', cookie: `portex_session=${sellerToken}` };
+
+  mutatePlatformDb(db => {
+    const b = db.users.find(u => u.id === buyer.id)!;
+    b.walletBalance = 200;
+    db.listings.unshift({
+      id: listingId,
+      sellerId: seller.id,
+      sellerName: seller.fullName,
+      sellerAvatar: seller.avatarUrl,
+      sellerPhone: seller.phone,
+      sellerIsVerified: true,
+      sellerRating: 4.9,
+      title: `Negotiation Test Camera ${ts}`,
+      description: 'Clean mirrorless camera for negotiation E2E test',
+      category: 'electronics',
+      condition: 'LIKE_NEW',
+      price: 10000,
+      originalPrice: 14000,
+      images: ['https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=600&q=80'],
+      weightKg: 2,
+      dimensions: '20 x 15 x 12 cm',
+      recommendedVehicle: 'TWO_WHEELER',
+      location: {
+        address: 'Hazratganj, Lucknow',
+        city: 'Lucknow',
+        state: 'UP',
+        pincode: '226001',
+        lat: 26.8467,
+        lng: 80.9462,
+      },
+      status: 'ACTIVE',
+      verificationStatus: 'APPROVED',
+      views: 1,
+      favoritesCount: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+  });
+
+  // 1. Open conversation
+  const openRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({
+        action: 'createOrGet',
+        contactId: seller.id,
+        contactName: seller.fullName,
+        contactRole: 'SELLER',
+        listingId,
+        listingTitle: `Negotiation Test Camera ${ts}`,
+        listingPrice: 10000,
+      }),
+    })
+  );
+  assert.equal(openRes.status, 201);
+  const openData = await openRes.json();
+  const convId = openData.conversation.id as string;
+  assert.equal(openData.negotiation.left, 5);
+  assert.equal(openData.negotiation.unlockFee, 50);
+  assert.ok(openData.conversation.partnerStatus);
+  assert.equal(openData.conversation.listingSummary.id, listingId);
+
+  // 2. First message + duplicate anti-spam check
+  const m1 = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Is it available?', messageCategory: 'QUESTION' }),
+    })
+  );
+  assert.equal(m1.status, 201);
+
+  const dupMsg = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Is it available?', messageCategory: 'QUESTION' }),
+    })
+  );
+  assert.equal(dupMsg.status, 409);
+  assert.equal((await dupMsg.json()).code, 'DUPLICATE_MESSAGE');
+
+  // 3. Invalid offer (>150% of ask) & valid offer & duplicate pending offer
+  const overOffer = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Offer ₹20,000', offerAmount: 20000 }),
+    })
+  );
+  assert.equal(overOffer.status, 400);
+
+  const o1Res = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Offer ₹8,000', offerAmount: 8000 }),
+    })
+  );
+  assert.equal(o1Res.status, 201);
+  const o1MsgId = (await o1Res.json()).message.id as string;
+
+  const dupOffer = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Offer ₹8,000 again', offerAmount: 8000 }),
+    })
+  );
+  assert.equal(dupOffer.status, 409);
+  assert.equal((await dupOffer.json()).code, 'DUPLICATE_OFFER');
+
+  // 4. Send 3 more unique free messages (total 5 sent -> hits free allowance)
+  for (const q of ['Product condition?', 'Warranty available?', 'Original bill available?']) {
+    const r = await chatPost(
+      new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: buyerHeaders,
+        body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: q, messageCategory: 'QUESTION' }),
+      })
+    );
+    assert.equal(r.status, 201);
+  }
+
+  // Backdate message timestamps slightly so we test paywall without tripping 15s burst rate limit
+  mutatePlatformDb(db => {
+    const oldIso = new Date(Date.now() - 30_000).toISOString();
+    (db.messages[convId] || []).forEach(m => {
+      m.createdAt = oldIso;
+    });
+  });
+
+  // 5. 6th message requires one-time ₹50 unlock (402 UNLOCK_REQUIRED)
+  const blocked = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Accessories included?', messageCategory: 'QUESTION' }),
+    })
+  );
+  assert.equal(blocked.status, 402);
+  assert.equal((await blocked.json()).code, 'UNLOCK_REQUIRED');
+
+  // 6. Unlock once -> deducts ₹50 once (200 -> 150)
+  const unlockRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'unlockNegotiation', conversationId: convId }),
+    })
+  );
+  assert.equal(unlockRes.status, 200);
+  const unlockData = await unlockRes.json();
+  assert.equal(unlockData.walletBalance, 150);
+  assert.equal(unlockData.negotiation.unlocked, true);
+
+  // Calling unlock again is idempotent (still 150)
+  const unlockAgain = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'unlockNegotiation', conversationId: convId }),
+    })
+  );
+  assert.equal((await unlockAgain.json()).walletBalance, 150);
+
+  // Subsequent messages succeed with NO further charge
+  const postUnlock = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Accessories included?', messageCategory: 'QUESTION' }),
+    })
+  );
+  assert.equal(postUnlock.status, 201);
+  assert.equal((await postUnlock.json()).walletBalance, 150);
+
+  // 7. Auto-expire stale offer after 24h & seller extendOffer (+24h)
+  mutatePlatformDb(db => {
+    const target = (db.messages[convId] || []).find(m => m.id === o1MsgId)!;
+    target.offerExpiresAt = new Date(Date.now() - 3600_000).toISOString();
+  });
+
+  const afterExpire = await (await chatGet(new Request('http://localhost/api/chat', { headers: buyerHeaders }))).json();
+  const expiredConv = afterExpire.conversations.find((c: any) => c.id === convId);
+  const expiredOffer = expiredConv.offerHistory.find((o: any) => o.id === o1MsgId);
+  assert.equal(expiredOffer.offerStatus, 'EXPIRED');
+
+  // Seller extends expired offer by +24h
+  const extendRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'extendOffer', conversationId: convId, messageId: o1MsgId }),
+    })
+  );
+  assert.equal(extendRes.status, 200);
+  const extendData = await extendRes.json();
+  assert.equal(extendData.offerHistory.find((o: any) => o.id === o1MsgId).offerStatus, 'PENDING');
+
+  // 8. Submit second offer so we verify accepting locks price & declines other pending offers
+  const o2Res = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Offer ₹8,500', offerAmount: 8500 }),
+    })
+  );
+  assert.equal(o2Res.status, 201);
+  const o2MsgId = (await o2Res.json()).message.id as string;
+
+  const acceptRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'respondOffer', conversationId: convId, messageId: o2MsgId, status: 'ACCEPTED' }),
+    })
+  );
+  assert.equal(acceptRes.status, 200);
+  const acceptData = await acceptRes.json();
+  assert.equal(acceptData.agreedPrice, 8500);
+  assert.equal(acceptData.offerHistory.find((o: any) => o.id === o1MsgId).offerStatus, 'DECLINED');
+
+  // New offers blocked after price is locked
+  const lockedOffer = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Offer ₹7,500', offerAmount: 7500 }),
+    })
+  );
+  assert.equal(lockedOffer.status, 409);
+  assert.equal((await lockedOffer.json()).code, 'PRICE_LOCKED');
+
+  // 9. COD checkout honors accepted negotiated price (₹8,500, NOT ₹10,000)
+  const ordRes = await ordersPost(
+    new Request('http://localhost/api/orders', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({
+        listingId,
+        fulfillmentMode: 'SELF_PICKUP',
+        paymentMethod: 'CASH_ON_DELIVERY',
+        offerPrice: 9999, // Even if tampered, server honors accepted offer ₹8,500
+      }),
+    })
+  );
+  assert.equal(ordRes.status, 201);
+  const ordData = await ordRes.json();
+  assert.equal(ordData.order.productPrice, 8500);
+  assert.equal(ordData.order.paymentMethod, 'CASH_ON_DELIVERY');
+
+  // 10. Rate limiting: burst of 6 messages inside 15s window triggers 429 RATE_LIMITED
+  mutatePlatformDb(db => {
+    const oldIso = new Date(Date.now() - 30_000).toISOString();
+    (db.messages[convId] || []).forEach(m => {
+      m.createdAt = oldIso;
+    });
+  });
+  for (let i = 1; i <= 6; i++) {
+    const burst = await chatPost(
+      new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: sellerHeaders,
+        body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: `Seller update #${i}` }),
+      })
+    );
+    if (i <= 5) assert.ok(burst.status === 201 || burst.status === 402);
+  }
+  // Ensure seller is unlocked for clean rate-limit check
+  mutatePlatformDb(db => {
+    const c = db.conversations.find(x => x.id === convId)!;
+    if (!c.unlockedByIds?.includes(seller.id)) {
+      c.unlockedByIds = [...(c.unlockedByIds || []), seller.id];
+    }
+  });
+  const rlStart = new Date().toISOString();
+  mutatePlatformDb(db => {
+    const msgs = db.messages[convId] || [];
+    for (let i = 1; i <= 6; i++) {
+      msgs.push({
+        id: `msg_rl_${ts}_${i}`,
+        conversationId: convId,
+        senderId: seller.id,
+        senderName: seller.fullName,
+        content: `Burst ${i}`,
+        isRead: false,
+        createdAt: rlStart,
+      });
+    }
+  });
+  const limited = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Burst 7' }),
+    })
+  );
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).code, 'RATE_LIMITED');
+});

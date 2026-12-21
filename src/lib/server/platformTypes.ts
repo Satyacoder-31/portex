@@ -644,6 +644,15 @@ export interface PlatformSettlementRecord {
   createdAt: string;
 }
 
+export interface NegotiationActivityRecord {
+  id: string;
+  actorId?: string;
+  actorName: string;
+  action: string;
+  detail: string;
+  createdAt: string;
+}
+
 export interface PlatformConversationRecord {
   id: string;
   participant1Id: string;
@@ -661,6 +670,12 @@ export interface PlatformConversationRecord {
   deliveryId?: string;
   blockedByIds: string[];
   reportedByIds: string[];
+  unlockedByIds?: string[];
+  agreedPrice?: number;
+  agreedOfferMessageId?: string;
+  agreedAt?: string;
+  lastActiveBy?: Record<string, string>;
+  activityLog?: NegotiationActivityRecord[];
   lastMessage: string;
   unreadBy: Record<string, number>;
   updatedAt: string;
@@ -674,7 +689,10 @@ export interface PlatformMessageRecord {
   content: string;
   imageUrl?: string;
   offerAmount?: number;
-  offerStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  offerStatus?: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'EXPIRED';
+  offerExpiresAt?: string;
+  offerExtendedCount?: number;
+  messageCategory?: 'QUESTION' | 'OFFER' | 'COUNTER' | 'SYSTEM' | 'TEXT';
   isAutoReply?: boolean;
   isRead: boolean;
   createdAt: string;

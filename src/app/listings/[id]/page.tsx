@@ -39,12 +39,27 @@ export default function ListingDetailPage() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [showNegotiation, setShowNegotiation] = useState(false);
   const [deliveryModalMode, setDeliveryModalMode] = useState<'PORTER_DELIVERY' | 'SELF_PICKUP' | null>(null);
+  const [negotiatedCheckout, setNegotiatedCheckout] = useState<{ offerPrice: number; codOnly: boolean } | null>(null);
 
   React.useEffect(() => {
     if (!listings.some(l => l.id === listingId)) {
       void syncFromServer();
     }
   }, [listingId, listings, syncFromServer]);
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('checkout') === 'cod') {
+      const modeParam = sp.get('mode') === 'SELF_PICKUP' ? 'SELF_PICKUP' : 'PORTER_DELIVERY';
+      const priceParam = Number(sp.get('offerPrice'));
+      setNegotiatedCheckout({
+        offerPrice: Number.isFinite(priceParam) && priceParam > 0 ? priceParam : 0,
+        codOnly: true,
+      });
+      setDeliveryModalMode(modeParam);
+    }
+  }, []);
 
   if (!listing) {
     return (
@@ -506,8 +521,13 @@ export default function ListingDetailPage() {
       {deliveryModalMode && (
         <RequestDeliveryModal
           listing={listing}
+          offerPrice={negotiatedCheckout?.offerPrice || undefined}
+          codOnly={Boolean(negotiatedCheckout?.codOnly)}
           initialMode={deliveryModalMode}
-          onClose={() => setDeliveryModalMode(null)}
+          onClose={() => {
+            setDeliveryModalMode(null);
+            setNegotiatedCheckout(null);
+          }}
         />
       )}
       <NegotiationChatModal
@@ -521,6 +541,11 @@ export default function ListingDetailPage() {
           sellerId: listing.sellerId,
           sellerName: listing.sellerName,
           sellerAvatar: listing.sellerAvatar,
+        }}
+        onProceedToCheckout={({ acceptedPrice, fulfillmentMode, codOnly }) => {
+          setShowNegotiation(false);
+          setNegotiatedCheckout({ offerPrice: acceptedPrice, codOnly });
+          setDeliveryModalMode(fulfillmentMode);
         }}
       />
     </div>
