@@ -373,6 +373,7 @@ export interface PlatformDatabase {
   verificationLogs: AdminVerificationLogRecord[];
   withdrawalRequests: WithdrawalRequestRecord[];
   recoveredListingsRestoredV1?: boolean;
+  categoryListingsSeededV2?: boolean;
 }
 
 function getStorageFilePath(): string {
@@ -3050,6 +3051,7 @@ function createInitialDatabase(): PlatformDatabase {
     referralTransactions,
     withdrawalRequests,
     recoveredListingsRestoredV1: true,
+    categoryListingsSeededV2: true,
   };
 }
 
@@ -3174,9 +3176,24 @@ function hydrateParsedDatabaseWithMeta(parsed: PlatformDatabase): {
       }
     }
     parsed.recoveredListingsRestoredV1 = true;
+    parsed.categoryListingsSeededV2 = true;
     migratedListings = true;
     if (addedCount > 0) {
       console.log(`[PORTEX DB] Restored ${addedCount} missing recovered seller listing(s).`);
+    }
+  } else if (!parsed.categoryListingsSeededV2) {
+    const categorySeedIds = new Set(['lst-106', 'lst-107', 'lst-108']);
+    let addedCount = 0;
+    for (const defListing of defaults.listings) {
+      if (categorySeedIds.has(defListing.id) && !parsed.listings.some(l => l.id === defListing.id)) {
+        parsed.listings.push(defListing);
+        addedCount += 1;
+      }
+    }
+    parsed.categoryListingsSeededV2 = true;
+    migratedListings = true;
+    if (addedCount > 0) {
+      console.log(`[PORTEX DB] Seeded ${addedCount} missing category listing(s) (appliances/commercial/books).`);
     }
   }
 
