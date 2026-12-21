@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireUser, sanitizeUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import { checkRateLimit } from '@/lib/server/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const user = db.users.find(u => u.id === auth.user.id) || auth.user;
   const transactions = db.referralTransactions.filter(
     r => r.referrerUserId === user.id || r.referredUserId === user.id
@@ -45,6 +45,7 @@ export async function POST(request: Request) {
   }
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const action = body.action;
     const nowIso = new Date().toISOString();

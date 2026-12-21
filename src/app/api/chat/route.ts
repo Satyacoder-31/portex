@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { maskPhoneNumber } from '@/lib/server/cryptoUtils';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, type PlatformDatabase } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud, type PlatformDatabase } from '@/lib/server/platformStore';
 import type {
   PlatformConversationRecord,
   PlatformMessageRecord,
@@ -55,7 +55,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const isAdmin = auth.user.role === 'ADMIN';
 
   const conversations = db.conversations
@@ -103,6 +103,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const nowIso = new Date().toISOString();
 

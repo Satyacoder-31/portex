@@ -4,7 +4,7 @@ import {
   getAuthContext,
   revokeUserSessions,
 } from '@/lib/server/authService';
-import { flushPlatformDbToCloud } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,6 +17,7 @@ export async function POST(request: Request) {
     // empty body allowed
   }
 
+  await syncPlatformDbFromCloud();
   const ctx = await getAuthContext(request);
   if (ctx) {
     revokeUserSessions(ctx.user.id, allSessions, ctx.session.id, ctx.session);

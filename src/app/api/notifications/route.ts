@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: true, notifications: [], unreadCount: 0, authenticated: false });
   }
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const list = db.notifications.filter(n => n.userId === auth.user.id);
   const unreadCount = list.filter(n => !n.isRead).length;
 
@@ -22,6 +22,7 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     mutatePlatformDb(db => {
       db.notifications.forEach(n => {

@@ -3,7 +3,7 @@ import { requireUser, userHasRole } from '@/lib/server/authService';
 import { generateNumericOtp, sha256 } from '@/lib/server/cryptoUtils';
 import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { BusinessAccountRecord, PlatformDeliveryRecord, RecurringBookingRecord } from '@/lib/server/platformTypes';
 import { calculateDynamicFareQuote } from '@/lib/server/pricingEngine';
 import type { DeliveryVehicleType } from '@/types';
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   if (!userHasRole(auth.user, 'ENTERPRISE', db) && auth.user.role !== 'ADMIN') {
     return NextResponse.json({
       success: true,
@@ -159,7 +159,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request);
   if (!auth.ok) return auth.response;
 
-  const dbCheck = readPlatformDb();
+  const dbCheck = await syncPlatformDbFromCloud();
   if (!userHasRole(auth.user, 'ENTERPRISE', dbCheck) && auth.user.role !== 'ADMIN') {
     return NextResponse.json(
       { success: false, error: 'Business (B2B) profile is not activated on this account yet.' },

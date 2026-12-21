@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { verifyDeliveryHandoverOtp } from '@/lib/server/deliveryService';
-import { flushPlatformDbToCloud } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +16,7 @@ export async function POST(
   const { id } = await context.params;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const otpType = (body.otpType === 'DELIVERY' ? 'DELIVERY' : 'PICKUP') as 'PICKUP' | 'DELIVERY';
     const submittedOtp = String(body.otp || '').trim();

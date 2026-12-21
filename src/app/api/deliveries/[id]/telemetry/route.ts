@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { ExtendedDeliveryStage } from '@/lib/server/platformTypes';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 
@@ -15,6 +15,8 @@ export async function POST(
 ) {
   const auth = await requireUser(request, ['DRIVER', 'ADMIN']);
   if (!auth.ok) return auth.response;
+
+  await syncPlatformDbFromCloud();
 
   const { id } = await context.params;
   const nowIso = new Date().toISOString();
@@ -102,6 +104,7 @@ export async function PATCH(
   const nowIso = new Date().toISOString();
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const stage = body.stage as ExtendedDeliveryStage;
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireUser } from '@/lib/server/authService';
 import { dispatchDeliveryToDrivers } from '@/lib/server/dispatchEngine';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb } from '@/lib/server/platformStore';
+import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   const auth = await requireUser(request, ['DRIVER', 'ADMIN']);
   if (!auth.ok) return auth.response;
 
-  const db = readPlatformDb();
+  const db = await syncPlatformDbFromCloud();
   const driver = db.drivers.find(d => d.userId === auth.user.id);
   if (!driver && auth.user.role !== 'ADMIN') {
     return NextResponse.json({ success: false, error: 'Driver profile not found.' }, { status: 404 });
@@ -82,6 +82,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const amount = Math.round((Number(body.amount) || 0) * 100) / 100;
     if (amount < 100) {
@@ -157,6 +158,7 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const action = body.action;
     const nowIso = new Date().toISOString();
