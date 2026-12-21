@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Camera, PenTool, X, ShieldCheck } from 'lucide-react';
 import { compressImageFile } from '@/lib/utils/imageUpload';
 
@@ -8,6 +8,7 @@ interface ProofOfDeliveryModalProps {
   open: boolean;
   defaultReceiverName: string;
   trackingNumber: string;
+  initialOtp?: string;
   onClose: () => void;
   onSubmit: (payload: {
     otp: string;
@@ -22,19 +23,27 @@ export default function ProofOfDeliveryModal({
   open,
   defaultReceiverName,
   trackingNumber,
+  initialOtp = '',
   onClose,
   onSubmit,
 }: ProofOfDeliveryModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
 
-  const [otp, setOtp] = useState('');
+  const [otp, setOtp] = useState(initialOtp);
   const [receiverName, setReceiverName] = useState(defaultReceiverName);
   const [packageCondition, setPackageCondition] = useState('Delivered Intact & Sealed');
   const [deliveryPhotoUrl, setDeliveryPhotoUrl] = useState<string | undefined>(undefined);
   const [hasSignature, setHasSignature] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open && initialOtp) {
+      setOtp(initialOtp);
+      setError(null);
+    }
+  }, [open, initialOtp]);
 
   if (!open) return null;
 

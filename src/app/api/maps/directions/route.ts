@@ -274,7 +274,7 @@ export async function POST(request: Request) {
     for (const mode of authModes) {
       try {
         const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
-        let olaUrl = `https://api.olamaps.io/routing/v1/directions?origin=${originLat},${originLng}&destination=${destLat},${destLng}&steps=true&overview=full`;
+        let olaUrl = `https://api.olamaps.io/routing/v1/directions?origin=${originLat},${originLng}&destination=${destLat},${destLng}&steps=true&overview=full&alternatives=true`;
 
         if (mode.useBearer && bearerToken) {
           headers['Authorization'] = `Bearer ${bearerToken}`;
@@ -293,7 +293,15 @@ export async function POST(request: Request) {
 
         if (olaRes.ok) {
           const olaData = await olaRes.json();
-          const route = olaData?.routes?.[0];
+          const olaRoutes = Array.isArray(olaData?.routes) ? olaData.routes : [];
+          // Pick the shortest practical driving route among returned alternatives
+          const route = olaRoutes
+            .filter((r: any) => r?.overview_polyline || Array.isArray(r?.geometry?.coordinates))
+            .sort((a: any, b: any) => {
+              const distA = Number(a?.legs?.[0]?.distance || a?.distance || Infinity);
+              const distB = Number(b?.legs?.[0]?.distance || b?.distance || Infinity);
+              return distA - distB;
+            })[0];
           if (route) {
             const encodedPoly = route.overview_polyline;
             const coordinates =
@@ -344,11 +352,15 @@ export async function POST(request: Request) {
 
     // 2. OSRM Real Street Routing Network (fallback if Ola fails)
     try {
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${destLng},${destLat}?overview=full&geometries=geojson&steps=true`;
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${originLng},${originLat};${destLng},${destLat}?overview=full&geometries=geojson&steps=true&alternatives=true`;
       const osrmRes = await fetch(osrmUrl, { cache: 'no-store' });
       if (osrmRes.ok) {
         const osrmData = await osrmRes.json();
-        const route = osrmData?.routes?.[0];
+        const osrmRoutes = Array.isArray(osrmData?.routes) ? osrmData.routes : [];
+        // Pick the shortest practical driving route among returned alternatives
+        const route = osrmRoutes
+          .filter((r: any) => r?.geometry?.coordinates?.length > 1)
+          .sort((a: any, b: any) => Number(a?.distance || Infinity) - Number(b?.distance || Infinity))[0];
         if (route?.geometry?.coordinates?.length > 1) {
           const rawSteps = route.legs?.[0]?.steps || [];
           const steps: RouteDirectionStep[] = rawSteps.map((s: any, idx: number) => ({
@@ -380,7 +392,17 @@ export async function POST(request: Request) {
       // Offline fallback
     }
 
-    // 3. Offline Safe Multi-Waypoint Arterial Corridor Fallback
+    // 3. Offline Safe Multi-Waypoint Arterial Corridor Fallback (distance derived via Haversine × 1.28 road factor)
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLatRad = toRad(destLat - originLat);
+    const dLngRad = toRad(destLng - originLng);
+    const havA =
+      Math.sin(dLatRad / 2) ** 2 +
+      Math.cos(toRad(originLat)) * Math.cos(toRad(destLat)) * Math.sin(dLngRad / 2) ** 2;
+    const straightMeters = 6371000 * 2 * Math.atan2(Math.sqrt(havA), Math.sqrt(1 - havA));
+    const estimatedRoadMeters = Math.max(200, Math.round(straightMeters * 1.28));
+    const estimatedDurationSeconds = Math.max(60, Math.round((estimatedRoadMeters / 1000 / 26) * 3600));
+
     const fallbackCoords: [number, number][] = [
       [originLng, originLat],
       [originLng - (originLng - destLng) * 0.22, originLat + (destLat - originLat) * 0.15],
@@ -393,37 +415,37 @@ export async function POST(request: Request) {
       {
         instruction: `Start from ${originAddress.split(',')[0] || 'Pickup Point'}`,
         roadName: 'Origin Road',
-        distanceMeters: 600,
-        durationSeconds: 90,
+        distanceMeters: Math.round(estimatedRoadMeters * 0.08),
+        durationSeconds: Math.round(estimatedDurationSeconds * 0.08),
         maneuver: 'depart',
         location: fallbackCoords[0],
       },
       {
-        instruction: 'Continue onto Lohia Path / Shaheed Path Expressway',
-        roadName: 'Lohia Path',
-        distanceMeters: 3400,
-        durationSeconds: 420,
+        instruction: 'Continue along shortest connecting corridor',
+        roadName: 'City Arterial Corridor',
+        distanceMeters: Math.round(estimatedRoadMeters * 0.4),
+        durationSeconds: Math.round(estimatedDurationSeconds * 0.4),
         maneuver: 'turn-right',
         location: fallbackCoords[1],
       },
       {
-        instruction: 'Merge straight toward Central City Arterial',
-        roadName: 'Mahatma Gandhi Marg',
-        distanceMeters: 2800,
-        durationSeconds: 360,
+        instruction: 'Merge straight toward main road',
+        roadName: 'Connecting Road',
+        distanceMeters: Math.round(estimatedRoadMeters * 0.33),
+        durationSeconds: Math.round(estimatedDurationSeconds * 0.33),
         maneuver: 'straight',
         location: fallbackCoords[2],
       },
       {
-        instruction: `Turn left into ${destAddress.split(',')[0] || 'Destination Zone'}`,
+        instruction: `Turn toward ${destAddress.split(',')[0] || 'Destination Zone'}`,
         roadName: 'Destination Street',
-        distanceMeters: 1600,
-        durationSeconds: 210,
+        distanceMeters: Math.round(estimatedRoadMeters * 0.19),
+        durationSeconds: Math.round(estimatedDurationSeconds * 0.19),
         maneuver: 'turn-left',
         location: fallbackCoords[3],
       },
       {
-        instruction: `Arrive at drop location: ${destAddress.split(',')[0] || 'Customer Drop'}`,
+        instruction: `Arrive at ${destAddress.split(',')[0] || 'Customer Drop'}`,
         roadName: 'Destination',
         distanceMeters: 0,
         durationSeconds: 0,
@@ -438,8 +460,8 @@ export async function POST(request: Request) {
       olaMapsStatus,
       origin: [originLng, originLat],
       destination: [destLng, destLat],
-      distanceMeters: 8400,
-      durationSeconds: 1080,
+      distanceMeters: estimatedRoadMeters,
+      durationSeconds: estimatedDurationSeconds,
       coordinates: fallbackCoords,
       steps: fallbackSteps,
     });

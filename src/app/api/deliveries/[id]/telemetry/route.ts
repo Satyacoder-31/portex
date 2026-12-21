@@ -134,14 +134,22 @@ export async function PATCH(
         return { ok: false, status: 403, error: 'Not assigned to this delivery.' };
       }
 
+      if (del.status === 'DELIVERED' || del.status === 'CANCELLED') {
+        return {
+          ok: false,
+          status: 409,
+          error: 'Trip is already closed and its status can no longer be changed.',
+        };
+      }
+
       if (
-        ['IN_TRANSIT', 'REACHED_DESTINATION', 'OUT_FOR_DELIVERY'].includes(stage) &&
+        ['IN_TRANSIT', 'NEAR_DESTINATION', 'REACHED_DESTINATION', 'OUT_FOR_DELIVERY'].includes(stage) &&
         !del.otps.pickup.verifiedAt
       ) {
         return {
           ok: false,
           status: 400,
-          error: 'Verify Pickup OTP from sender before marking In Transit or Reached Destination.',
+          error: 'Verify Pickup OTP from sender before starting the journey or marking arrival at destination.',
         };
       }
 

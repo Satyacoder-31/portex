@@ -373,6 +373,13 @@ export function verifyDeliveryHandoverOtp(params: {
       return { ok: false, status: 403, error: 'You are not assigned to this delivery.' };
     }
 
+    if (del.status === 'CANCELLED') {
+      return { ok: false, status: 409, error: 'Delivery is cancelled and OTP verification is disabled.' };
+    }
+    if (del.status === 'DELIVERED') {
+      return { ok: false, status: 409, error: 'Delivery is already completed.' };
+    }
+
     if (otpType === 'DELIVERY' && !del.otps.pickup.verifiedAt && !(actor.role === 'ADMIN' && adminOverrideException)) {
       return {
         ok: false,

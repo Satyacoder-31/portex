@@ -109,6 +109,17 @@ export default function DriverDashboardPage() {
   const [resAddress, setResAddress] = useState('');
   const [serverDeliveries, setServerDeliveries] = useState<any[]>([]);
   const [podModalOpen, setPodModalOpen] = useState(false);
+  const [pendingDropOtp, setPendingDropOtp] = useState('');
+  const [liveDriverCoords, setLiveDriverCoords] = useState<[number, number] | null>(null);
+  const [dashboardRouteInfo, setDashboardRouteInfo] = useState<{
+    jobId: string;
+    coordinates: [number, number][];
+    origin: [number, number];
+    destination: [number, number];
+    distanceKm: number;
+    etaMins: number;
+  } | null>(null);
+  const lastDashboardRouteRef = useRef<{ jobId: string; lat: number; lng: number; at: number } | null>(null);
 
   // Add Vehicle Modal / Form State
   const [showAddVehicle, setShowAddVehicle] = useState(false);
@@ -285,6 +296,122 @@ export default function DriverDashboardPage() {
           d.driverName === driverProfile.name) &&
         !['DELIVERED', 'CANCELLED', 'DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
     ) || null;
+
+  const effectiveDriverCoords: [number, number] | null =
+    liveDriverCoords ??
+    (typeof serverDriver?.currentLng === 'number' && typeof serverDriver?.currentLat === 'number'
+      ? [serverDriver.currentLng, serverDriver.currentLat]
+      : null);
+
+  const selectedDashboardJob =
+    (selectedMapJobId &&
+      (allFleetRadarJobs.find(j => j.id === selectedMapJobId) ||
+        (activeTrip?.id === selectedMapJobId ? activeTrip : null))) ||
+    activeTrip ||
+    myVehicleRadarJobs[0] ||
+    allFleetRadarJobs[0] ||
+    fleetDeliveries[0] ||
+    null;
+
+  // Live GPS tracking on the Driver Dashboard so distance, route & ETA stay synced as the driver moves
+  useEffect(() => {
+    if (!isLoggedIn || typeof window === 'undefined' || !('geolocation' in navigator)) return;
+    const watchId = navigator.geolocation.watchPosition(
+      pos => {
+        const { latitude, longitude, heading, speed: gpsSpeed, accuracy } = pos.coords;
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+        setLiveDriverCoords([longitude, latitude]);
+        if (activeTrip && !['DELIVERED', 'CANCELLED'].includes(activeTrip.status)) {
+          const speedKmph =
+            typeof gpsSpeed === 'number' && !Number.isNaN(gpsSpeed) ? Math.round(gpsSpeed * 3.6) : 0;
+          fetch(`/api/deliveries/${activeTrip.id}/telemetry`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              lat: latitude,
+              lng: longitude,
+              heading: typeof heading === 'number' && Number.isFinite(heading) ? heading : 0,
+              speedKmph,
+              accuracyM: Math.round(accuracy),
+            }),
+          }).catch(() => {});
+        }
+      },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [isLoggedIn, activeTrip?.id, activeTrip?.status]);
+
+  // Compute shortest practical route from driver's current location to selected pickup location
+  const dashPickupLat = Number(selectedDashboardJob?.pickup?.lat);
+  const dashPickupLng = Number(selectedDashboardJob?.pickup?.lng);
+  const dashJobId = selectedDashboardJob?.id || '';
+  const dashDriverLng = effectiveDriverCoords?.[0] ?? null;
+  const dashDriverLat = effectiveDriverCoords?.[1] ?? null;
+
+  useEffect(() => {
+    if (
+      activeTab !== 'dashboard' ||
+      !dashJobId ||
+      !Number.isFinite(dashPickupLat) ||
+      !Number.isFinite(dashPickupLng) ||
+      dashDriverLat === null ||
+      dashDriverLng === null
+    ) {
+      return;
+    }
+
+    const last = lastDashboardRouteRef.current;
+    const now = Date.now();
+    const toRad = (d: number) => (d * Math.PI) / 180;
+    const movedKm = last
+      ? (() => {
+          const dLat = toRad(dashDriverLat - last.lat);
+          const dLng = toRad(dashDriverLng - last.lng);
+          const a =
+            Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(last.lat)) * Math.cos(toRad(dashDriverLat)) * Math.sin(dLng / 2) ** 2;
+          return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        })()
+      : Infinity;
+
+    if (last && last.jobId === dashJobId && movedKm < 0.1 && now - last.at < 12000) {
+      return;
+    }
+    lastDashboardRouteRef.current = { jobId: dashJobId, lat: dashDriverLat, lng: dashDriverLng, at: now };
+
+    let cancelled = false;
+    fetch('/api/maps/directions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        originLat: dashDriverLat,
+        originLng: dashDriverLng,
+        destLat: dashPickupLat,
+        destLng: dashPickupLng,
+        originAddress: 'Driver Live Location',
+        destAddress: selectedDashboardJob?.pickup?.address || 'Pickup Location',
+      }),
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (cancelled || !data?.success || !Array.isArray(data.coordinates) || data.coordinates.length < 2) return;
+        setDashboardRouteInfo({
+          jobId: dashJobId,
+          coordinates: data.coordinates,
+          origin: data.origin || [dashDriverLng, dashDriverLat],
+          destination: data.destination || [dashPickupLng, dashPickupLat],
+          distanceKm: Number(((Number(data.distanceMeters) || 0) / 1000).toFixed(1)),
+          etaMins: Math.max(1, Math.round((Number(data.durationSeconds) || 60) / 60)),
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, dashJobId, dashPickupLat, dashPickupLng, dashDriverLat, dashDriverLng, selectedDashboardJob?.pickup?.address]);
 
   const handleAcceptJob = async (jobId: string, offerId?: string, switchToVehicleId?: string) => {
     if (processingJobId) return;
@@ -742,17 +869,34 @@ export default function DriverDashboardPage() {
             ? allFleetRadarJobs
             : [];
 
-        const selectedMapJob =
-          (selectedMapJobId &&
-            (allFleetRadarJobs.find(j => j.id === selectedMapJobId) ||
-              (activeTrip?.id === selectedMapJobId ? activeTrip : null))) ||
-          activeTrip ||
-          myVehicleRadarJobs[0] ||
-          allFleetRadarJobs[0] ||
-          fleetDeliveries[0] ||
-          null;
-
-        const mapData = buildPreviewCoordinates(selectedMapJob);
+        const selectedMapJob = selectedDashboardJob;
+        const activeDashRoute =
+          selectedMapJob && dashboardRouteInfo?.jobId === selectedMapJob.id
+            ? dashboardRouteInfo
+            : null;
+        const mapData = activeDashRoute
+          ? {
+              coordinates: activeDashRoute.coordinates,
+              origin: activeDashRoute.origin,
+              destination: activeDashRoute.destination,
+            }
+          : buildPreviewCoordinates(selectedMapJob);
+        const directPickupDistanceKm =
+          effectiveDriverCoords &&
+          selectedMapJob?.pickup?.lat &&
+          selectedMapJob?.pickup?.lng
+            ? (() => {
+                const toRad = (d: number) => (d * Math.PI) / 180;
+                const dLat = toRad(Number(selectedMapJob.pickup.lat) - effectiveDriverCoords[1]);
+                const dLng = toRad(Number(selectedMapJob.pickup.lng) - effectiveDriverCoords[0]);
+                const a =
+                  Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(effectiveDriverCoords[1])) *
+                    Math.cos(toRad(Number(selectedMapJob.pickup.lat))) *
+                    Math.sin(dLng / 2) ** 2;
+                return Number((6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
+              })()
+            : null;
 
         return (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
@@ -966,9 +1110,11 @@ export default function DriverDashboardPage() {
                   coordinates={mapData.coordinates}
                   origin={mapData.origin}
                   destination={mapData.destination}
-                  pickupLabel={selectedMapJob?.pickup?.address?.split(',')[0] || 'Lucknow Hub'}
-                  dropLabel={selectedMapJob?.drop?.address?.split(',')[0] || 'Drop Point'}
-                  isRideActive={Boolean(activeTrip)}
+                  pickupLabel={activeDashRoute ? 'DRIVER LOCATION' : selectedMapJob?.pickup?.address?.split(',')[0] || 'Lucknow Hub'}
+                  dropLabel={activeDashRoute ? `PICKUP: ${selectedMapJob?.pickup?.address?.split(',')[0] || 'Pickup'}` : selectedMapJob?.drop?.address?.split(',')[0] || 'Drop Point'}
+                  liveVehiclePoint={effectiveDriverCoords}
+                  userGpsPoint={liveDriverCoords}
+                  isRideActive={Boolean(activeTrip || effectiveDriverCoords)}
                   heightClass="h-[340px] sm:h-[385px]"
                 >
                   {/* Floating Top-Left Pill (exact signature of reference screenshot) */}
@@ -985,6 +1131,18 @@ export default function DriverDashboardPage() {
                           : 'Radar Offline · Duty Paused'}
                       </span>
                     </div>
+                    {selectedMapJob && (activeDashRoute || directPickupDistanceKm !== null) && (
+                      <div className="px-3.5 py-2 rounded-full bg-[#0B1424]/90 backdrop-blur border border-emerald-500/40 text-white text-xs font-bold flex items-center gap-2">
+                        <span className="font-mono text-emerald-400">
+                          {activeDashRoute ? `${activeDashRoute.distanceKm} km route` : `${directPickupDistanceKm} km to pickup`}
+                        </span>
+                        {activeDashRoute && (
+                          <span className="text-[#FF9800] font-mono">
+                            ~{activeDashRoute.etaMins} min ETA
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {selectedMapJob && (
                       <div className="hidden sm:flex px-3.5 py-2 rounded-full bg-[#0B1424]/90 backdrop-blur border border-[#1E314D] text-white text-xs font-bold items-center gap-2">
                         <span className="font-mono text-[#FF9800]">#{selectedMapJob.trackingNumber}</span>
@@ -1522,21 +1680,31 @@ export default function DriverDashboardPage() {
 
               {/* Ola Maps Live Turn-by-Turn GPS HUD & Integrated Pickup/Drop OTP Handshake */}
               <OlaMapsNavigation
-                booking={activeTrip}
+                booking={{
+                  ...activeTrip,
+                  driverLat: activeTrip.driverLat ?? effectiveDriverCoords?.[1],
+                  driverLng: activeTrip.driverLng ?? effectiveDriverCoords?.[0],
+                }}
                 isDriverView={true}
                 onPickupOtpSubmit={async (otp) => {
                   return await handleVerifyPickup(otp);
                 }}
-                onDropOtpSubmit={() => {
+                onDropOtpSubmit={(otp) => {
+                  setPendingDropOtp(otp || '');
                   setPodModalOpen(true);
                   return false;
                 }}
                 onArrivedAtDrop={async () => {
-                  await fetch(`/api/deliveries/${activeTrip.id}/telemetry`, {
+                  const res = await fetch(`/api/deliveries/${activeTrip.id}/telemetry`, {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ stage: 'OUT_FOR_DELIVERY', note: 'Driver arrived at destination' }),
                   });
+                  if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    showToast(errData.error || 'Could not mark arrived at destination.');
+                    return;
+                  }
                   await loadDriverWorkspace();
                   showToast('Marked arrived at destination! Complete POD & verify receiver OTP.');
                 }}
@@ -1546,7 +1714,11 @@ export default function DriverDashboardPage() {
                 open={podModalOpen}
                 defaultReceiverName={activeTrip.drop.contactName}
                 trackingNumber={activeTrip.trackingNumber}
-                onClose={() => setPodModalOpen(false)}
+                initialOtp={pendingDropOtp}
+                onClose={() => {
+                  setPodModalOpen(false);
+                  setPendingDropOtp('');
+                }}
                 onSubmit={handlePodSubmit}
               />
             </div>

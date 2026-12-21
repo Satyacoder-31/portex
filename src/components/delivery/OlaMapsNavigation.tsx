@@ -125,6 +125,7 @@ export default function OlaMapsNavigation({
   const [routeDeviationMeters, setRouteDeviationMeters] = useState<number | null>(null);
   const [reroutingNotice, setReroutingNotice] = useState<string | null>(null);
   const lastRerouteAtRef = React.useRef<number>(0);
+  const lastRouteFetchRef = React.useRef<{ lat: number; lng: number; leg: string; at: number } | null>(null);
 
   const requestDriverGps = (showErrorModal = true) => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
@@ -333,12 +334,38 @@ export default function OlaMapsNavigation({
     [waypointsKey]
   );
 
-  // Fetch real route polyline + turn-by-turn directions from /api/maps/directions
+  // Fetch real shortest route polyline + turn-by-turn directions from /api/maps/directions
+  // Updates dynamically as the driver's live location moves toward pickup or destination (throttled: >=100m or >=12s)
+  const pickupLegOriginLng =
+    isDriverView && driverGpsPoint
+      ? driverGpsPoint[0]
+      : typeof booking.driverLng === 'number' && Number.isFinite(booking.driverLng)
+      ? booking.driverLng
+      : null;
+  const pickupLegOriginLat =
+    isDriverView && driverGpsPoint
+      ? driverGpsPoint[1]
+      : typeof booking.driverLat === 'number' && Number.isFinite(booking.driverLat)
+      ? booking.driverLat
+      : null;
+
   useEffect(() => {
-    if (isDriverView && isPrePickup && driverGpsPoint) {
+    const legKey = isPrePickup ? `pickup:${booking.id}` : `drop:${booking.id}`;
+    const hasDriverOrigin = pickupLegOriginLat !== null && pickupLegOriginLng !== null;
+
+    if (isDriverView && isPrePickup && hasDriverOrigin) {
+      const last = lastRouteFetchRef.current;
+      const now = Date.now();
+      const movedKm = last
+        ? haversineDistanceKm(last.lat, last.lng, pickupLegOriginLat, pickupLegOriginLng)
+        : Infinity;
+      if (last && last.leg === legKey && movedKm < 0.1 && now - last.at < 12000) {
+        return;
+      }
+      lastRouteFetchRef.current = { lat: pickupLegOriginLat, lng: pickupLegOriginLng, leg: legKey, at: now };
       fetchRouteFromCoords(
-        driverGpsPoint[1],
-        driverGpsPoint[0],
+        pickupLegOriginLat,
+        pickupLegOriginLng,
         booking.pickup.lat,
         booking.pickup.lng,
         'Driver Location',
@@ -347,6 +374,12 @@ export default function OlaMapsNavigation({
       );
       return;
     }
+
+    const last = lastRouteFetchRef.current;
+    if (last && last.leg === legKey && last.lat === booking.pickup.lat && last.lng === booking.pickup.lng) {
+      return;
+    }
+    lastRouteFetchRef.current = { lat: booking.pickup.lat, lng: booking.pickup.lng, leg: legKey, at: Date.now() };
     fetchRouteFromCoords(
       booking.pickup.lat,
       booking.pickup.lng,
@@ -359,6 +392,9 @@ export default function OlaMapsNavigation({
   }, [
     isDriverView,
     isPrePickup,
+    booking.id,
+    pickupLegOriginLat,
+    pickupLegOriginLng,
     booking.pickup.lat,
     booking.pickup.lng,
     booking.drop.lat,
@@ -542,9 +578,26 @@ export default function OlaMapsNavigation({
   }, [activeManeuverIdx, isRideActive, voiceEnabled, lastSpokenStep, navigationSteps]);
 
   const totalDistanceKm = Number((routeDistanceMeters / 1000).toFixed(1));
-  const distanceRemainingKm = Number((totalDistanceKm * (1 - progress)).toFixed(1));
   const totalDurationMins = Math.max(Math.round(routeDurationSeconds / 60), 1);
-  const etaMinsRemaining = isDelivered ? 0 : Math.max(Math.round(totalDurationMins * (1 - progress)), 1);
+
+  const liveDriverPoint: [number, number] | null =
+    isDriverView && driverGpsPoint
+      ? driverGpsPoint
+      : typeof booking.driverLat === 'number' && typeof booking.driverLng === 'number'
+      ? [booking.driverLng, booking.driverLat]
+      : null;
+
+  const driverToPickupKm =
+    liveDriverPoint && Number.isFinite(booking.pickup.lat) && Number.isFinite(booking.pickup.lng)
+      ? Number(
+          haversineDistanceKm(
+            liveDriverPoint[1],
+            liveDriverPoint[0],
+            booking.pickup.lat,
+            booking.pickup.lng
+          ).toFixed(1)
+        )
+      : null;
 
   const activeStep = navigationSteps[activeManeuverIdx] || navigationSteps[0];
   const nextStep = navigationSteps[Math.min(activeManeuverIdx + 1, navigationSteps.length - 1)];
@@ -577,13 +630,6 @@ export default function OlaMapsNavigation({
       }
     }
   };
-
-  const liveDriverPoint: [number, number] | null =
-    isDriverView && driverGpsPoint
-      ? driverGpsPoint
-      : typeof booking.driverLat === 'number' && typeof booking.driverLng === 'number'
-      ? [booking.driverLng, booking.driverLat]
-      : null;
 
   // ---- Google Maps-style guidance: started from the ride map's Start button ----
   const canNavigate = isPrePickup || isRideActive;
@@ -633,6 +679,15 @@ export default function OlaMapsNavigation({
     // navVehiclePoint is derived from the coordinates and progress already listed here
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navRouteCoordinates, navRouteMilestones, navigationSteps, liveLng, liveLat, progress, routeDurationSeconds]);
+
+  const distanceRemainingKm = liveDriverPoint
+    ? Number((navGuidance.remainingMeters / 1000).toFixed(1))
+    : Number((totalDistanceKm * (1 - progress)).toFixed(1));
+  const etaMinsRemaining = isDelivered
+    ? 0
+    : liveDriverPoint
+    ? Math.max(Math.round(navGuidance.remainingSeconds / 60), 1)
+    : Math.max(Math.round(totalDurationMins * (1 - progress)), 1);
 
   // Persist a driver's guidance choice for the ride; the initializer above restores it on mount
   useEffect(() => {
@@ -808,10 +863,21 @@ export default function OlaMapsNavigation({
               </span>
             </div>
 
+            {isPrePickup && driverToPickupKm !== null && (
+              <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-emerald-500/30 text-center">
+                <span className="text-[9px] font-bold uppercase text-emerald-400 block leading-tight">To Pickup</span>
+                <span className="text-base sm:text-lg font-black text-emerald-300 font-mono">
+                  {driverToPickupKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
+                </span>
+              </div>
+            )}
+
             <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-[#FF9800]/20 text-center">
-              <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">Remaining</span>
+              <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">
+                {isPrePickup ? 'Route Dist' : 'Remaining'}
+              </span>
               <span className="text-base sm:text-lg font-black text-white font-mono">
-                {distanceRemainingKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
+                {isPrePickup ? totalDistanceKm : distanceRemainingKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
               </span>
             </div>
 
@@ -1034,9 +1100,10 @@ export default function OlaMapsNavigation({
       {isDriverView && (
         <div className="space-y-4">
           {/* STEP 1: PICKUP OTP (RIDE STARTS WHEN ENTERED) */}
-          {(booking.status === 'DRIVER_ASSIGNED' ||
-            booking.status === 'DRIVER_ARRIVING_PICKUP' ||
-            booking.status === 'BOOKING_CREATED') && (
+          {(statusStr === 'DRIVER_ASSIGNED' ||
+            statusStr === 'DRIVER_ARRIVING_PICKUP' ||
+            statusStr === 'DRIVER_ARRIVED_PICKUP' ||
+            statusStr === 'BOOKING_CREATED') && (
             <div className="p-5 rounded-3xl bg-[#101017] border-2 border-[#FF9800]/40 shadow-xl space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 text-sky-400 font-bold text-sm">
