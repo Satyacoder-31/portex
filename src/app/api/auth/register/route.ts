@@ -379,7 +379,29 @@ export async function POST(request: Request) {
     });
 
     const { signedToken } = createSessionForUser(newUser, request);
-    await flushPlatformDbToCloud();
+    const flushed = await flushPlatformDbToCloud();
+    if (!flushed) {
+      // Roll back isolate-only records so failed cloud writes never leave ghost accounts
+      mutatePlatformDb(db => {
+        db.users = db.users.filter(u => u.id !== userId);
+        db.drivers = db.drivers.filter(d => d.userId !== userId);
+        db.sellers = db.sellers.filter(s => s.userId !== userId);
+        db.buyerProfiles = db.buyerProfiles.filter(b => b.userId !== userId);
+        db.businessAccounts = db.businessAccounts.filter(b => b.ownerUserId !== userId);
+        db.kycDocuments = db.kycDocuments.filter(k => k.userId !== userId);
+        db.userSubscriptions = db.userSubscriptions.filter(s => s.userId !== userId);
+        db.sessions = db.sessions.filter(s => s.userId !== userId);
+        db.notifications = db.notifications.filter(n => n.userId !== userId);
+      });
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Could not save your account to cloud database right now. Please try again in a moment (if Supabase shows quota restricted, restore egress quota first).',
+        },
+        { status: 503 }
+      );
+    }
     const res = NextResponse.json(
       {
         success: true,

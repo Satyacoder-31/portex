@@ -2,20 +2,28 @@ import { NextResponse } from 'next/server';
 import { isPostgresConfigured } from '@/lib/server/prismaClient';
 import { isRazorpayConfigured } from '@/lib/server/paymentService';
 import { getOlaCredentials } from '@/lib/server/olaMapsClient';
-import { getActiveCloudBackend, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
+import {
+  getActiveCloudBackend,
+  getLastCloudSyncError,
+  isCloudDbHydrated,
+  syncPlatformDbFromCloud,
+} from '@/lib/server/platformStore';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const db = await syncPlatformDbFromCloud();
   const ola = getOlaCredentials();
+  const lastCloudError = getLastCloudSyncError();
 
   return NextResponse.json({
     success: true,
-    status: 'OK',
+    status: lastCloudError ? 'DEGRADED' : 'OK',
     timestamp: new Date().toISOString(),
     database: {
       mode: getActiveCloudBackend(),
+      hydrated: isCloudDbHydrated(),
+      lastError: lastCloudError,
       postgresConfigured: isPostgresConfigured(),
       records: {
         users: db.users.length,

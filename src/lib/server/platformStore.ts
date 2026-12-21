@@ -3063,9 +3063,29 @@ declare global {
   // eslint-disable-next-line no-var
   var __portex_cloud_hydrated: boolean | undefined;
   // eslint-disable-next-line no-var
+  var __portex_supabase_updated_at: string | undefined;
+  // eslint-disable-next-line no-var
+  var __portex_last_cloud_error: string | undefined;
+  // eslint-disable-next-line no-var
   var __portex_store_pg_pool: Pool | undefined;
   // eslint-disable-next-line no-var
   var __portex_pg_table_ready: boolean | undefined;
+}
+
+export function getLastCloudSyncError(): string | null {
+  return globalThis.__portex_last_cloud_error || null;
+}
+
+export function isCloudDbHydrated(): boolean {
+  return Boolean(globalThis.__portex_cloud_hydrated);
+}
+
+function sameInstant(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const ma = Date.parse(a);
+  const mb = Date.parse(b);
+  return Number.isFinite(ma) && Number.isFinite(mb) && ma === mb;
 }
 
 const BLOB_DB_PATHNAME = 'portex-platform-db.json';
@@ -3232,20 +3252,52 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
   if (backend === 'SUPABASE_REST') {
     const sb = getSupabaseRestConfig()!;
     try {
+      // Lightweight freshness check (~60 bytes) to avoid re-downloading the full JSON blob on every poll
+      if (
+        !force &&
+        globalThis.__portex_cloud_hydrated &&
+        globalThis.__portex_platform_db &&
+        globalThis.__portex_supabase_updated_at
+      ) {
+        const metaRes = await fetch(
+          `${sb.url}/rest/v1/portex_platform_state?key=eq.${encodeURIComponent(CLOUD_STATE_KEY)}&select=updated_at`,
+          {
+            headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` },
+            cache: 'no-store',
+          }
+        );
+        if (metaRes.ok) {
+          const metaRows = (await metaRes.json()) as Array<{ updated_at?: string }>;
+          const remoteTs = Array.isArray(metaRows) ? metaRows[0]?.updated_at : undefined;
+          if (sameInstant(remoteTs, globalThis.__portex_supabase_updated_at)) {
+            globalThis.__portex_last_cloud_error = undefined;
+            return globalThis.__portex_platform_db;
+          }
+        } else {
+          const errText = (await metaRes.text()).slice(0, 240);
+          globalThis.__portex_last_cloud_error = `HTTP ${metaRes.status}: ${errText}`;
+          console.error('[PORTEX SUPABASE] Meta sync failed:', metaRes.status, errText);
+          return readPlatformDb();
+        }
+      }
+
       const res = await fetch(
-        `${sb.url}/rest/v1/portex_platform_state?key=eq.${encodeURIComponent(CLOUD_STATE_KEY)}&select=data`,
+        `${sb.url}/rest/v1/portex_platform_state?key=eq.${encodeURIComponent(CLOUD_STATE_KEY)}&select=data,updated_at`,
         {
           headers: { apikey: sb.key, Authorization: `Bearer ${sb.key}` },
           cache: 'no-store',
         }
       );
       if (res.ok) {
-        const rows = (await res.json()) as Array<{ data?: PlatformDatabase }>;
+        const rows = (await res.json()) as Array<{ data?: PlatformDatabase; updated_at?: string }>;
         const data = Array.isArray(rows) ? rows[0]?.data : undefined;
+        const remoteTs = Array.isArray(rows) ? rows[0]?.updated_at : undefined;
         if (data && Array.isArray(data.users) && Array.isArray(data.vehicleCategories)) {
           const { db: normalized, migratedListings } = hydrateParsedDatabaseWithMeta(data);
           globalThis.__portex_platform_db = normalized;
           globalThis.__portex_cloud_hydrated = true;
+          globalThis.__portex_supabase_updated_at = remoteTs;
+          globalThis.__portex_last_cloud_error = undefined;
           if (migratedListings) {
             await flushPlatformDbToCloud(normalized);
           }
@@ -3254,12 +3306,16 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
         if (Array.isArray(rows) && rows.length === 0) {
           const fresh = readPlatformDb();
           globalThis.__portex_cloud_hydrated = true;
+          globalThis.__portex_last_cloud_error = undefined;
           await flushPlatformDbToCloud(fresh, { allowInitialSeedFlush: true });
           return fresh;
         }
       }
-      console.error('[PORTEX SUPABASE] Sync read failed:', res.status, await res.text());
-    } catch (err) {
+      const errText = (await res.text()).slice(0, 240);
+      globalThis.__portex_last_cloud_error = `HTTP ${res.status}: ${errText}`;
+      console.error('[PORTEX SUPABASE] Sync read failed:', res.status, errText);
+    } catch (err: any) {
+      globalThis.__portex_last_cloud_error = String(err?.message || err).slice(0, 240);
       console.error('[PORTEX SUPABASE] Sync read error:', err);
     }
     return readPlatformDb();
@@ -3404,6 +3460,7 @@ export async function flushPlatformDbToCloud(
   const dbToWrite = explicitDb || readPlatformDb();
   if (backend === 'SUPABASE_REST') {
     const sb = getSupabaseRestConfig()!;
+    const writeTs = new Date().toISOString();
     try {
       const res = await fetch(`${sb.url}/rest/v1/portex_platform_state?on_conflict=key`, {
         method: 'POST',
@@ -3414,15 +3471,20 @@ export async function flushPlatformDbToCloud(
           Prefer: 'resolution=merge-duplicates,return=minimal',
         },
         body: JSON.stringify([
-          { key: CLOUD_STATE_KEY, data: dbToWrite, updated_at: new Date().toISOString() },
+          { key: CLOUD_STATE_KEY, data: dbToWrite, updated_at: writeTs },
         ]),
       });
       if (!res.ok) {
-        console.error('[PORTEX SUPABASE] Flush failed:', res.status, await res.text());
+        const errText = (await res.text()).slice(0, 240);
+        globalThis.__portex_last_cloud_error = `HTTP ${res.status}: ${errText}`;
+        console.error('[PORTEX SUPABASE] Flush failed:', res.status, errText);
         return false;
       }
+      globalThis.__portex_supabase_updated_at = writeTs;
+      globalThis.__portex_last_cloud_error = undefined;
       return true;
-    } catch (err) {
+    } catch (err: any) {
+      globalThis.__portex_last_cloud_error = String(err?.message || err).slice(0, 240);
       console.error('[PORTEX SUPABASE] Flush error:', err);
       return false;
     }
