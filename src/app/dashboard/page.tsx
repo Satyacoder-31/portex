@@ -798,229 +798,241 @@ function DashboardContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Role-Adapted Profile Overview Header */}
-      <div className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <div className="relative shrink-0 flex-shrink-0">
-            <img
-              src={
-                userRole === 'ENTERPRISE'
-                  ? ctxBusinessProfile?.businessLogoUrl || currentUser.avatar
-                  : userRole === 'SELLER'
-                    ? ctxSellerProfile?.profilePhotoUrl || ctxSellerProfile?.shopLogoUrl || currentUser.avatar
-                    : buyerProfile?.profilePhotoUrl || currentUser.avatar
-              }
-              alt={
-                userRole === 'ENTERPRISE'
-                  ? ctxBusinessProfile?.companyName || currentUser.name
-                  : userRole === 'SELLER'
-                    ? ctxSellerProfile?.storeName || currentUser.name
-                    : buyerProfile?.displayName || currentUser.name
-              }
-              className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl object-cover border-2 border-[#FF9800] shadow-md"
-            />
-            <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 absolute -bottom-0.5 -right-0.5 border-2 border-white dark:border-slate-900" />
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-black text-slate-900 dark:text-white">
-                {userRole === 'ENTERPRISE'
-                  ? ctxBusinessProfile?.companyName || currentUser.name
-                  : userRole === 'SELLER'
-                    ? ctxSellerProfile?.storeName || currentUser.name
-                    : buyerProfile?.displayName || currentUser.name}
-              </h1>
-
-              {userRole === 'DRIVER' && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] font-bold flex items-center gap-1">
-                  <Zap className="w-3.5 h-3.5" /> Fleet Pilot (4.98 ⭐)
-                </span>
-              )}
-              {userRole === 'SELLER' && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] font-bold flex items-center gap-1">
-                  <ShoppingBag className="w-3.5 h-3.5" /> Verified Merchant Store
-                </span>
-              )}
-              {userRole === 'ENTERPRISE' && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                  <Truck className="w-3.5 h-3.5" /> B2B Logistics Enterprise
-                </span>
-              )}
-              {userRole === 'BUYER' && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Verified Portex Member
-                </span>
-              )}
+      <div className="bg-white dark:bg-[#0F1B2D] rounded-2xl border border-slate-200 dark:border-[#1E314D] shadow-sm overflow-hidden">
+        {/* Top Row: Identity + Account Controls */}
+        <div className="px-5 py-4 sm:px-6 sm:py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <div className="relative shrink-0">
+              <img
+                src={
+                  userRole === 'ENTERPRISE'
+                    ? ctxBusinessProfile?.businessLogoUrl || currentUser.avatar
+                    : userRole === 'SELLER'
+                      ? ctxSellerProfile?.profilePhotoUrl || ctxSellerProfile?.shopLogoUrl || currentUser.avatar
+                      : buyerProfile?.profilePhotoUrl || currentUser.avatar
+                }
+                alt={
+                  userRole === 'ENTERPRISE'
+                    ? ctxBusinessProfile?.companyName || currentUser.name
+                    : userRole === 'SELLER'
+                      ? ctxSellerProfile?.storeName || currentUser.name
+                      : buyerProfile?.displayName || currentUser.name
+                }
+                className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 aspect-square rounded-xl object-cover ring-2 ring-[#FF9800]/70"
+              />
+              <span className="w-3 h-3 rounded-full bg-emerald-500 absolute -bottom-0.5 -right-0.5 ring-2 ring-white dark:ring-[#0F1B2D]" />
             </div>
 
-            <p className="text-xs text-slate-500 mt-0.5">
-              {currentUser.email} &bull; {currentUser.phone} &bull; {currentUser.city}
-            </p>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate max-w-full">
+                  {userRole === 'ENTERPRISE'
+                    ? ctxBusinessProfile?.companyName || currentUser.name
+                    : userRole === 'SELLER'
+                      ? ctxSellerProfile?.storeName || currentUser.name
+                      : buyerProfile?.displayName || currentUser.name}
+                </h1>
 
-            {/* Role-specific subtitle badges */}
-            {userRole === 'ENTERPRISE' && (
-              <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono">
-                GSTIN: 09AAECS1429B1Z2 &bull; Transport Nagar Dock 4
-              </span>
+                {userRole === 'DRIVER' && (
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-[#FF9800]/12 text-[#D97706] dark:text-[#FFB52E] border border-[#FF9800]/25 font-semibold inline-flex items-center gap-1">
+                    <Zap className="w-3 h-3" /> Fleet Pilot (4.98)
+                  </span>
+                )}
+                {userRole === 'SELLER' && (
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-[#FF9800]/12 text-[#D97706] dark:text-[#FFB52E] border border-[#FF9800]/25 font-semibold inline-flex items-center gap-1">
+                    <ShoppingBag className="w-3 h-3" /> Verified Merchant
+                  </span>
+                )}
+                {userRole === 'ENTERPRISE' && (
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 font-semibold inline-flex items-center gap-1">
+                    <Truck className="w-3 h-3" /> B2B Enterprise
+                  </span>
+                )}
+                {userRole === 'BUYER' && (
+                  <span className="shrink-0 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-[#17263B] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#243957] font-semibold inline-flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-[#FF9800]" /> Verified Member
+                  </span>
+                )}
+              </div>
+
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                {currentUser.email} &bull; {currentUser.phone} &bull; {currentUser.city}
+              </p>
+            </div>
+          </div>
+
+          {/* Right Account Controls: Mode Switcher + Edit Profile + Sign Out */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {(['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r => enabledRoles.includes(r)).length >= 2 && (
+              <div className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-slate-100 dark:bg-[#0B1424] border border-slate-200 dark:border-[#1E314D]">
+                {enabledRoles.includes('BUYER') && (
+                  <button
+                    type="button"
+                    onClick={() => void switchProfileMode('BUYER')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap cursor-pointer transition-all ${userRole === 'BUYER'
+                      ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                  >
+                    Buyer
+                  </button>
+                )}
+                {enabledRoles.includes('SELLER') && (
+                  <button
+                    type="button"
+                    onClick={() => void switchProfileMode('SELLER')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap cursor-pointer transition-all ${userRole === 'SELLER'
+                      ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                  >
+                    Seller
+                  </button>
+                )}
+                {enabledRoles.includes('ENTERPRISE') && (
+                  <button
+                    type="button"
+                    onClick={() => void switchProfileMode('ENTERPRISE')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap cursor-pointer transition-all ${userRole === 'ENTERPRISE'
+                      ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                  >
+                    B2B
+                  </button>
+                )}
+              </div>
             )}
-            {userRole === 'SELLER' && currentUser.marketplaceProfile?.payoutUpiId && (
-              <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 font-mono">
-                💳 Direct UPI Payout: {currentUser.marketplaceProfile.payoutUpiId}
-              </span>
-            )}
-            {userRole === 'DRIVER' && (
-              <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800]">
-                Tata Ace Gold &bull; UP 32 EN 4920 &bull; Helper Assigned
-              </span>
-            )}
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 ${activeTab === 'profile'
+                ? 'bg-[#FF9800]/15 text-[#D97706] dark:text-[#FFB52E] border-[#FF9800]/40'
+                : 'bg-white dark:bg-[#16243A] hover:bg-slate-50 dark:hover:bg-[#1E314D] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#243957]'
+                }`}
+            >
+              <Settings className="w-3.5 h-3.5" />
+              <span>Edit Profile</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => logoutUser()}
+              className="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-[#243957] bg-white dark:bg-transparent hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:border-rose-300 dark:hover:border-rose-500/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+              title="Sign out of PORTEX and return to Login"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
           </div>
         </div>
 
-        {/* Action Buttons Adapted to Persona */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {(['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r => enabledRoles.includes(r)).length >= 2 && (
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
-              {enabledRoles.includes('BUYER') && (
+        {/* Bottom Slim Action Bar: Role-Specific Primary Actions + Meta */}
+        <div className="px-5 py-3 sm:px-6 bg-slate-50/80 dark:bg-[#0B1424]/70 border-t border-slate-200 dark:border-[#1E314D] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {userRole === 'DRIVER' && (
+              <>
+                <Link
+                  href="/driver"
+                  className="h-9 px-4 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-semibold rounded-lg text-xs inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Open Pilot Cockpit</span>
+                </Link>
                 <button
                   type="button"
-                  onClick={() => void switchProfileMode('BUYER')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${userRole === 'BUYER'
-                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300'
+                  onClick={() => {
+                    setIsDriverOnline(!isDriverOnline);
+                    showToast(isDriverOnline ? 'Duty set to OFFLINE' : 'Duty set to ONLINE');
+                  }}
+                  className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 ${isDriverOnline
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                    : 'bg-white dark:bg-[#16243A] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#243957]'
                     }`}
                 >
-                  Buyer Mode
+                  <span className={`w-2 h-2 rounded-full ${isDriverOnline ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                  Duty: {isDriverOnline ? 'ONLINE' : 'OFFLINE'}
                 </button>
-              )}
-              {enabledRoles.includes('SELLER') && (
+              </>
+            )}
+
+            {(userRole === 'SELLER' || userRole === 'BUYER') && (
+              <>
+                <Link
+                  href="/sell"
+                  className="h-9 px-4 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors shadow-xs"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  <span>Post Ad</span>
+                </Link>
+                <Link
+                  href="/marketplace"
+                  className="h-9 px-3.5 bg-white dark:bg-[#16243A] hover:bg-slate-100 dark:hover:bg-[#1E314D] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#243957] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#FF9800]" />
+                  <span>Browse TradeSquare</span>
+                </Link>
+                <Link
+                  href="/deliver"
+                  className="h-9 px-3.5 bg-white dark:bg-[#16243A] hover:bg-emerald-50 dark:hover:bg-emerald-500/10 text-slate-700 dark:text-slate-200 hover:text-emerald-700 dark:hover:text-emerald-400 border border-slate-200 dark:border-[#243957] hover:border-emerald-500/35 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <Truck className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>{userRole === 'SELLER' ? 'Dispatch Item' : 'Send Courier'}</span>
+                </Link>
+              </>
+            )}
+
+            {userRole === 'ENTERPRISE' && (
+              <>
+                <Link
+                  href="/deliver"
+                  className="h-9 px-4 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <Truck className="w-3.5 h-3.5" />
+                  <span>Book Fleet Dispatch</span>
+                </Link>
                 <button
                   type="button"
-                  onClick={() => void switchProfileMode('SELLER')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${userRole === 'SELLER'
-                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300'
-                    }`}
+                  onClick={() => setActiveTab('invoices')}
+                  className="h-9 px-3.5 bg-white dark:bg-[#16243A] hover:bg-slate-100 dark:hover:bg-[#1E314D] text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold border border-slate-200 dark:border-[#243957] whitespace-nowrap cursor-pointer transition-colors"
                 >
-                  Seller Mode
+                  Download B2B Invoices
                 </button>
-              )}
-              {enabledRoles.includes('ENTERPRISE') && (
-                <button
-                  type="button"
-                  onClick={() => void switchProfileMode('ENTERPRISE')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${userRole === 'ENTERPRISE'
-                    ? 'bg-[#FF9800] text-[#0B1424] shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                >
-                  B2B Mode
-                </button>
-              )}
-            </div>
-          )}
-          {userRole === 'DRIVER' && (
-            <>
-              <Link
-                href="/driver"
-                className="px-4 py-2 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black rounded-xl text-xs shadow-md shadow-[#FF9800]/20 flex items-center gap-1.5"
-              >
-                <Zap className="w-4 h-4" />
-                <span>Open Pilot Cockpit</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsDriverOnline(!isDriverOnline);
-                  showToast(isDriverOnline ? 'Duty set to OFFLINE' : 'Duty set to ONLINE');
-                }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${isDriverOnline
-                  ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/30'
-                  : 'bg-slate-100 text-slate-700'
-                  }`}
-              >
-                Duty: {isDriverOnline ? 'ONLINE' : 'OFFLINE'}
-              </button>
-            </>
-          )}
+              </>
+            )}
+          </div>
 
-          {(userRole === 'SELLER' || userRole === 'BUYER') && (
-            <>
-              <Link
-                href="/sell"
-                className="px-4 py-2 bg-gradient-to-r from-blue-600 to-[#FF9800] hover:from-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-[#FF9800]/20 flex items-center gap-1.5"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>+ Post Ad</span>
-              </Link>
-              <Link
-                href="/marketplace"
-                className="px-3.5 py-2 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-xl text-xs font-bold"
-              >
-                Browse TradeSquare
-              </Link>
-              <Link
-                href="/deliver"
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center gap-1"
-              >
-                <Truck className="w-4 h-4" />
-                <span>{userRole === 'SELLER' ? 'Dispatch Item' : 'Send Courier'}</span>
-              </Link>
-            </>
-          )}
-
-          {userRole === 'ENTERPRISE' && (
-            <>
-              <Link
-                href="/deliver"
-                className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
-              >
-                <Truck className="w-4 h-4" />
-                <span>+ Book Fleet Dispatch</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => setActiveTab('invoices')}
-                className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700"
-              >
-                Download B2B Invoices
-              </button>
-            </>
-          )}
-
-          {/* Universal Edit Profile & Sign Out Buttons */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('profile')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === 'profile'
-              ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]/40 shadow-md shadow-[#FF9800]/30'
-              : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
-              }`}
-          >
-            <Settings className="w-3.5 h-3.5 text-[#FFB52E]" />
-            <span>Edit Profile</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => logoutUser()}
-            className="px-3 py-2 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 rounded-xl text-xs font-bold border border-rose-200 dark:border-rose-900/40 flex items-center gap-1.5 transition-all cursor-pointer"
-            title="Sign out of PORTEX and return to Login"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
+          {/* Right-aligned subtle account metadata badge */}
+          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 min-w-0">
+            {userRole === 'ENTERPRISE' && (
+              <span className="truncate">
+                GSTIN: <strong className="text-slate-700 dark:text-slate-200">09AAECS1429B1Z2</strong> &bull; Transport Nagar Dock 4
+              </span>
+            )}
+            {userRole === 'SELLER' && currentUser.marketplaceProfile?.payoutUpiId && (
+              <span className="truncate">
+                UPI Payout: <strong className="text-slate-700 dark:text-slate-200">{currentUser.marketplaceProfile.payoutUpiId}</strong>
+              </span>
+            )}
+            {userRole === 'DRIVER' && (
+              <span className="truncate">
+                <strong className="text-slate-700 dark:text-slate-200">Tata Ace Gold</strong> &bull; UP 32 EN 4920 &bull; Helper Assigned
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
       {/* 3. Role-Adapted Tabs Bar */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 gap-6 text-xs font-bold overflow-x-auto pb-1">
+      <div className="flex border-b border-slate-200 dark:border-[#1E314D] gap-1 sm:gap-2 text-[13px] font-semibold overflow-x-auto">
         {dynamicTabs.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`pb-3 transition-colors relative whitespace-nowrap cursor-pointer ${activeTab === tab.id
-              ? 'text-blue-600 dark:text-blue-400 border-b-2 border-[#FF9800]'
-              : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+            className={`px-3.5 py-2.5 transition-colors relative whitespace-nowrap cursor-pointer border-b-2 -mb-px ${activeTab === tab.id
+              ? 'text-slate-900 dark:text-white border-[#FF9800]'
+              : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-800 dark:hover:text-slate-200'
               }`}
           >
             {tab.label}
