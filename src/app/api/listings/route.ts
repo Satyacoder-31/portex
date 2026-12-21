@@ -207,7 +207,16 @@ export async function POST(request: Request) {
     }
 
     if (shouldFlush) {
-      await flushPlatformDbToCloud();
+      const flushed = await flushPlatformDbToCloud();
+      if (!flushed) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'Could not persist listing to cloud storage right now. Please try publishing again in a moment.',
+          },
+          { status: 503 }
+        );
+      }
     }
     return NextResponse.json(
       { success: true, listing: persistedListing, deduplicated: !isNewListing },

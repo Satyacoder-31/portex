@@ -372,6 +372,7 @@ export interface PlatformDatabase {
   driverEarnings: DriverEarningRecord[];
   verificationLogs: AdminVerificationLogRecord[];
   withdrawalRequests: WithdrawalRequestRecord[];
+  recoveredListingsRestoredV1?: boolean;
 }
 
 function getStorageFilePath(): string {
@@ -2631,35 +2632,39 @@ function createInitialDatabase(): PlatformDatabase {
     },
   ];
 
-  const listings: PlatformListingRecord[] = INITIAL_LISTINGS.map(l => ({
-    id: l.id,
-    title: l.title,
-    description: l.description,
-    price: l.price,
-    originalPrice: l.originalPrice,
-    condition: l.condition,
-    category: l.category,
-    subCategory: l.subCategory,
-    images: l.images,
-    sellerId: l.sellerId === 'sel-1' ? 'usr_seller_02' : l.sellerId,
-    sellerName: l.sellerName,
-    sellerAvatar: l.sellerAvatar,
-    sellerRating: l.sellerRating,
-    sellerIsVerified: l.sellerIsVerified,
-    sellerPhone: l.sellerPhone,
-    location: l.location,
-    weightKg: l.weightKg,
-    dimensions: l.dimensions,
-    eligibleForDelivery: (l as any).eligibleForDelivery !== false,
-    recommendedVehicle: l.recommendedVehicle || 'TATA_ACE_MINI_TRUCK',
-    status: l.status === 'ACTIVE' ? 'ACTIVE' : 'ACTIVE',
-    verificationStatus: l.verificationStatus || 'APPROVED',
-    isFeatured: l.isFeatured || false,
-    views: l.views || 0,
-    likes: l.likes || 0,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  }));
+  const listings: PlatformListingRecord[] = INITIAL_LISTINGS.map(l => {
+    const parsedCreatedMs = l.createdAt ? Date.parse(l.createdAt) : NaN;
+    const createdAtIso = Number.isFinite(parsedCreatedMs) ? new Date(parsedCreatedMs).toISOString() : nowIso;
+    return {
+      id: l.id,
+      title: l.title,
+      description: l.description,
+      price: l.price,
+      originalPrice: l.originalPrice,
+      condition: l.condition,
+      category: l.category,
+      subCategory: l.subCategory,
+      images: l.images,
+      sellerId: l.sellerId === 'sel-1' ? 'usr_seller_02' : l.sellerId,
+      sellerName: l.sellerName,
+      sellerAvatar: l.sellerAvatar,
+      sellerRating: l.sellerRating,
+      sellerIsVerified: l.sellerIsVerified,
+      sellerPhone: l.sellerPhone,
+      location: l.location,
+      weightKg: l.weightKg,
+      dimensions: l.dimensions,
+      eligibleForDelivery: (l as any).eligibleForDelivery !== false,
+      recommendedVehicle: l.recommendedVehicle || 'TATA_ACE_MINI_TRUCK',
+      status: l.status === 'ACTIVE' ? 'ACTIVE' : 'ACTIVE',
+      verificationStatus: l.verificationStatus || 'APPROVED',
+      isFeatured: l.isFeatured || false,
+      views: l.views || 0,
+      likes: l.likes || 0,
+      createdAt: createdAtIso,
+      updatedAt: createdAtIso,
+    };
+  });
 
   const settings: PlatformBusinessSettings = {
     legalName: 'MANGO TECH ENTERPRISES',
@@ -3044,6 +3049,7 @@ function createInitialDatabase(): PlatformDatabase {
     enterpriseApiKeys,
     referralTransactions,
     withdrawalRequests,
+    recoveredListingsRestoredV1: true,
   };
 }
 
@@ -3120,7 +3126,10 @@ async function getPgStatePool(): Promise<Pool | null> {
   return pool;
 }
 
-function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
+function hydrateParsedDatabaseWithMeta(parsed: PlatformDatabase): {
+  db: PlatformDatabase;
+  migratedListings: boolean;
+} {
   const defaults = getInitialDatabaseDefaults();
   parsed.buyerProfiles = Array.isArray(parsed.buyerProfiles) ? parsed.buyerProfiles : [];
   parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
@@ -3154,6 +3163,23 @@ function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
     if (!parsed.deliveries.some(d => d.id === defDel.id)) parsed.deliveries.push(defDel);
   }
 
+  let migratedListings = false;
+  parsed.listings = Array.isArray(parsed.listings) ? parsed.listings : [];
+  if (!parsed.recoveredListingsRestoredV1) {
+    let addedCount = 0;
+    for (const defListing of defaults.listings) {
+      if (!parsed.listings.some(l => l.id === defListing.id)) {
+        parsed.listings.push(defListing);
+        addedCount += 1;
+      }
+    }
+    parsed.recoveredListingsRestoredV1 = true;
+    migratedListings = true;
+    if (addedCount > 0) {
+      console.log(`[PORTEX DB] Restored ${addedCount} missing recovered seller listing(s).`);
+    }
+  }
+
   const dedupeById = <T extends { id: string }>(arr: T[]): T[] => {
     const seen = new Set<string>();
     const out: T[] = [];
@@ -3167,9 +3193,13 @@ function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
   parsed.users = dedupeById(parsed.users);
   parsed.drivers = dedupeById(parsed.drivers);
   parsed.deliveries = dedupeById(parsed.deliveries);
-  parsed.listings = dedupeById(parsed.listings || []);
+  parsed.listings = dedupeById(parsed.listings);
 
-  return normalizePlatformDatabase(parsed);
+  return { db: normalizePlatformDatabase(parsed), migratedListings };
+}
+
+function hydrateParsedDatabase(parsed: PlatformDatabase): PlatformDatabase {
+  return hydrateParsedDatabaseWithMeta(parsed).db;
 }
 
 const waitMs = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -3196,9 +3226,12 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
         const rows = (await res.json()) as Array<{ data?: PlatformDatabase }>;
         const data = Array.isArray(rows) ? rows[0]?.data : undefined;
         if (data && Array.isArray(data.users) && Array.isArray(data.vehicleCategories)) {
-          const normalized = hydrateParsedDatabase(data);
+          const { db: normalized, migratedListings } = hydrateParsedDatabaseWithMeta(data);
           globalThis.__portex_platform_db = normalized;
           globalThis.__portex_cloud_hydrated = true;
+          if (migratedListings) {
+            await flushPlatformDbToCloud(normalized);
+          }
           return normalized;
         }
         if (Array.isArray(rows) && rows.length === 0) {
@@ -3225,12 +3258,15 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
         if (res.rows.length > 0 && res.rows[0].data) {
           const parsed = res.rows[0].data as PlatformDatabase;
           if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
-            const normalized = hydrateParsedDatabase(parsed);
+            const { db: normalized, migratedListings } = hydrateParsedDatabaseWithMeta(parsed);
             globalThis.__portex_platform_db = normalized;
             globalThis.__portex_cloud_hydrated = true;
             try {
               fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
             } catch {}
+            if (migratedListings) {
+              await flushPlatformDbToCloud(normalized);
+            }
             return normalized;
           }
         } else {
@@ -3258,12 +3294,15 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
         if (typeof json.result === 'string' && json.result.length > 2) {
           const parsed = JSON.parse(json.result) as PlatformDatabase;
           if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
-            const normalized = hydrateParsedDatabase(parsed);
+            const { db: normalized, migratedListings } = hydrateParsedDatabaseWithMeta(parsed);
             globalThis.__portex_platform_db = normalized;
             globalThis.__portex_cloud_hydrated = true;
             try {
               fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
             } catch {}
+            if (migratedListings) {
+              await flushPlatformDbToCloud(normalized);
+            }
             return normalized;
           }
         } else if (json.result === null) {
@@ -3303,13 +3342,16 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
         const rawText = await new Response(res.stream).text();
         const parsed = JSON.parse(rawText) as PlatformDatabase;
         if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.vehicleCategories)) {
-          const normalized = hydrateParsedDatabase(parsed);
+          const { db: normalized, migratedListings } = hydrateParsedDatabaseWithMeta(parsed);
           globalThis.__portex_platform_db = normalized;
           globalThis.__portex_blob_etag = res.blob.etag;
           globalThis.__portex_cloud_hydrated = true;
           try {
             fs.writeFileSync(getStorageFilePath(), JSON.stringify(normalized), 'utf-8');
           } catch {}
+          if (migratedListings) {
+            await flushPlatformDbToCloud(normalized);
+          }
           return normalized;
         }
       }
@@ -3332,14 +3374,14 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
 export async function flushPlatformDbToCloud(
   explicitDb?: PlatformDatabase,
   options?: { allowInitialSeedFlush?: boolean }
-): Promise<void> {
+): Promise<boolean> {
   const backend = getActiveCloudBackend();
-  if (backend === 'LOCAL_JSON') return;
+  if (backend === 'LOCAL_JSON') return true;
 
   // Prevent cold isolate fallback state from accidentally overwriting live cloud records
   if (!globalThis.__portex_cloud_hydrated && !options?.allowInitialSeedFlush) {
     console.warn('[PORTEX CLOUD] Refusing flush from unhydrated cold isolate to prevent overwriting cloud data.');
-    return;
+    return false;
   }
 
   const dbToWrite = explicitDb || readPlatformDb();
@@ -3360,11 +3402,13 @@ export async function flushPlatformDbToCloud(
       });
       if (!res.ok) {
         console.error('[PORTEX SUPABASE] Flush failed:', res.status, await res.text());
+        return false;
       }
+      return true;
     } catch (err) {
       console.error('[PORTEX SUPABASE] Flush error:', err);
+      return false;
     }
-    return;
   }
 
   if (backend === 'POSTGRESQL') {
@@ -3377,17 +3421,18 @@ export async function flushPlatformDbToCloud(
            ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
           [CLOUD_STATE_KEY, JSON.stringify(dbToWrite)]
         );
+        return true;
       }
     } catch (err) {
       console.error('[PORTEX PG] Failed persisting platform DB to Postgres:', err);
     }
-    return;
+    return false;
   }
 
   if (backend === 'REDIS_REST') {
     const redis = getRedisRestConfig()!;
     try {
-      await fetch(`${redis.url}/set/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
+      const res = await fetch(`${redis.url}/set/${encodeURIComponent(CLOUD_STATE_KEY)}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${redis.token}`,
@@ -3395,10 +3440,15 @@ export async function flushPlatformDbToCloud(
         },
         body: JSON.stringify(dbToWrite),
       });
+      if (!res.ok) {
+        console.error('[PORTEX REDIS] Flush failed:', res.status);
+        return false;
+      }
+      return true;
     } catch (err) {
       console.error('[PORTEX REDIS] Failed persisting platform DB to Redis:', err);
+      return false;
     }
-    return;
   }
 
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -3410,12 +3460,12 @@ export async function flushPlatformDbToCloud(
         contentType: 'application/json',
       });
       globalThis.__portex_blob_etag = res.etag;
-      return;
+      return true;
     } catch (err: any) {
       const msg = String(err?.message || err);
       if (msg.includes('403')) {
         console.error('[PORTEX BLOB] Blob store write denied (403):', msg);
-        return;
+        return false;
       }
       if (attempt === 2) {
         console.error('[PORTEX BLOB] Failed persisting platform DB to Vercel Blob after 3 attempts:', err);
@@ -3424,6 +3474,7 @@ export async function flushPlatformDbToCloud(
       }
     }
   }
+  return false;
 }
 
 export function readPlatformDb(): PlatformDatabase {
