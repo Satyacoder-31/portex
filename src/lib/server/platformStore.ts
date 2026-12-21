@@ -3065,6 +3065,10 @@ declare global {
   // eslint-disable-next-line no-var
   var __portex_supabase_updated_at: string | undefined;
   // eslint-disable-next-line no-var
+  var __portex_firebase_updated_at: string | undefined;
+  // eslint-disable-next-line no-var
+  var __portex_firebase_token_cache: { token: string; expiresAtMs: number; clientEmail: string } | undefined;
+  // eslint-disable-next-line no-var
   var __portex_last_cloud_error: string | undefined;
   // eslint-disable-next-line no-var
   var __portex_store_pg_pool: Pool | undefined;
@@ -3115,7 +3119,156 @@ function isVercelBlobEnabled(): boolean {
   );
 }
 
-export function getActiveCloudBackend(): 'POSTGRESQL' | 'SUPABASE_REST' | 'REDIS_REST' | 'VERCEL_BLOB' | 'LOCAL_JSON' {
+type FirebaseRtdbConfig = {
+  url: string;
+  clientEmail?: string;
+  privateKey?: string;
+  tokenUri: string;
+  databaseSecret?: string;
+};
+
+function getFirebaseRtdbConfig(): FirebaseRtdbConfig | null {
+  const url = (process.env.FIREBASE_DATABASE_URL || process.env.FIREBASE_RTDB_URL || '').trim().replace(/\/+$/, '');
+  if (!url) return null;
+
+  const rawSa = (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
+  if (rawSa) {
+    try {
+      const parsed = JSON.parse(rawSa) as {
+        client_email?: string;
+        private_key?: string;
+        token_uri?: string;
+      };
+      if (parsed.client_email && parsed.private_key) {
+        return {
+          url,
+          clientEmail: parsed.client_email,
+          privateKey: parsed.private_key.replace(/\\n/g, '\n'),
+          tokenUri: parsed.token_uri || 'https://oauth2.googleapis.com/token',
+        };
+      }
+    } catch (err) {
+      console.error('[PORTEX FIREBASE] Invalid FIREBASE_SERVICE_ACCOUNT_JSON:', err);
+    }
+  }
+
+  const clientEmail = (process.env.FIREBASE_CLIENT_EMAIL || '').trim();
+  const privateKey = (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim();
+  if (clientEmail && privateKey) {
+    return {
+      url,
+      clientEmail,
+      privateKey,
+      tokenUri: 'https://oauth2.googleapis.com/token',
+    };
+  }
+
+  const databaseSecret = (process.env.FIREBASE_DATABASE_SECRET || '').trim();
+  if (databaseSecret) {
+    return {
+      url,
+      tokenUri: 'https://oauth2.googleapis.com/token',
+      databaseSecret,
+    };
+  }
+
+  return null;
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function jsonToBase64Url(obj: unknown): string {
+  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(obj)));
+}
+
+function pemToPkcs8Bytes(pem: string): ArrayBuffer {
+  const b64 = pem
+    .replace(/-----BEGIN PRIVATE KEY-----/g, '')
+    .replace(/-----END PRIVATE KEY-----/g, '')
+    .replace(/\s+/g, '');
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out.buffer;
+}
+
+async function getFirebaseAccessToken(cfg: FirebaseRtdbConfig): Promise<string | null> {
+  if (!cfg.clientEmail || !cfg.privateKey) return null;
+  const cached = globalThis.__portex_firebase_token_cache;
+  if (cached && cached.clientEmail === cfg.clientEmail && cached.expiresAtMs - Date.now() > 120_000) {
+    return cached.token;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const unsigned = `${jsonToBase64Url({ alg: 'RS256', typ: 'JWT' })}.${jsonToBase64Url({
+    iss: cfg.clientEmail,
+    scope: 'https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/firebase.database',
+    aud: cfg.tokenUri,
+    iat: nowSec,
+    exp: nowSec + 3600,
+  })}`;
+
+  const cryptoKey = await globalThis.crypto.subtle.importKey(
+    'pkcs8',
+    pemToPkcs8Bytes(cfg.privateKey),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sigBuf = await globalThis.crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    cryptoKey,
+    new TextEncoder().encode(unsigned)
+  );
+  const assertion = `${unsigned}.${bytesToBase64Url(new Uint8Array(sigBuf))}`;
+
+  const res = await fetch(cfg.tokenUri, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Firebase OAuth2 token error HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  }
+  const tokenData = (await res.json()) as { access_token?: string; expires_in?: number };
+  if (!tokenData.access_token) {
+    throw new Error('Firebase OAuth2 response missing access_token');
+  }
+  globalThis.__portex_firebase_token_cache = {
+    token: tokenData.access_token,
+    expiresAtMs: Date.now() + Number(tokenData.expires_in || 3600) * 1000,
+    clientEmail: cfg.clientEmail,
+  };
+  return tokenData.access_token;
+}
+
+async function firebaseRtdbFetch(cfg: FirebaseRtdbConfig, pathSuffix: string, init?: RequestInit): Promise<Response> {
+  const cleanPath = pathSuffix.replace(/^\/+/, '');
+  const accessToken = await getFirebaseAccessToken(cfg);
+  const sep = cleanPath.includes('?') ? '&' : '?';
+  const url = accessToken
+    ? `${cfg.url}/${cleanPath}`
+    : `${cfg.url}/${cleanPath}${sep}auth=${encodeURIComponent(cfg.databaseSecret || '')}`;
+  const headers = new Headers(init?.headers);
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+  return fetch(url, { ...init, headers, cache: 'no-store' });
+}
+
+export function getActiveCloudBackend():
+  | 'FIREBASE_RTDB'
+  | 'POSTGRESQL'
+  | 'SUPABASE_REST'
+  | 'REDIS_REST'
+  | 'VERCEL_BLOB'
+  | 'LOCAL_JSON' {
+  if (getFirebaseRtdbConfig()) return 'FIREBASE_RTDB';
   if (getSupabaseRestConfig()) return 'SUPABASE_REST';
   if (getPostgresUrl()) return 'POSTGRESQL';
   if (getRedisRestConfig()) return 'REDIS_REST';
@@ -3153,12 +3306,63 @@ function hydrateParsedDatabaseWithMeta(parsed: PlatformDatabase): {
   migratedListings: boolean;
 } {
   const defaults = getInitialDatabaseDefaults();
+  // Ensure every collection defaults cleanly (Firebase RTDB omits empty arrays/objects)
+  parsed.users = Array.isArray(parsed.users) ? parsed.users : [];
+  parsed.sessions = Array.isArray(parsed.sessions) ? parsed.sessions : [];
+  parsed.authOtps = Array.isArray(parsed.authOtps) ? parsed.authOtps : [];
+  parsed.passwordResets = Array.isArray(parsed.passwordResets) ? parsed.passwordResets : [];
+  parsed.drivers = Array.isArray(parsed.drivers) ? parsed.drivers : [];
+  parsed.sellers = Array.isArray(parsed.sellers) ? parsed.sellers : [];
   parsed.buyerProfiles = Array.isArray(parsed.buyerProfiles) ? parsed.buyerProfiles : [];
+  parsed.kycDocuments = Array.isArray(parsed.kycDocuments) ? parsed.kycDocuments : [];
+  parsed.vehicleCategories = Array.isArray(parsed.vehicleCategories) ? parsed.vehicleCategories : defaults.vehicleCategories;
+  parsed.serviceAreas = Array.isArray(parsed.serviceAreas) ? parsed.serviceAreas : defaults.serviceAreas;
+  parsed.coupons = Array.isArray(parsed.coupons) ? parsed.coupons : defaults.coupons;
+  parsed.deliveries = Array.isArray(parsed.deliveries) ? parsed.deliveries : [];
+  parsed.dispatchOffers = Array.isArray(parsed.dispatchOffers) ? parsed.dispatchOffers : [];
+  parsed.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
+  parsed.payments = Array.isArray(parsed.payments) ? parsed.payments : [];
+  parsed.processedWebhookIds = Array.isArray(parsed.processedWebhookIds) ? parsed.processedWebhookIds : [];
+  parsed.refunds = Array.isArray(parsed.refunds) ? parsed.refunds : [];
+  parsed.settlements = Array.isArray(parsed.settlements) ? parsed.settlements : [];
+  parsed.payouts = Array.isArray(parsed.payouts) ? parsed.payouts : [];
+  parsed.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+  parsed.conversations = Array.isArray(parsed.conversations) ? parsed.conversations : [];
+  parsed.messages = parsed.messages && typeof parsed.messages === 'object' ? parsed.messages : {};
+  parsed.favorites = parsed.favorites && typeof parsed.favorites === 'object' ? parsed.favorites : {};
+  parsed.addresses = Array.isArray(parsed.addresses) ? parsed.addresses : [];
+  parsed.paymentMethods = Array.isArray(parsed.paymentMethods) ? parsed.paymentMethods : [];
+  parsed.supportTickets = Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [];
+  parsed.disputes = Array.isArray(parsed.disputes) ? parsed.disputes : [];
+  parsed.subscriptionPlans = Array.isArray(parsed.subscriptionPlans) ? parsed.subscriptionPlans : defaults.subscriptionPlans;
+  parsed.userSubscriptions = Array.isArray(parsed.userSubscriptions) ? parsed.userSubscriptions : [];
+  parsed.adminLogs = Array.isArray(parsed.adminLogs) ? parsed.adminLogs : [];
   parsed.businessAccounts = Array.isArray(parsed.businessAccounts) ? parsed.businessAccounts : defaults.businessAccounts;
   parsed.recurringBookings = Array.isArray(parsed.recurringBookings) ? parsed.recurringBookings : defaults.recurringBookings;
   parsed.enterpriseApiKeys = Array.isArray(parsed.enterpriseApiKeys) ? parsed.enterpriseApiKeys : defaults.enterpriseApiKeys;
   parsed.referralTransactions = Array.isArray(parsed.referralTransactions) ? parsed.referralTransactions : defaults.referralTransactions;
   parsed.withdrawalRequests = Array.isArray(parsed.withdrawalRequests) ? parsed.withdrawalRequests : defaults.withdrawalRequests;
+
+  // Restore nested empty arrays stripped by Firebase RTDB
+  parsed.deliveries = parsed.deliveries.map(d => ({
+    ...d,
+    stops: Array.isArray(d.stops) ? d.stops : [],
+    parcelPhotos: Array.isArray(d.parcelPhotos) ? d.parcelPhotos : [],
+    timeline: Array.isArray(d.timeline) ? d.timeline : [],
+    locationHistory: Array.isArray(d.locationHistory) ? d.locationHistory : [],
+  }));
+  parsed.conversations = parsed.conversations.map(c => ({
+    ...c,
+    blockedByIds: Array.isArray(c.blockedByIds) ? c.blockedByIds : [],
+    reportedByIds: Array.isArray(c.reportedByIds) ? c.reportedByIds : [],
+    unreadBy: c.unreadBy && typeof c.unreadBy === 'object' ? c.unreadBy : {},
+    activityLog: Array.isArray(c.activityLog) ? c.activityLog : [],
+  }));
+  parsed.listings = (Array.isArray(parsed.listings) ? parsed.listings : []).map(l => ({
+    ...l,
+    images: Array.isArray(l.images) ? l.images : [],
+  }));
+
   parsed.settings = { ...defaults.settings, ...(parsed.settings || {}) };
   parsed.users = (parsed.users || []).map((u, idx) => ({
     ...u,
@@ -3249,6 +3453,70 @@ export async function syncPlatformDbFromCloud(force = false): Promise<PlatformDa
   }
 
   void force;
+  if (backend === 'FIREBASE_RTDB') {
+    const fb = getFirebaseRtdbConfig()!;
+    try {
+      // Lightweight freshness check (~30 bytes) to minimize RTDB download egress
+      if (
+        !force &&
+        globalThis.__portex_cloud_hydrated &&
+        globalThis.__portex_platform_db &&
+        globalThis.__portex_firebase_updated_at
+      ) {
+        const metaRes = await firebaseRtdbFetch(fb, `${CLOUD_STATE_KEY}/meta/updatedAt.json`);
+        if (metaRes.ok) {
+          const remoteTs = (await metaRes.json()) as string | null;
+          if (remoteTs && sameInstant(remoteTs, globalThis.__portex_firebase_updated_at)) {
+            globalThis.__portex_last_cloud_error = undefined;
+            return globalThis.__portex_platform_db;
+          }
+        } else {
+          const errText = (await metaRes.text()).slice(0, 240);
+          globalThis.__portex_last_cloud_error = `HTTP ${metaRes.status}: ${errText}`;
+          console.error('[PORTEX FIREBASE] Meta sync failed:', metaRes.status, errText);
+          return readPlatformDb();
+        }
+      }
+
+      const res = await firebaseRtdbFetch(fb, `${CLOUD_STATE_KEY}.json`);
+      if (res.ok) {
+        const payload = (await res.json()) as {
+          meta?: { updatedAt?: string };
+          data?: PlatformDatabase;
+        } | null;
+
+        if (!payload) {
+          const fresh = readPlatformDb();
+          globalThis.__portex_cloud_hydrated = true;
+          globalThis.__portex_last_cloud_error = undefined;
+          await flushPlatformDbToCloud(fresh, { allowInitialSeedFlush: true });
+          return fresh;
+        }
+
+        const data = payload.data;
+        const remoteTs = payload.meta?.updatedAt;
+        if (data && Array.isArray(data.users) && Array.isArray(data.vehicleCategories)) {
+          const { db: normalized, migratedListings } = hydrateParsedDatabaseWithMeta(data);
+          globalThis.__portex_platform_db = normalized;
+          globalThis.__portex_cloud_hydrated = true;
+          globalThis.__portex_firebase_updated_at = remoteTs || new Date().toISOString();
+          globalThis.__portex_last_cloud_error = undefined;
+          if (migratedListings) {
+            await flushPlatformDbToCloud(normalized);
+          }
+          return normalized;
+        }
+      }
+      const errText = (await res.text()).slice(0, 240);
+      globalThis.__portex_last_cloud_error = `HTTP ${res.status}: ${errText}`;
+      console.error('[PORTEX FIREBASE] Sync read failed:', res.status, errText);
+    } catch (err: any) {
+      globalThis.__portex_last_cloud_error = String(err?.message || err).slice(0, 240);
+      console.error('[PORTEX FIREBASE] Sync read error:', err);
+    }
+    return readPlatformDb();
+  }
+
   if (backend === 'SUPABASE_REST') {
     const sb = getSupabaseRestConfig()!;
     try {
@@ -3458,6 +3726,37 @@ export async function flushPlatformDbToCloud(
   }
 
   const dbToWrite = explicitDb || readPlatformDb();
+  if (backend === 'FIREBASE_RTDB') {
+    const fb = getFirebaseRtdbConfig()!;
+    const writeTs = new Date().toISOString();
+    try {
+      const res = await firebaseRtdbFetch(fb, `${CLOUD_STATE_KEY}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          meta: {
+            updatedAt: writeTs,
+            schemaVersion: 1,
+          },
+          data: dbToWrite,
+        }),
+      });
+      if (!res.ok) {
+        const errText = (await res.text()).slice(0, 240);
+        globalThis.__portex_last_cloud_error = `HTTP ${res.status}: ${errText}`;
+        console.error('[PORTEX FIREBASE] Flush failed:', res.status, errText);
+        return false;
+      }
+      globalThis.__portex_firebase_updated_at = writeTs;
+      globalThis.__portex_last_cloud_error = undefined;
+      return true;
+    } catch (err: any) {
+      globalThis.__portex_last_cloud_error = String(err?.message || err).slice(0, 240);
+      console.error('[PORTEX FIREBASE] Flush error:', err);
+      return false;
+    }
+  }
+
   if (backend === 'SUPABASE_REST') {
     const sb = getSupabaseRestConfig()!;
     const writeTs = new Date().toISOString();

@@ -2101,8 +2101,10 @@ test('Smart Negotiation System: 5 free + ₹50 one-time unlock, anti-spam, 24h e
       },
       status: 'ACTIVE',
       verificationStatus: 'APPROVED',
+      eligibleForDelivery: true,
+      isFeatured: false,
+      likes: 0,
       views: 1,
-      favoritesCount: 0,
       createdAt: nowIso,
       updatedAt: nowIso,
     });
