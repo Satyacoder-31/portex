@@ -462,12 +462,12 @@ function LoginForm() {
   const passwordStrength = getPasswordStrength(regPassword);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F5F7FA] via-[#F5F7FA] to-[#EEF2F7] dark:from-[#0B1424] dark:via-[#101D32] dark:to-[#0B1424] py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-slate-900 dark:text-zinc-100 transition-colors">
+    <div className="min-h-screen bg-gradient-to-b from-[#FAF8F5] via-[#FAF8F5] to-[#F4F1EC] dark:from-[#0F1F3D] dark:via-[#162642] dark:to-[#0F1F3D] py-8 sm:py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center text-slate-900 dark:text-zinc-100 transition-colors">
       {/* Top Back Link */}
       <div className="w-full max-w-6xl mb-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-zinc-400 hover:text-[#F57C00] dark:hover:text-sky-300 transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-bold text-[#5B6472] dark:text-zinc-400 hover:text-[#E05A00] dark:hover:text-sky-300 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Marketplace &amp; Logistics</span>
@@ -477,14 +477,14 @@ function LoginForm() {
       <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
 
         {/* Left Side: Brand Value & Trust Card */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#0B1424] via-[#101D32] to-[#17263B] rounded-3xl p-6 sm:p-8 text-white flex flex-col justify-between shadow-xl border border-[#17263B]/30 relative overflow-hidden">
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#0F1F3D] via-[#162642] to-[#1F3152] rounded-3xl p-6 sm:p-8 text-white flex flex-col justify-between shadow-xl border border-[#1F3152]/30 relative overflow-hidden">
           {/* Subtle Ambient Background Gradients */}
           <div className="absolute top-0 right-0 w-64 h-64 bg-teal-400/15 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#FF9800]/20 rounded-full blur-2xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#FF6B00]/20 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative space-y-6">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FF9800] to-[#F57C00] text-[#0B1424] flex items-center justify-center font-black text-xl shadow-lg">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#FF6B00] to-[#E05A00] text-white flex items-center justify-center font-black text-xl shadow-lg">
                 P
               </div>
               <span className="text-2xl font-black tracking-tight text-white">
@@ -528,7 +528,7 @@ function LoginForm() {
               </div>
 
               <div className="flex items-start gap-3 p-3 rounded-2xl bg-white/10 backdrop-blur-md border border-white/10">
-                <div className="w-8 h-8 rounded-xl bg-[#FF9800]/20 text-[#FFB52E] flex items-center justify-center flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-[#FF6B00]/20 text-[#FF8A2B] flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Banknote className="w-4 h-4" />
                 </div>
                 <div>
@@ -544,21 +544,21 @@ function LoginForm() {
               <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
               Verified Enterprise
             </span>
-            <span className="font-mono text-[10px] text-[#FFB52E]">GST: 09ABRFM9138P1Z3</span>
+            <span className="font-mono text-[10px] text-[#FF8A2B]">GST: 09ABRFM9138P1Z3</span>
           </div>
         </div>
 
         {/* Right Side: Clean Authentication Box */}
-        <div className="lg:col-span-7 bg-gradient-to-br from-white via-white to-[#EEF2F7] dark:from-[#101D32] dark:via-[#17263B] dark:to-[#0B1424] rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200 dark:border-[#17263B] flex flex-col justify-center">
+        <div className="lg:col-span-7 bg-gradient-to-br from-white via-white to-[#F4F1EC] dark:from-[#162642] dark:via-[#1F3152] dark:to-[#0F1F3D] rounded-3xl p-6 sm:p-8 shadow-xl border border-[#E8E3DC] dark:border-[#1F3152] flex flex-col justify-center">
 
           {/* Top Tab Toggle: Sign In vs Create Account */}
-          <div className="flex p-1 bg-slate-100 dark:bg-zinc-900/90 border border-slate-200/70 dark:border-zinc-800 rounded-2xl mb-6">
+          <div className="flex p-1 bg-[#F4F1EC] dark:bg-zinc-900/90 border border-[#E8E3DC] dark:border-zinc-800 rounded-2xl mb-6">
             <button
               type="button"
               onClick={() => setActiveTab('login')}
               className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'login'
-                  ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white shadow-sm'
+                  : 'text-[#5B6472] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
               Sign In
@@ -567,8 +567,8 @@ function LoginForm() {
               type="button"
               onClick={() => setActiveTab('register')}
               className={`flex-1 py-2 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === 'register'
-                  ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white shadow-sm'
+                  : 'text-[#5B6472] dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
             >
               Create Account
@@ -581,10 +581,10 @@ function LoginForm() {
           {activeTab === 'login' && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div className="space-y-1">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-black text-[#0F1F3D] dark:text-white tracking-tight">
                   Welcome back
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#5B6472] dark:text-slate-400">
                   One unified PORTEX login for Buyers, Sellers &amp; Business (B2B) accounts, plus Fleet &amp; Operations
                 </p>
               </div>
@@ -597,7 +597,7 @@ function LoginForm() {
                   <button
                     type="button"
                     onClick={() => setErrorMessage(null)}
-                    className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-[#5B6472] dark:hover:text-slate-200 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -605,16 +605,16 @@ function LoginForm() {
               )}
 
               {/* Dedicated Role Credentials & One-Tap Direct Login Grid */}
-              <div className="p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-[#121629] to-[#17263B] rounded-3xl border border-[#FF9800]/30 shadow-xl shadow-[#FF9800]/10 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#17263B]">
+              <div className="p-4 sm:p-5 bg-gradient-to-br from-slate-900 via-[#121629] to-[#1F3152] rounded-3xl border border-[#FF6B00]/30 shadow-xl shadow-[#FF6B00]/10 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#1F3152]">
                   <div className="flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-gradient-to-br from-[#FFB52E]/20 to-teal-500/20 text-sky-300 border border-[#FF9800]/30">
+                    <span className="p-1.5 rounded-lg bg-gradient-to-br from-[#FF8A2B]/20 to-teal-500/20 text-sky-300 border border-[#FF6B00]/30">
                       <Sparkles className="w-4 h-4" />
                     </span>
                     <div>
                       <h3 className="text-xs sm:text-sm font-black text-white tracking-tight flex items-center gap-2">
                         <span>Role Credentials &amp; One-Tap Instant Login</span>
-                        <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black text-[9px] uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black text-[9px] uppercase tracking-wider">
                           Ready
                         </span>
                       </h3>
@@ -658,7 +658,7 @@ function LoginForm() {
                       role: 'ADMIN' as UserRole,
                       title: 'Platform Admin (2FA: 918273)',
                       badge: '🛡️ Operations Admin',
-                      badgeStyle: 'bg-[#FF9800]/15 text-[#FFB52E] border-[#FF9800]/30',
+                      badgeStyle: 'bg-[#FF6B00]/15 text-[#FF8A2B] border-[#FF6B00]/30',
                       email: 'admin@portexlogistics.in',
                       password: 'admin123',
                       demo2fa: '918273',
@@ -685,7 +685,7 @@ function LoginForm() {
                     return (
                       <div
                         key={item.role}
-                        className="p-3 rounded-2xl bg-slate-900/80 border border-[#17263B] hover:border-teal-400/50 transition-all flex flex-col justify-between space-y-2.5 relative group"
+                        className="p-3 rounded-2xl bg-slate-900/80 border border-[#1F3152] hover:border-teal-400/50 transition-all flex flex-col justify-between space-y-2.5 relative group"
                       >
                         <div>
                           {/* Header Ribbon */}
@@ -706,7 +706,7 @@ function LoginForm() {
                           </p>
 
                           {/* Credentials display block */}
-                          <div className="mt-2 p-2 rounded-xl bg-black/50 border border-[#17263B] font-mono text-[10px] space-y-1">
+                          <div className="mt-2 p-2 rounded-xl bg-black/50 border border-[#1F3152] font-mono text-[10px] space-y-1">
                             <div className="flex items-center justify-between text-zinc-300">
                               <span className="text-zinc-500 font-sans font-bold">Email:</span>
                               <span className="truncate ml-1 text-sky-300/95 select-all">{item.email}</span>
@@ -734,7 +734,7 @@ function LoginForm() {
                             <button
                               type="button"
                               onClick={() => handleQuickDemoLogin(item.email, item.password, (item as any).demo2fa)}
-                              className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
+                              className="py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white text-[10px] font-black flex items-center justify-center gap-1 transition-transform hover:scale-[1.02] shadow-sm cursor-pointer"
                               title={`One-tap direct login as ${item.title}`}
                             >
                               <Zap className="w-3 h-3 fill-white" />
@@ -786,7 +786,7 @@ function LoginForm() {
                   }
                   if (customAccounts.length === 0) return null;
                   return (
-                    <div className="mt-3 pt-3 border-t border-[#17263B] space-y-2">
+                    <div className="mt-3 pt-3 border-t border-[#1F3152] space-y-2">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-extrabold text-teal-300 uppercase tracking-wider">
                           Your Created Accounts ({customAccounts.length})
@@ -830,7 +830,7 @@ function LoginForm() {
                                   <button
                                     type="button"
                                     onClick={() => window.location.assign(getRoleDestination(acc.role))}
-                                    className="flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] text-[10px] font-black cursor-pointer"
+                                    className="flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white text-[10px] font-black cursor-pointer"
                                   >
                                     Open Portal
                                   </button>
@@ -850,14 +850,14 @@ function LoginForm() {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={loading}
-                className="w-full py-3 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-3 transition-all hover:scale-[1.01] cursor-pointer"
+                className="w-full py-3 px-4 bg-white dark:bg-slate-800 hover:bg-[#FAF8F5] dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-3 transition-all hover:scale-[1.01] cursor-pointer"
               >
                 <GoogleLogo className="w-5 h-5 flex-shrink-0" />
                 <span>Continue with Google</span>
               </button>
 
               <div className="relative flex items-center justify-center">
-                <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+                <div className="border-t border-[#E8E3DC] dark:border-slate-800 w-full" />
                 <span className="bg-white dark:bg-slate-900 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 absolute">
                   or sign in with credentials
                 </span>
@@ -873,7 +873,7 @@ function LoginForm() {
                   }}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${loginMethod === 'password'
                       ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-300 dark:border-blue-800'
-                      : 'text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+                      : 'text-[#5B6472] dark:text-slate-400 border-[#E8E3DC] dark:border-slate-800'
                     }`}
                 >
                   Password Login
@@ -886,7 +886,7 @@ function LoginForm() {
                   }}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${loginMethod === 'otp'
                       ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border-blue-300 dark:border-blue-800'
-                      : 'text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800'
+                      : 'text-[#5B6472] dark:text-slate-400 border-[#E8E3DC] dark:border-slate-800'
                     }`}
                 >
                   Mobile OTP Login
@@ -911,7 +911,7 @@ function LoginForm() {
                           setErrorMessage(null);
                         }}
                         placeholder="krishna.verma@example.com or +91 98765 43210"
-                        className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                        className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                       />
                     </div>
                   </div>
@@ -940,12 +940,12 @@ function LoginForm() {
                           setErrorMessage(null);
                         }}
                         placeholder="Enter your account password (e.g. password123)"
-                        className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                        className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                        className="absolute right-3 top-2.5 text-slate-400 hover:text-[#5B6472] dark:hover:text-slate-200 cursor-pointer"
                         aria-label="Toggle password visibility"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -954,8 +954,8 @@ function LoginForm() {
                   </div>
 
                   {(twoFactorRequired || loginIdentifier.toLowerCase().includes('admin')) && (
-                    <div className="p-3 rounded-xl bg-[#17263B]/30 border border-[#FF9800]/40 space-y-1.5">
-                      <label className="block text-[11px] font-bold text-[#FFB52E]">
+                    <div className="p-3 rounded-xl bg-[#1F3152]/30 border border-[#FF6B00]/40 space-y-1.5">
+                      <label className="block text-[11px] font-bold text-[#FF8A2B]">
                         Admin Two-Factor Authentication (2FA Code)
                       </label>
                       <input
@@ -964,7 +964,7 @@ function LoginForm() {
                         value={twoFactorCode}
                         onChange={e => setTwoFactorCode(e.target.value)}
                         placeholder={sandbox2faHint || 'Enter 6-digit 2FA code (Demo: 918273)'}
-                        className="w-full px-3 py-2 text-xs font-mono tracking-widest rounded-lg bg-slate-900 border border-[#FF9800]/40 text-white focus:outline-none"
+                        className="w-full px-3 py-2 text-xs font-mono tracking-widest rounded-lg bg-slate-900 border border-[#FF6B00]/40 text-white focus:outline-none"
                       />
                     </div>
                   )}
@@ -975,9 +975,9 @@ function LoginForm() {
                         type="checkbox"
                         checked={rememberMe}
                         onChange={e => setRememberMe(e.target.checked)}
-                        className="rounded text-blue-600 focus:ring-[#FF9800] w-4 h-4"
+                        className="rounded text-blue-600 focus:ring-[#FF6B00] w-4 h-4"
                       />
-                      <span className="text-xs text-slate-600 dark:text-slate-400">
+                      <span className="text-xs text-[#5B6472] dark:text-slate-400">
                         Remember me for 30 days
                       </span>
                     </label>
@@ -986,7 +986,7 @@ function LoginForm() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                    className="w-full py-3 bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF6B00]/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
                       <span>Verifying credentials...</span>
@@ -1015,12 +1015,12 @@ function LoginForm() {
                         value={loginPhone}
                         onChange={e => setLoginPhone(e.target.value)}
                         placeholder="+91 98765 43210"
-                        className="w-full pl-10 pr-24 py-2.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                        className="w-full pl-10 pr-24 py-2.5 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                       />
                       <button
                         type="button"
                         onClick={handleSendLoginOtp}
-                        className="absolute right-1.5 top-1.5 px-3 py-1.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[10px] font-bold rounded-lg shadow-sm cursor-pointer"
+                        className="absolute right-1.5 top-1.5 px-3 py-1.5 bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[10px] font-bold rounded-lg shadow-sm cursor-pointer"
                       >
                         {otpSent ? 'Resend' : 'Send OTP'}
                       </button>
@@ -1051,7 +1051,7 @@ function LoginForm() {
                         value={enteredOtp}
                         onChange={e => setEnteredOtp(e.target.value)}
                         placeholder="Enter 4-digit code"
-                        className="w-full px-3 py-2 text-center text-sm font-mono tracking-widest font-black rounded-lg bg-white dark:bg-slate-900 border border-emerald-400 text-slate-900 dark:text-white"
+                        className="w-full px-3 py-2 text-center text-sm font-mono tracking-widest font-black rounded-lg bg-white dark:bg-slate-900 border border-emerald-400 text-[#0F1F3D] dark:text-white"
                       />
                     </div>
                   )}
@@ -1064,7 +1064,7 @@ function LoginForm() {
                         setErrorMessage('Click "Send OTP" first to receive your 4-digit login code.');
                       }
                     }}
-                    className="w-full py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                    className="w-full py-3 bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF6B00]/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                   >
                     {loading ? (
                       <span>Verifying OTP code...</span>
@@ -1079,7 +1079,7 @@ function LoginForm() {
               )}
 
               <div className="text-center pt-2">
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-[#5B6472] dark:text-slate-400">
                   Don&apos;t have an account yet?{' '}
                 </span>
                 <button
@@ -1099,10 +1099,10 @@ function LoginForm() {
           {activeTab === 'register' && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div className="space-y-1">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                <h2 className="text-xl sm:text-2xl font-black text-[#0F1F3D] dark:text-white tracking-tight">
                   Create your PORTEX account
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#5B6472] dark:text-slate-400">
                   Select your primary account type and enter your details
                 </p>
               </div>
@@ -1119,7 +1119,7 @@ function LoginForm() {
                         setErrorMessage(null);
                         setAccountConflictEmail(null);
                       }}
-                      className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="p-1 text-slate-400 hover:text-[#5B6472] dark:hover:text-slate-200 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1134,7 +1134,7 @@ function LoginForm() {
                         setAccountConflictEmail(null);
                         showToast('Sign in to link Buyer, Seller, or B2B under this account.');
                       }}
-                      className="self-start px-3 py-1.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-extrabold text-[11px] cursor-pointer"
+                      className="self-start px-3 py-1.5 rounded-lg bg-[#FF6B00] hover:bg-[#E05A00] text-white font-extrabold text-[11px] cursor-pointer"
                     >
                       Sign In &amp; Link Profile Instead &rarr;
                     </button>
@@ -1143,31 +1143,31 @@ function LoginForm() {
               )}
 
               {isDriverRegistration ? (
-                <div className="p-3.5 rounded-2xl bg-[#101D32]/5 dark:bg-[#101D32] border border-teal-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="p-3.5 rounded-2xl bg-[#162642]/5 dark:bg-[#162642] border border-teal-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
                       <Truck className="w-4 h-4 text-teal-500" />
-                      <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                      <span className="text-xs font-extrabold text-[#0F1F3D] dark:text-white">
                         Driver Partner Onboarding
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-[#5B6472] dark:text-slate-400 mt-0.5">
                       Separate fleet pilot registration with vehicle &amp; KYC verification.
                     </p>
                   </div>
                   <Link
                     href="/login?tab=register"
-                    className="text-[11px] font-bold text-[#F57C00] dark:text-[#FF9800] hover:underline shrink-0"
+                    className="text-[11px] font-bold text-[#E05A00] dark:text-[#FF6B00] hover:underline shrink-0"
                   >
                     Create customer account instead &rarr;
                   </Link>
                 </div>
               ) : (
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#101D32] border border-slate-200 dark:border-[#1E314D]">
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white">
+                <div className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-[#162642] border border-[#E8E3DC] dark:border-[#1E314D]">
+                  <div className="text-xs font-extrabold text-[#0F1F3D] dark:text-white">
                     Create Your Unified PORTEX Account
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-[#5B6472] dark:text-slate-400 mt-0.5">
                     One account for shopping, cargo booking, selling on TradeSquare, and Business (B2B). You can activate &amp; customize your Buyer, Seller, or Business profiles anytime after registration.
                   </p>
                 </div>
@@ -1177,14 +1177,14 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={handleGoogleLogin}
-                className="w-full py-2.5 px-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+                className="w-full py-2.5 px-4 bg-white dark:bg-slate-800 hover:bg-[#FAF8F5] dark:hover:bg-slate-750 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer"
               >
                 <GoogleLogo className="w-4 h-4 flex-shrink-0" />
                 <span>Fast Sign Up with Google</span>
               </button>
 
               <div className="relative flex items-center justify-center">
-                <div className="border-t border-slate-200 dark:border-slate-800 w-full" />
+                <div className="border-t border-[#E8E3DC] dark:border-slate-800 w-full" />
                 <span className="bg-white dark:bg-slate-900 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 absolute">
                   or fill account info
                 </span>
@@ -1205,7 +1205,7 @@ function LoginForm() {
                         value={fullName}
                         onChange={e => setFullName(e.target.value)}
                         placeholder="e.g. Ramesh Chandra"
-                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                       />
                     </div>
                   </div>
@@ -1222,7 +1222,7 @@ function LoginForm() {
                         value={regPhone}
                         onChange={e => setRegPhone(e.target.value)}
                         placeholder="+91 98765 43210"
-                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                       />
                     </div>
                   </div>
@@ -1241,7 +1241,7 @@ function LoginForm() {
                         value={regEmail}
                         onChange={e => setRegEmail(e.target.value)}
                         placeholder="ramesh@example.com"
-                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                       />
                     </div>
                   </div>
@@ -1253,7 +1253,7 @@ function LoginForm() {
                     <select
                       value={city}
                       onChange={e => setCity(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                      className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                     >
                       <option value="Lucknow">Lucknow (Central Hub)</option>
                       <option value="Kanpur">Kanpur</option>
@@ -1277,12 +1277,12 @@ function LoginForm() {
                       value={regPassword}
                       onChange={e => setRegPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full pl-9 pr-9 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                      className="w-full pl-9 pr-9 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowRegPassword(!showRegPassword)}
-                      className="absolute right-3 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                      className="absolute right-3 top-2 text-slate-400 hover:text-[#5B6472] dark:hover:text-slate-200 cursor-pointer"
                       aria-label="Toggle password visibility"
                     >
                       {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -1305,18 +1305,18 @@ function LoginForm() {
                 </div>
 
                 {/* Optional Profile Photo */}
-                <div className="p-3 bg-slate-50 dark:bg-[#101D32] rounded-xl border border-slate-200 dark:border-[#1E314D] flex items-center justify-between gap-3">
+                <div className="p-3 bg-[#FAF8F5] dark:bg-[#162642] rounded-xl border border-[#E8E3DC] dark:border-[#1E314D] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {profilePhotoUrl ? (
-                      <img src={profilePhotoUrl} alt="Profile preview" className="w-10 h-10 rounded-xl object-cover border border-[#FF9800]" />
+                      <img src={profilePhotoUrl} alt="Profile preview" className="w-10 h-10 rounded-xl object-cover border border-[#FF6B00]" />
                     ) : (
-                      <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-[#17263B] flex items-center justify-center text-slate-500 dark:text-slate-300">
+                      <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-[#1F3152] flex items-center justify-center text-[#5B6472] dark:text-slate-300">
                         <UserIcon className="w-4 h-4" />
                       </div>
                     )}
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-slate-800 dark:text-slate-200">Profile Photo (Optional)</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                      <div className="text-[10px] text-[#5B6472] dark:text-slate-400 truncate">
                         You can customize Seller &amp; Business logos separately later.
                       </div>
                     </div>
@@ -1326,12 +1326,12 @@ function LoginForm() {
                       <button
                         type="button"
                         onClick={() => setProfilePhotoUrl('')}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-[#17263B] text-slate-700 dark:text-slate-300 text-[11px] font-bold cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-[#1F3152] text-slate-700 dark:text-slate-300 text-[11px] font-bold cursor-pointer"
                       >
                         Remove
                       </button>
                     )}
-                    <label className="px-3 py-1.5 rounded-lg bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-bold cursor-pointer">
+                    <label className="px-3 py-1.5 rounded-lg bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[11px] font-bold cursor-pointer">
                       {profilePhotoUrl ? 'Change' : 'Upload Photo'}
                       <input
                         type="file"
@@ -1359,7 +1359,7 @@ function LoginForm() {
                         <select
                           value={driverVehicle}
                           onChange={e => setDriverVehicle(e.target.value as DeliveryVehicleType)}
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                         >
                           <option value="TATA_ACE_MINI_TRUCK">Tata Ace Mini Truck (750kg)</option>
                           <option value="TWO_WHEELER">2-Wheeler Express Bike (20kg)</option>
@@ -1380,7 +1380,7 @@ function LoginForm() {
                           value={driverRc}
                           onChange={e => setDriverRc(e.target.value)}
                           placeholder="UP32 KT 8841"
-                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                         />
                       </div>
                       <div>
@@ -1393,7 +1393,7 @@ function LoginForm() {
                           value={driverAadhaar}
                           onChange={e => setDriverAadhaar(e.target.value)}
                           placeholder="12-digit Aadhaar"
-                          className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                         />
                       </div>
                       <div>
@@ -1406,7 +1406,7 @@ function LoginForm() {
                           value={driverPan}
                           onChange={e => setDriverPan(e.target.value)}
                           placeholder="ABCDE1234F"
-                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                         />
                       </div>
                       <div>
@@ -1419,7 +1419,7 @@ function LoginForm() {
                           value={driverLicense}
                           onChange={e => setDriverLicense(e.target.value)}
                           placeholder="UP32 20200012345"
-                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          className="w-full px-2.5 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                         />
                       </div>
                       <div>
@@ -1431,7 +1431,7 @@ function LoginForm() {
                           value={driverInsurance}
                           onChange={e => setDriverInsurance(e.target.value)}
                           placeholder="Policy Number"
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                         />
                       </div>
                       <div>
@@ -1444,14 +1444,14 @@ function LoginForm() {
                             value={driverVehicleModel}
                             onChange={e => setDriverVehicleModel(e.target.value)}
                             placeholder="Hero Electric / Ace"
-                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                           />
                           <input
                             type="text"
                             value={driverFitness}
                             onChange={e => setDriverFitness(e.target.value)}
                             placeholder="Fitness No"
-                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                           />
                         </div>
                       </div>
@@ -1465,14 +1465,14 @@ function LoginForm() {
                             value={driverBankAcc}
                             onChange={e => setDriverBankAcc(e.target.value)}
                             placeholder="Account No"
-                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                           />
                           <input
                             type="text"
                             value={driverBankIfsc}
                             onChange={e => setDriverBankIfsc(e.target.value.toUpperCase())}
                             placeholder="IFSC Code"
-                            className="w-full px-2 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1.5 text-xs font-mono uppercase rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                           />
                         </div>
                       </div>
@@ -1486,14 +1486,14 @@ function LoginForm() {
                             value={driverPuc}
                             onChange={e => setDriverPuc(e.target.value)}
                             placeholder="PUC No"
-                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                           />
                           <input
                             type="text"
                             value={driverEmergency}
                             onChange={e => setDriverEmergency(e.target.value)}
                             placeholder="Emergency +91"
-                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                           />
                         </div>
                       </div>
@@ -1507,9 +1507,9 @@ function LoginForm() {
                     type="checkbox"
                     checked={agreedTerms}
                     onChange={e => setAgreedTerms(e.target.checked)}
-                    className="mt-0.5 rounded text-blue-600 focus:ring-[#FF9800] w-4 h-4"
+                    className="mt-0.5 rounded text-blue-600 focus:ring-[#FF6B00] w-4 h-4"
                   />
-                  <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                  <span className="text-[11px] text-[#5B6472] dark:text-slate-400">
                     I agree to the{' '}
                     <Link href="/terms" className="text-blue-600 dark:text-blue-400 hover:underline">
                       Terms of Service
@@ -1531,7 +1531,7 @@ function LoginForm() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF9800]/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
+                  className="w-full py-3 bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-extrabold text-xs rounded-xl shadow-lg shadow-[#FF6B00]/20 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
                 >
                   {loading ? (
                     <span>Creating your account...</span>
@@ -1546,7 +1546,7 @@ function LoginForm() {
 
               <div className="text-center pt-2 space-y-1.5">
                 <div>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                  <span className="text-xs text-[#5B6472] dark:text-slate-400">
                     Already have an account?{' '}
                   </span>
                   <button
@@ -1558,9 +1558,9 @@ function LoginForm() {
                   </button>
                 </div>
                 {!isDriverRegistration && (
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="text-[11px] text-[#5B6472] dark:text-slate-400">
                     Driving for PORTEX Fleet?{' '}
-                    <Link href="/login?tab=register&role=DRIVER" className="font-bold text-[#F57C00] dark:text-[#FF9800] hover:underline">
+                    <Link href="/login?tab=register&role=DRIVER" className="font-bold text-[#E05A00] dark:text-[#FF6B00] hover:underline">
                       Driver Partner Onboarding &rarr;
                     </Link>
                   </div>
@@ -1576,9 +1576,9 @@ function LoginForm() {
       {/* Forgot Password Modal */}
       {forgotModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 max-w-md w-full border border-[#E8E3DC] dark:border-slate-800 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-[#0F1F3D] dark:text-white">
                 Reset Account Password
               </h3>
               <button
@@ -1587,7 +1587,7 @@ function LoginForm() {
                   setForgotModalOpen(false);
                   setForgotSent(false);
                 }}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-1 rounded-lg text-slate-400 hover:text-[#5B6472] dark:hover:text-slate-200"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1612,7 +1612,7 @@ function LoginForm() {
                   value={resetCodeInput}
                   onChange={e => setResetCodeInput(e.target.value)}
                   placeholder="Enter 6-digit reset code"
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                 />
                 <input
                   type="password"
@@ -1621,7 +1621,7 @@ function LoginForm() {
                   value={resetNewPass}
                   onChange={e => setResetNewPass(e.target.value)}
                   placeholder="Enter new password (min 6 chars)"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                 />
                 <button
                   type="submit"
@@ -1632,7 +1632,7 @@ function LoginForm() {
               </form>
             ) : (
               <form onSubmit={handleForgotSubmit} className="space-y-3">
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-[#5B6472] dark:text-slate-400">
                   Enter your registered email address or mobile number and we will send you a link to reset your password.
                 </p>
                 <input
@@ -1641,11 +1641,11 @@ function LoginForm() {
                   value={forgotEmail}
                   onChange={e => setForgotEmail(e.target.value)}
                   placeholder="Enter email or mobile number"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold text-xs rounded-xl shadow-sm"
+                  className="w-full py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold text-xs rounded-xl shadow-sm"
                 >
                   Send Reset Link
                 </button>
@@ -1662,7 +1662,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="min-h-screen flex items-center justify-center bg-[#FAF8F5] dark:bg-slate-950">
           <div className="text-xs font-bold text-slate-500 animate-pulse">Loading PORTEX Authentication...</div>
         </div>
       }

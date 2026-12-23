@@ -33,7 +33,7 @@ export default function VehicleSelector({ selectedType, onSelect, distanceKm }: 
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-        <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <label className="text-xs font-bold uppercase tracking-wider text-[#5B6472] dark:text-slate-400">
           Available Portex Fleets ({VEHICLE_OPTIONS.length} Tiers)
         </label>
         <span className="text-[10px] sm:text-[11px] text-slate-400 flex items-center gap-1">
@@ -53,7 +53,7 @@ export default function VehicleSelector({ selectedType, onSelect, distanceKm }: 
               className={`relative p-3 sm:p-4 rounded-2xl border cursor-pointer transition-all duration-200 flex flex-col justify-between ${
                 isSelected
                   ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 shadow-lg ring-2 ring-emerald-500/80 -translate-y-0.5'
-                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md'
+                  : 'border-[#E8E3DC] dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md'
               }`}
             >
               {v.badge && (
@@ -74,33 +74,33 @@ export default function VehicleSelector({ selectedType, onSelect, distanceKm }: 
                     className={`p-2 sm:p-2.5 rounded-xl transition-colors ${
                       isSelected
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        : 'bg-[#F4F1EC] dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {getIcon(v.type)}
                   </div>
                   <div className="text-right">
-                    <span className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                    <span className="text-base sm:text-lg font-black text-[#0F1F3D] dark:text-white">
                       ₹{estimatedFare}
                     </span>
                     <span className="text-[9px] sm:text-[10px] text-slate-400 block -mt-0.5">Est. Total</span>
                   </div>
                 </div>
 
-                <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white mt-2.5 leading-tight">
+                <h4 className="font-bold text-xs sm:text-sm text-[#0F1F3D] dark:text-white mt-2.5 leading-tight">
                   {v.name}
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1 sm:line-clamp-2">
+                <p className="text-[11px] text-[#5B6472] dark:text-slate-400 mt-1 line-clamp-1 sm:line-clamp-2">
                   {v.tagline}
                 </p>
               </div>
 
               <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 space-y-1 text-[10px] sm:text-[11px]">
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                <div className="flex items-center justify-between text-[#5B6472] dark:text-slate-400">
                   <span>Max Payload</span>
                   <strong className="text-slate-900 dark:text-slate-200">&le; {v.maxWeightKg} kg</strong>
                 </div>
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 hidden sm:flex">
+                <div className="flex items-center justify-between text-[#5B6472] dark:text-slate-400 hidden sm:flex">
                   <span>Cargo Box</span>
                   <span className="font-mono text-slate-700 dark:text-slate-300">{v.dimensions}</span>
                 </div>

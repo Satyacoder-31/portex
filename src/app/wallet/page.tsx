@@ -76,16 +76,16 @@ export default function WalletPage() {
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-black text-slate-900 dark:text-white">PORTEX Wallet</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <h1 className="text-xl font-black text-[#0F1F3D] dark:text-white">PORTEX Wallet</h1>
+          <p className="text-xs text-[#5B6472] dark:text-slate-400">
             Used for the one-time ₹{CHAT_UNLOCK_FEE} negotiation unlock fee after {CHAT_FREE_MESSAGES} free messages per side.
           </p>
         </div>
         <Link
           href="/negotiations"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-slate-100"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 text-xs font-bold text-slate-800 dark:text-slate-100"
         >
-          <MessageSquare className="w-4 h-4 text-[#FF9800]" /> Negotiations
+          <MessageSquare className="w-4 h-4 text-[#FF6B00]" /> Negotiations
         </Link>
       </div>
 
@@ -94,12 +94,12 @@ export default function WalletPage() {
           <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" /> Loading wallet…
         </div>
       ) : error && transactions.length === 0 && balance === 0 ? (
-        <div className="p-8 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-center space-y-3">
+        <div className="p-8 rounded-3xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 text-center space-y-3">
           <Wallet className="w-8 h-8 mx-auto text-emerald-500" />
           <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{error}</p>
           <Link
             href="/login"
-            className="inline-flex px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] text-xs font-black"
+            className="inline-flex px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white text-xs font-black"
           >
             Sign in
           </Link>
@@ -107,7 +107,7 @@ export default function WalletPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0B1424] via-[#101D32] to-[#17263B] text-white border border-[#FF9800]/30 shadow-lg shadow-[#0B1424]/25">
+            <div className="p-5 rounded-3xl bg-gradient-to-br from-[#0F1F3D] via-[#162642] to-[#1F3152] text-white border border-[#FF6B00]/30 shadow-lg shadow-[#0F1F3D]/25">
               <span className="text-[10px] font-black uppercase tracking-wider text-white/70">Available Balance</span>
               <div className="text-3xl font-black mt-1">₹{balance.toLocaleString('en-IN')}</div>
               <p className="text-[10px] text-white/70 mt-1">
@@ -115,7 +115,7 @@ export default function WalletPage() {
               </p>
             </div>
 
-            <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-3">
+            <div className="p-5 rounded-3xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 space-y-3">
               <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">Add Money</span>
               <div className="flex flex-wrap gap-2">
                 {[100, 500, 1000, 2000].map(v => (
@@ -125,8 +125,8 @@ export default function WalletPage() {
                     onClick={() => setAmount(v)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-black border transition-colors cursor-pointer ${
                       amount === v
-                        ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]/40'
-                        : 'bg-slate-50 dark:bg-zinc-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-zinc-700'
+                        ? 'bg-[#FF6B00] text-white border-[#FF6B00]/40'
+                        : 'bg-[#FAF8F5] dark:bg-zinc-800 text-slate-700 dark:text-slate-200 border-[#E8E3DC] dark:border-zinc-700'
                     }`}
                   >
                     ₹{v}
@@ -140,7 +140,7 @@ export default function WalletPage() {
                   max={50000}
                   value={amount}
                   onChange={e => setAmount(Number(e.target.value) || 0)}
-                  className="w-28 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                  className="w-28 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-800 border border-[#E8E3DC] dark:border-zinc-700 text-xs font-mono text-[#0F1F3D] dark:text-white"
                 />
                 <button
                   type="button"
@@ -159,8 +159,8 @@ export default function WalletPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+          <div className="rounded-3xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 overflow-hidden">
+            <div className="px-5 py-3 border-b border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
               <span className="text-xs font-black text-slate-800 dark:text-slate-100">Transactions</span>
               <span className="text-[10px] text-slate-400">{transactions.length} entries</span>
             </div>

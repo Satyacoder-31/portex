@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -504,7 +504,7 @@ export default function FullInteractiveMap({
           },
           paint: {
             'text-color': '#ffffff',
-            'text-halo-color': '#0B1424',
+            'text-halo-color': '#0F1F3D',
             'text-halo-width': 1.5,
           },
         });
@@ -787,7 +787,7 @@ export default function FullInteractiveMap({
       el.className = 'relative flex items-center justify-center pointer-events-none';
       el.innerHTML = `
         <div class="w-10 h-10 rounded-full bg-blue-500/30 animate-ping absolute"></div>
-        <div class="w-4 h-4 rounded-full bg-blue-500 border-[2.5px] border-white shadow-lg shadow-[#FF9800]/70"></div>
+        <div class="w-4 h-4 rounded-full bg-blue-500 border-[2.5px] border-white shadow-lg shadow-[#FF6B00]/70"></div>
       `;
       userMarkerRef.current = new Marker({ element: el, anchor: 'center' })
         .setLngLat([userLocation.lng, userLocation.lat])
@@ -815,8 +815,8 @@ export default function FullInteractiveMap({
       inner.className = 'relative flex items-center justify-center transition-transform duration-300';
       inner.innerHTML = `
         <div data-vehicle-variant="overview" class="relative flex items-center justify-center">
-          <div class="w-9 h-9 rounded-full bg-[#FF9800]/25 animate-ping absolute"></div>
-          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#FF9800] to-[#F57C00] border-2 border-white shadow-xl flex items-center justify-center text-[#0B1424]">
+          <div class="w-9 h-9 rounded-full bg-[#FF6B00]/25 animate-ping absolute"></div>
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#FF6B00] to-[#E05A00] border-2 border-white shadow-xl flex items-center justify-center text-white">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5">
               <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
             </svg>
@@ -922,7 +922,7 @@ export default function FullInteractiveMap({
     }
 
     if (routeOrigin) addPin(routeOrigin, 'A', 'bg-emerald-500');
-    routeWaypoints.forEach((wp, i) => addPin(wp, `${i + 1}`, 'bg-[#FF9800] text-[#0B1424]'));
+    routeWaypoints.forEach((wp, i) => addPin(wp, `${i + 1}`, 'bg-[#FF6B00] text-white'));
     if (routeDestination) addPin(routeDestination, 'B', 'bg-rose-500');
   }, [routeOrigin, routeDestination, routeWaypoints, navigating, destinationLabel]);
 
@@ -962,5 +962,5 @@ export default function FullInteractiveMap({
   }, [mapActionSignal, is3DEnabled, routes, activeRouteIdx, navigating]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  return <div ref={containerRef} className="w-full h-full bg-[#0B1424]" />;
+  return <div ref={containerRef} className="w-full h-full bg-[#0F1F3D]" />;
 }

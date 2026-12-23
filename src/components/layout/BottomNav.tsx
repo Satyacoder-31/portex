@@ -49,7 +49,7 @@ export default function BottomNav() {
   if (pathname === '/chat') return null;
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0B1424]/95 backdrop-blur-2xl border-t border-[#17263B] px-3 py-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-2xl">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#0F1F3D]/95 backdrop-blur-2xl border-t border-[#E8E3DC] dark:border-[#1F3152] px-3 py-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(15,31,61,0.08)]">
       <div className="flex items-center justify-around">
         {navItems.map(item => {
           const Icon = item.icon;
@@ -63,10 +63,10 @@ export default function BottomNav() {
                 className="flex flex-col items-center -mt-5 group"
                 aria-label="Deliver Something"
               >
-                <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-[#F57C00] via-[#FF9800] to-[#FFB52E] text-[#0B1424] flex items-center justify-center shadow-lg shadow-[#FF9800]/30 group-active:scale-95 transition-all border-2 border-[#0B1424]">
-                  <Icon className="w-6 h-6 stroke-[2.5]" />
+                <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-[#E05A00] via-[#FF6B00] to-[#FF8A2B] text-white flex items-center justify-center shadow-lg shadow-[#FF6B00]/35 group-active:scale-95 transition-all border-2 border-white dark:border-[#0F1F3D]">
+                  <Icon className="w-6 h-6 stroke-[2.4]" />
                 </div>
-                <span className="text-[10px] font-black text-[#FF9800] mt-1">
+                <span className="text-[10px] font-bold text-[#E05A00] dark:text-[#FF8A2B] mt-1">
                   {item.label}
                 </span>
               </Link>
@@ -79,21 +79,21 @@ export default function BottomNav() {
               href={item.href}
               className={`flex flex-col items-center relative py-1 px-2.5 rounded-xl transition-all ${
                 isActive
-                  ? 'text-[#FF9800] font-black'
-                  : 'text-[#B7C2D0] hover:text-white'
+                  ? 'text-[#FF6B00] font-bold'
+                  : 'text-[#5B6472] dark:text-[#B7C2D0] hover:text-[#0F1F3D] dark:hover:text-white'
               }`}
             >
               <div className="relative">
-                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+                <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.4]' : 'stroke-2'}`} />
                 {item.badge && item.badge > 0 ? (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 bg-[#FF9800] text-[#0B1424] text-[9px] font-black rounded-full flex items-center justify-center shadow-sm">
+                  <span className="absolute -top-1 -right-2 w-4 h-4 bg-[#FF6B00] text-white text-[9px] font-black rounded-full flex items-center justify-center shadow-sm">
                     {item.badge}
                   </span>
                 ) : null}
               </div>
               <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
               {isActive && (
-                <span className="w-1.5 h-1 rounded-full bg-[#FF9800] mt-0.5" />
+                <span className="w-1.5 h-1 rounded-full bg-[#FF6B00] mt-0.5" />
               )}
             </Link>
           );

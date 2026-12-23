@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Route as RouteIcon } from 'lucide-react';
@@ -143,7 +143,7 @@ export default function LiveMap({
         {/* Compact Bottom Driver Overlay */}
         <div className="mt-2 p-3 sm:px-4 rounded-2xl bg-slate-900/95 border border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF9800] to-[#F57C00] flex items-center justify-center text-[#0B1424] font-black text-xs shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF6B00] to-[#E05A00] flex items-center justify-center text-white font-black text-xs shrink-0">
               {driverName
                 .split(' ')
                 .map(w => w[0])

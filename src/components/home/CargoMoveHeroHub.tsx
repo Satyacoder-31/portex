@@ -93,7 +93,7 @@ const NINE_SERVICES = [
     href: '/deliver?vehicle=TATA_ACE_MINI_TRUCK&cat=Commercial%20Goods',
     badge: 'Weather Safe',
     icon: Package,
-    accent: 'from-[#FF9800] to-[#F57C00]',
+    accent: 'from-[#FF6B00] to-[#E05A00]',
   },
   {
     key: 'PICKUP_8FT',
@@ -103,7 +103,7 @@ const NINE_SERVICES = [
     href: '/deliver?vehicle=PICKUP_8FT',
     badge: '8ft Bed',
     icon: Truck,
-    accent: 'from-[#FF9800] to-[#FF9800]',
+    accent: 'from-[#FF6B00] to-[#FF6B00]',
   },
   {
     key: 'HEAVY_COMMERCIAL',
@@ -373,7 +373,7 @@ export default function CargoMoveHeroHub() {
             <Truck className="w-3.5 h-3.5" />
             <span>SECTION 1 &bull; PORTEX CARGO LOGISTICS</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F1F3D] dark:text-white">
             PORTEX{' '}
             <span className="bg-gradient-to-r from-sky-600 to-teal-600 dark:from-sky-400 dark:to-teal-300 bg-clip-text text-transparent">
               Cargo
@@ -425,7 +425,7 @@ export default function CargoMoveHeroHub() {
         <form
           ref={formContainerRef}
           onSubmit={handleQuickEstimate}
-          className="lg:col-span-8 bg-gradient-to-b from-white/95 to-sky-50/70 dark:from-slate-900/80 dark:to-slate-950/90 border border-sky-100 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3"
+          className="lg:col-span-8 bg-[#FAF8F5] dark:from-slate-900/80 dark:to-slate-950/90 dark:bg-gradient-to-b border border-[#E8E3DC] dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
@@ -617,7 +617,7 @@ export default function CargoMoveHeroHub() {
               </Link>
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-sky-500/20 cursor-pointer transition-all"
+                className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-sky-500/20 cursor-pointer transition-all"
               >
                 <span>Check Live Fare &amp; Book</span>
                 <ArrowRight className="w-4 h-4" />
@@ -627,7 +627,7 @@ export default function CargoMoveHeroHub() {
         </form>
 
         {/* Active Delivery / Recent Bookings Summary Card */}
-        <div className="lg:col-span-4 bg-gradient-to-b from-white/95 to-teal-50/60 dark:from-slate-900/80 dark:to-slate-950/90 border border-sky-100 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-4 bg-[#FFF7EE] dark:bg-gradient-to-b dark:from-slate-900/80 dark:to-slate-950/90 border border-[#FFD7B5] dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
           {activeTrip ? (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
@@ -716,7 +716,7 @@ export default function CargoMoveHeroHub() {
               <Link
                 key={service.key}
                 href={service.href}
-                className="group p-3.5 rounded-2xl bg-gradient-to-b from-white to-sky-50/70 dark:from-slate-900/90 dark:to-[#111c26] hover:border-sky-400/70 border border-sky-100/90 dark:border-slate-800 hover:shadow-md hover:shadow-sky-500/10 transition-all flex items-center gap-3.5"
+                className="group p-3.5 rounded-2xl bg-white dark:bg-[#162642] hover:border-[#FF6B00]/60 border border-[#E8E3DC] dark:border-slate-800 hover:shadow-md hover:shadow-[#FF6B00]/8 transition-all flex items-center gap-3.5"
               >
                 <div
                   className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500/15 to-teal-500/15 dark:from-sky-500/20 dark:to-teal-500/20 border border-sky-200/60 dark:border-sky-700/40 text-sky-700 dark:text-sky-300 flex items-center justify-center flex-shrink-0 group-hover:from-sky-600 group-hover:to-teal-600 group-hover:text-white group-hover:border-transparent transition-all"
@@ -746,7 +746,7 @@ export default function CargoMoveHeroHub() {
       </div>
 
       {/* Quick Promotional Enterprise Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-[#0B1424] via-[#101D32] to-[#17263B] border border-[#17263B]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white shadow-sm">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0F1F3D] via-[#162642] to-[#1F3152] border border-[#1F3152]/40 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-teal-400 text-slate-950 flex items-center justify-center font-black flex-shrink-0">
             <Sparkles className="w-5 h-5" />

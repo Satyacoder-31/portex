@@ -153,7 +153,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="bg-[#F5F7FA] dark:bg-[#0B1424] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 w-full max-w-full overflow-x-hidden">
+    <div className="bg-[#FAF8F5] dark:bg-[#0F1F3D] text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200 w-full max-w-full overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-6 sm:space-y-8 w-full max-w-full overflow-x-hidden">
         {/* 1. DRIVER PARTNER VIEW */}
         {isLoggedIn && userRole === 'DRIVER' && <DriverHomeView />}
@@ -169,41 +169,41 @@ export default function HomePage() {
            ======================================================== */}
         {(!isLoggedIn || !userRole || userRole === 'BUYER' || userRole === 'ADMIN') && (
           <>
-            {/* Editorial Minimalist Centered Showcase (CHICX-inspired silhouette for PORTEX) */}
-            <section className="relative rounded-[2rem] bg-gradient-to-b from-white via-[#EEF2F7] to-sky-50/70 dark:from-[#12141e] dark:via-[#151828] dark:to-[#0f1722] border border-slate-200/90 dark:border-[#17263B] pt-8 sm:pt-12 px-4 sm:px-8 pb-0 overflow-hidden shadow-xs transition-colors">
-              <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-[540px] h-[220px] rounded-full bg-gradient-to-r from-[#FFB52E]/20 via-sky-500/15 to-teal-500/15 blur-3xl" />
+            {/* Editorial Minimalist Centered Showcase (Warm Daylight Reference) */}
+            <section className="relative rounded-[2rem] bg-gradient-to-br from-[#FFF5EA] via-[#FFF9F2] to-white dark:from-[#162642] dark:via-[#122038] dark:to-[#0F1F3D] border border-[#E8E3DC] dark:border-[#1F3152] pt-8 sm:pt-12 px-4 sm:px-8 pb-0 overflow-hidden shadow-[0_4px_20px_-6px_rgba(15,31,61,0.06)] transition-colors">
+              <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[560px] h-[220px] rounded-full bg-gradient-to-r from-[#FF6B00]/12 via-[#FF8A2B]/10 to-amber-200/15 blur-3xl" />
               <div className="relative max-w-3xl mx-auto text-center space-y-4">
-                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-slate-200/80 dark:border-[#FF9800]/30 bg-gradient-to-r from-[#FFB52E]/20 via-sky-500/10 to-teal-500/10 text-[11px] font-semibold text-[#F57C00] dark:text-[#FFB52E]">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#FFD7B5] dark:border-[#FF6B00]/30 bg-[#FFF1E5] dark:bg-[#FF6B00]/15 text-[11px] font-bold text-[#E05A00] dark:text-[#FF8A2B]">
                   Dual Logistics &amp; Verified Escrow Platform
                 </span>
 
-                <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.12]">
+                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F1F3D] dark:text-white leading-[1.12]">
                   Where cargo moves fast,
                   <br className="hidden sm:inline" />{' '}
-                  <span className="bg-gradient-to-r from-[#FF9800] via-sky-600 to-teal-600 dark:from-[#FFB52E]/20 dark:via-sky-300 dark:to-teal-300 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#FF6B00] to-[#E05A00] bg-clip-text text-transparent">
                     local trade flourishes
                   </span>
                 </h1>
 
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#5B6472] dark:text-zinc-400 max-w-xl mx-auto leading-relaxed">
                   Uniting on-demand mini trucks, 2-wheelers &amp; fleet dispatch on{' '}
-                  <strong className="text-slate-900 dark:text-white">PORTEX Cargo</strong> with verified escrow shopping on{' '}
-                  <strong className="text-slate-900 dark:text-white">PORTEX TradeSquare</strong>.
+                  <strong className="text-[#0F1F3D] dark:text-white">PORTEX Cargo</strong> with verified escrow shopping on{' '}
+                  <strong className="text-[#0F1F3D] dark:text-white">PORTEX TradeSquare</strong>.
                 </p>
 
                 <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
                   <a
                     href="#pillar-cargomove"
-                    className="inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-[#0B1424] via-[#101D32] to-[#17263B] hover:from-[#101D32] hover:to-[#0B1424] dark:from-[#FF9800] dark:via-[#FFB52E] dark:to-[#F57C00] text-white dark:text-[#0B1424] pl-5 pr-1.5 py-1.5 text-xs font-bold shadow-md shadow-[#FF9800]/15 transition-all"
+                    className="inline-flex items-center gap-3 rounded-full bg-[#FF6B00] hover:bg-[#E05A00] text-white pl-5 pr-1.5 py-1.5 text-xs font-bold shadow-[0_6px_18px_-4px_rgba(255,107,0,0.38)] transition-all"
                   >
                     <span>Book PORTEX Cargo</span>
-                    <span className="w-7 h-7 rounded-full bg-white text-slate-900 flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-full bg-white text-[#FF6B00] flex items-center justify-center">
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </a>
                   <a
                     href="#pillar-tradesquare"
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-[#17263B]/60 bg-gradient-to-r from-white to-[#EEF2F7] dark:from-zinc-900 dark:to-[#0B1424] hover:from-[#EEF2F7] hover:to-[#EEF2F7] text-slate-800 dark:text-zinc-200 px-5 py-2.5 text-xs font-semibold transition-all"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#E8E3DC] dark:border-[#1F3152] bg-white dark:bg-[#162642] hover:border-[#FF6B00]/60 hover:bg-[#FFF1E5] text-[#0F1F3D] dark:text-zinc-200 px-5 py-2.5 text-xs font-bold transition-all shadow-xs"
                   >
                     <span>Explore TradeSquare</span>
                   </a>
@@ -216,7 +216,7 @@ export default function HomePage() {
                   type="button"
                   aria-label="Previous showcase item"
                   onClick={() => setArchShift(s => s - 1)}
-                  className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white items-center justify-center shadow-md hover:scale-105 cursor-pointer"
+                  className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-300 dark:border-zinc-700 text-[#0F1F3D] dark:text-white items-center justify-center shadow-md hover:scale-105 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
@@ -224,7 +224,7 @@ export default function HomePage() {
                   type="button"
                   aria-label="Next showcase item"
                   onClick={() => setArchShift(s => s + 1)}
-                  className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white items-center justify-center shadow-md hover:scale-105 cursor-pointer"
+                  className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/90 dark:bg-zinc-900/90 border border-slate-300 dark:border-zinc-700 text-[#0F1F3D] dark:text-white items-center justify-center shadow-md hover:scale-105 cursor-pointer"
                 >
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -236,7 +236,7 @@ export default function HomePage() {
                       <Link
                         key={item.id}
                         href={item.href}
-                        className={`group relative overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-100 dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${isCenter
+                        className={`group relative overflow-hidden border border-[#E8E3DC] dark:border-zinc-800 bg-[#F4F1EC] dark:bg-zinc-900 transition-transform duration-300 hover:-translate-y-1 ${isCenter
                           ? '-mx-4 sm:mx-0 rounded-t-2xl sm:rounded-t-[160px] border-x-0 sm:border-x h-72 sm:h-64 col-span-2 sm:col-span-1'
                           : idx >= 3
                             ? 'hidden sm:block rounded-t-[160px] h-44 sm:h-52'
@@ -250,7 +250,7 @@ export default function HomePage() {
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                         <div className="absolute inset-x-3 bottom-3 text-center space-y-0.5">
-                          <span className="inline-block px-2 py-0.5 rounded-full bg-white/90 dark:bg-black/75 text-slate-900 dark:text-white text-[10px] font-bold">
+                          <span className="inline-block px-2 py-0.5 rounded-full bg-white/90 dark:bg-black/75 text-[#0F1F3D] dark:text-white text-[10px] font-bold">
                             {item.tag}
                           </span>
                           <div className="text-xs font-bold text-white truncate">{item.title}</div>
@@ -269,43 +269,43 @@ export default function HomePage() {
             <section className="space-y-3">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                 {/* BIG CARD 1: PORTEX CARGO */}
-                <div className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-sky-200/80 dark:border-sky-900/50 hover:border-teal-400/70 min-h-[260px] flex flex-col justify-between shadow-sm bg-gradient-to-br from-white via-sky-50/60 to-teal-50/75 dark:from-[#111520] dark:via-[#121d2b] dark:to-[#0e1f26]">
-                  <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-gradient-to-br from-sky-500/15 to-teal-500/15 blur-2xl" />
+                <div className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-[#E8E3DC] dark:border-[#1F3152] hover:border-[#FF6B00]/55 min-h-[260px] flex flex-col justify-between shadow-[0_2px_12px_-2px_rgba(15,31,61,0.05)] bg-gradient-to-br from-white via-white to-[#FFF5EA] dark:from-[#162642] dark:via-[#14233C] dark:to-[#0F1F3D]">
+                  <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-[#FF6B00]/10 blur-2xl" />
                   <div className="relative space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-sky-500/10 to-teal-500/10 border border-sky-200/80 dark:border-sky-500/30 text-sky-700 dark:text-sky-300 text-[11px] font-semibold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF1E5] dark:bg-[#FF6B00]/15 border border-[#FFD7B5] dark:border-[#FF6B00]/30 text-[#E05A00] dark:text-[#FF8A2B] text-[11px] font-bold uppercase tracking-wider">
                         <Truck className="w-3.5 h-3.5" />
                         <span>Goods &amp; Fleet Transportation</span>
                       </span>
-                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-900/80 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/50">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/40">
                         18-Min Arrival
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-none">
+                      <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F1F3D] dark:text-white leading-none">
                         PORTEX{' '}
-                        <span className="bg-gradient-to-r from-sky-600 to-teal-600 dark:from-sky-400 dark:to-teal-300 bg-clip-text text-transparent">
+                        <span className="text-[#FF6B00]">
                           Cargo
                         </span>
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-2.5 max-w-md leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#5B6472] dark:text-zinc-400 mt-2.5 max-w-md leading-relaxed">
                         On-demand 2-wheelers, mini trucks, 8ft pickups, 14ft commercial containers &amp; home packers with live GPS and GST billing.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                      <div className="p-2.5 rounded-xl bg-gradient-to-b from-white/95 to-sky-50/80 dark:from-slate-900/90 dark:to-slate-900/50 border border-sky-100 dark:border-slate-800">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">9 Services</div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400">Bikes to 3.5T</div>
+                      <div className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0F1F3D]/80 border border-[#E8E3DC] dark:border-[#1F3152]">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F3D] dark:text-white">9 Services</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">Bikes to 3.5T</div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-gradient-to-b from-white/95 to-sky-50/80 dark:from-slate-900/90 dark:to-slate-900/50 border border-sky-100 dark:border-slate-800">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Ola Maps</div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400">Live Routing</div>
+                      <div className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0F1F3D]/80 border border-[#E8E3DC] dark:border-[#1F3152]">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F3D] dark:text-white">Ola Maps</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">Live Routing</div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-gradient-to-b from-white/95 to-sky-50/80 dark:from-slate-900/90 dark:to-slate-900/50 border border-sky-100 dark:border-slate-800">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">OTP Lock</div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400">Verified Drop</div>
+                      <div className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0F1F3D]/80 border border-[#E8E3DC] dark:border-[#1F3152]">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F3D] dark:text-white">OTP Lock</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">Verified Drop</div>
                       </div>
                     </div>
                   </div>
@@ -317,7 +317,7 @@ export default function HomePage() {
                         e.stopPropagation();
                         setActivePillar('BOTH');
                       }}
-                      className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-sky-500/20 transition-all"
+                      className="px-5 py-2.5 rounded-full bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.34)] transition-all"
                     >
                       <span>Plan Route &amp; Check Fare</span>
                       <ArrowRight className="w-4 h-4" />
@@ -325,7 +325,7 @@ export default function HomePage() {
                     <Link
                       href="/deliver"
                       onClick={e => e.stopPropagation()}
-                      className="px-4 py-2.5 rounded-full bg-white/90 dark:bg-slate-900/80 hover:bg-sky-50 dark:hover:bg-slate-800 border border-sky-200 dark:border-slate-700 text-slate-800 dark:text-zinc-200 font-semibold text-xs sm:text-sm transition-colors"
+                      className="px-4 py-2.5 rounded-full bg-white dark:bg-[#0F1F3D] hover:bg-[#FFF1E5] dark:hover:bg-[#1F3152] border border-[#E8E3DC] dark:border-[#1F3152] text-[#0F1F3D] dark:text-zinc-200 font-bold text-xs sm:text-sm transition-colors"
                     >
                       Open Booking Desk
                     </Link>
@@ -333,43 +333,43 @@ export default function HomePage() {
                 </div>
 
                 {/* BIG CARD 2: PORTEX TRADESQUARE */}
-                <div className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-slate-200/80 dark:border-[#17263B] hover:border-[#FF9800]/60 min-h-[260px] flex flex-col justify-between shadow-sm bg-gradient-to-br from-white via-[#EEF2F7] to-[#EEF2F7] dark:from-[#101D32] dark:via-[#17263B] dark:to-[#0B1424]">
-                  <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-gradient-to-br from-[#FFB52E]/20 to-[#FFB52E]/20 blur-2xl" />
+                <div className="group relative rounded-3xl overflow-hidden p-6 sm:p-8 transition-all duration-200 border border-[#E8E3DC] dark:border-[#1F3152] hover:border-[#FF6B00]/55 min-h-[260px] flex flex-col justify-between shadow-[0_2px_12px_-2px_rgba(15,31,61,0.05)] bg-gradient-to-br from-white via-white to-[#FFF5EA] dark:from-[#162642] dark:via-[#14233C] dark:to-[#0F1F3D]">
+                  <div className="pointer-events-none absolute -top-12 -right-12 w-44 h-44 rounded-full bg-[#FF8A2B]/12 blur-2xl" />
                   <div className="relative space-y-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#FFB52E]/20 to-[#FFB52E]/20 border border-slate-200/80 dark:border-[#FF9800]/30 text-[#F57C00] dark:text-[#FFB52E] text-[11px] font-semibold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF1E5] dark:bg-[#FF6B00]/15 border border-[#FFD7B5] dark:border-[#FF6B00]/30 text-[#E05A00] dark:text-[#FF8A2B] text-[11px] font-bold uppercase tracking-wider">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>Verified Classifieds &amp; Escrow</span>
                       </span>
-                      <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-900/80 text-[#F57C00] dark:text-[#FFB52E] border border-slate-200/70 dark:border-[#17263B]/50">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF8F5] dark:bg-[#0F1F3D] text-[#0F1F3D] dark:text-[#FF8A2B] border border-[#E8E3DC] dark:border-[#1F3152]">
                         100% Buyer Shield
                       </span>
                     </div>
 
                     <div>
-                      <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-none">
+                      <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F1F3D] dark:text-white leading-none">
                         PORTEX{' '}
-                        <span className="bg-gradient-to-r from-[#FF9800] to-[#FF9800] dark:from-[#FFB52E]/20 dark:to-[#FFB52E]/20 bg-clip-text text-transparent">
+                        <span className="text-[#FF6B00]">
                           TradeSquare
                         </span>
                       </h2>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-2.5 max-w-md leading-relaxed">
+                      <p className="text-xs sm:text-sm text-[#5B6472] dark:text-zinc-400 mt-2.5 max-w-md leading-relaxed">
                         Buy &amp; sell inspected electronics, cars, bikes, furniture &amp; commercial gear locally with escrow safety and instant doorstep pickup.
                       </p>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-                      <div className="p-2.5 rounded-xl bg-gradient-to-b from-white/95 to-[#EEF2F7] dark:from-slate-900/90 dark:to-slate-900/50 border border-slate-200 dark:border-slate-800">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Escrow Hold</div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400">72-Hr Safe Pay</div>
+                      <div className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0F1F3D]/80 border border-[#E8E3DC] dark:border-[#1F3152]">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F3D] dark:text-white">Escrow Hold</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">72-Hr Safe Pay</div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-gradient-to-b from-white/95 to-[#EEF2F7] dark:from-slate-900/90 dark:to-slate-900/50 border border-slate-200 dark:border-slate-800">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">KYC Sellers</div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400">Zero Scams</div>
+                      <div className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0F1F3D]/80 border border-[#E8E3DC] dark:border-[#1F3152]">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F3D] dark:text-white">KYC Sellers</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">Zero Scams</div>
                       </div>
-                      <div className="p-2.5 rounded-xl bg-gradient-to-b from-white/95 to-[#EEF2F7] dark:from-slate-900/90 dark:to-slate-900/50 border border-slate-200 dark:border-slate-800">
-                        <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Free Ads</div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400">Sell in 30 Sec</div>
+                      <div className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0F1F3D]/80 border border-[#E8E3DC] dark:border-[#1F3152]">
+                        <div className="text-xs sm:text-sm font-bold text-[#0F1F3D] dark:text-white">Free Ads</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">Sell in 30 Sec</div>
                       </div>
                     </div>
                   </div>
@@ -381,7 +381,7 @@ export default function HomePage() {
                         e.stopPropagation();
                         setActivePillar('BOTH');
                       }}
-                      className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-md shadow-[#FF9800]/20 transition-all"
+                      className="px-5 py-2.5 rounded-full bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_6px_18px_-4px_rgba(255,107,0,0.34)] transition-all"
                     >
                       <span>Browse Verified Deals</span>
                       <ArrowRight className="w-4 h-4" />
@@ -389,7 +389,7 @@ export default function HomePage() {
                     <Link
                       href="/sell"
                       onClick={e => e.stopPropagation()}
-                      className="px-4 py-2.5 rounded-full bg-white/90 dark:bg-slate-900/80 hover:bg-[#EEF2F7] dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-zinc-200 font-semibold text-xs sm:text-sm transition-colors"
+                      className="px-4 py-2.5 rounded-full bg-white dark:bg-[#0F1F3D] hover:bg-[#FFF1E5] dark:hover:bg-[#1F3152] border border-[#E8E3DC] dark:border-[#1F3152] text-[#0F1F3D] dark:text-zinc-200 font-bold text-xs sm:text-sm transition-colors"
                     >
                       + Post Free Listing
                     </Link>
@@ -402,7 +402,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setActivePillar('BOTH')}
-                    className="px-5 py-2 rounded-full bg-gradient-to-r from-slate-900 to-[#101D32] border border-[#FF9800]/40 text-white text-xs font-semibold cursor-pointer hover:from-[#FF9800] hover:to-teal-700 transition-all"
+                    className="px-5 py-2 rounded-full bg-gradient-to-r from-slate-900 to-[#162642] border border-[#FF6B00]/40 text-white text-xs font-semibold cursor-pointer hover:from-[#FF6B00] hover:to-teal-700 transition-all"
                   >
                     Showing {activePillar === 'CARGOMOVE' ? 'PORTEX Cargo' : 'PORTEX TradeSquare'} Only &bull; Click to Show Both Sections
                   </button>
@@ -417,30 +417,30 @@ export default function HomePage() {
             {(activePillar === 'BOTH' || activePillar === 'TRADESQUARE') && (
               <section
                 id="pillar-tradesquare"
-                className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-[#EEF2F7] to-[#EEF2F7] dark:from-[#131420] dark:via-[#17162a] dark:to-[#111927] border border-slate-200/80 dark:border-[#17263B] p-5 sm:p-8 space-y-6 shadow-sm"
+                className="relative overflow-hidden rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-[#1F3152] p-5 sm:p-8 space-y-6 shadow-[0_2px_12px_-2px_rgba(15,31,61,0.05)]"
               >
-                <div className="pointer-events-none absolute -top-16 -right-16 w-72 h-72 rounded-full bg-gradient-to-br from-[#FFB52E]/20 via-[#FFB52E]/20 to-sky-500/15 blur-3xl" />
+                <div className="pointer-events-none absolute -top-16 -right-16 w-72 h-72 rounded-full bg-[#FF6B00]/8 blur-3xl" />
                 {/* Cohesive TradeSquare Editorial Header */}
-                <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-slate-200 dark:border-[#17263B]">
+                <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#E8E3DC] dark:border-[#1F3152]">
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#FFB52E]/20 to-[#FFB52E]/20 border border-slate-200/80 dark:border-[#FF9800]/25 text-[11px] font-semibold text-[#F57C00] dark:text-[#FFB52E] tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF1E5] dark:bg-[#FF6B00]/15 border border-[#FFD7B5] dark:border-[#FF6B00]/25 text-[11px] font-bold text-[#E05A00] dark:text-[#FF8A2B] tracking-wide">
                         <Sparkles className="w-3.5 h-3.5" />
                         <span>SECTION 2 &bull; PORTEX TRADESQUARE EXCHANGE</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-sky-500/10 to-teal-500/10 border border-sky-200/70 dark:border-sky-500/25 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-700/40 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                         Escrow Hold &bull; Starts ₹99
                       </span>
                     </div>
 
-                    <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight text-slate-900 dark:text-white">
+                    <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-[#0F1F3D] dark:text-white">
                       PORTEX{' '}
-                      <span className="bg-gradient-to-r from-[#FF9800] via-[#FF9800] to-sky-600 dark:from-[#FFB52E]/20 dark:via-[#FFB52E]/20 dark:to-sky-400 bg-clip-text text-transparent">
+                      <span className="text-[#FF6B00]">
                         TradeSquare
                       </span>{' '}
                       &bull; Verified Deals
                     </h2>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#5B6472] dark:text-zinc-400 leading-relaxed">
                       Discover hand-inspected cars, laptops, furniture, and commercial equipment near you with 72-hour escrow protection and doorstep PORTEX Cargo pickup.
                     </p>
                   </div>
@@ -452,7 +452,7 @@ export default function HomePage() {
                       disabled={isVerifiedUnlocked}
                       className={`px-4 py-2.5 rounded-full font-semibold text-xs sm:text-sm transition-all flex items-center gap-1.5 cursor-pointer border ${isVerifiedUnlocked
                         ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-transparent shadow-sm cursor-default'
-                        : 'bg-gradient-to-r from-white to-[#EEF2F7] dark:from-slate-900 dark:to-[#0B1424] hover:from-[#EEF2F7] hover:to-[#EEF2F7] text-[#F57C00] dark:text-[#FFB52E] border-slate-200 dark:border-[#17263B]/60'
+                        : 'bg-gradient-to-r from-white to-[#F4F1EC] dark:from-slate-900 dark:to-[#0F1F3D] hover:from-[#F4F1EC] hover:to-[#F4F1EC] text-[#E05A00] dark:text-[#FF8A2B] border-[#E8E3DC] dark:border-[#1F3152]/60'
                         }`}
                     >
                       {isVerifiedUnlocked ? (
@@ -470,7 +470,7 @@ export default function HomePage() {
 
                     <Link
                       href="/marketplace?verified=true"
-                      className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-semibold text-xs sm:text-sm shadow-md shadow-[#FF9800]/20 transition-all flex items-center gap-1.5"
+                      className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-semibold text-xs sm:text-sm shadow-md shadow-[#FF6B00]/20 transition-all flex items-center gap-1.5"
                     >
                       <span>Explore Verified Deals</span>
                       <ArrowRight className="w-4 h-4" />
@@ -478,7 +478,7 @@ export default function HomePage() {
 
                     <Link
                       href="/sell"
-                      className="px-4 py-2.5 rounded-full bg-gradient-to-r from-slate-100 to-[#EEF2F7] dark:from-zinc-900 dark:to-[#0B1424] hover:from-[#FFB52E]/20 hover:to-[#FFB52E]/20 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 font-semibold text-xs sm:text-sm border border-slate-200/70 dark:border-zinc-800 transition-all"
+                      className="px-4 py-2.5 rounded-full bg-gradient-to-r from-slate-100 to-[#F4F1EC] dark:from-zinc-900 dark:to-[#0F1F3D] hover:from-[#FF8A2B]/20 hover:to-[#FF8A2B]/20 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 font-semibold text-xs sm:text-sm border border-[#E8E3DC] dark:border-zinc-800 transition-all"
                     >
                       + Post Free Listing
                     </Link>
@@ -488,12 +488,12 @@ export default function HomePage() {
                 {/* Gradient Categories Grid */}
                 <div className="relative space-y-3 w-full max-w-full overflow-hidden">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white tracking-tight">
+                    <h3 className="text-sm sm:text-base font-bold text-[#0F1F3D] dark:text-white tracking-tight">
                       Explore Categories
                     </h3>
                     <Link
                       href="/marketplace"
-                      className="text-xs font-semibold text-[#F57C00] dark:text-[#FFB52E] hover:text-[#142033] dark:hover:text-white flex items-center gap-1 transition-colors"
+                      className="text-xs font-semibold text-[#E05A00] dark:text-[#FF8A2B] hover:text-[#0F1F3D] dark:hover:text-white flex items-center gap-1 transition-colors"
                     >
                       <span>See all categories</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -507,12 +507,12 @@ export default function HomePage() {
                         <Link
                           key={item.id}
                           href={item.slug === 'all' ? '/marketplace' : `/marketplace?cat=${item.slug}`}
-                          className="group flex flex-col items-center p-2 sm:p-3.5 rounded-2xl bg-gradient-to-b from-white via-white to-[#EEF2F7] dark:from-[#101D32] dark:via-[#101D32] dark:to-[#0B1424] border border-slate-200/90 dark:border-[#17263B] hover:border-[#FF9800]/60 hover:shadow-md hover:shadow-[#FF9800]/10 transition-all text-center w-full min-w-0 overflow-hidden"
+                          className="group flex flex-col items-center p-2 sm:p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-[#0F1F3D] border border-[#E8E3DC] dark:border-[#1F3152] hover:bg-[#FFF1E5] hover:border-[#FF6B00]/55 hover:shadow-sm transition-all text-center w-full min-w-0 overflow-hidden"
                         >
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center mb-1.5 bg-gradient-to-br from-[#FF9800]/15 via-[#FFB52E]/15 to-[#17263B]/10 dark:from-[#FF9800]/20 dark:via-[#FFB52E]/15 dark:to-[#17263B]/60 border border-slate-200/60 dark:border-[#17263B] text-[#F57C00] dark:text-[#FFB52E] group-hover:from-[#FF9800] group-hover:to-[#F57C00] group-hover:text-[#0B1424] group-hover:border-transparent transition-all flex-shrink-0">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center mb-1.5 bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-[#1F3152] text-[#0F1F3D] dark:text-[#FF8A2B] group-hover:bg-[#FF6B00] group-hover:text-white group-hover:border-[#FF6B00] transition-all flex-shrink-0">
                             <Icon className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.9]" />
                           </div>
-                          <span className="text-[10px] sm:text-xs font-semibold text-slate-700 dark:text-zinc-300 group-hover:text-[#F57C00] dark:group-hover:text-white transition-colors truncate w-full px-0.5">
+                          <span className="text-[10px] sm:text-xs font-semibold text-[#0F1F3D] dark:text-zinc-300 group-hover:text-[#E05A00] dark:group-hover:text-white transition-colors truncate w-full px-0.5">
                             {item.name}
                           </span>
                         </Link>
@@ -522,14 +522,14 @@ export default function HomePage() {
                 </div>
 
                 {/* Recommended for you Listings Grid */}
-                <div className="relative space-y-4 pt-2 border-t border-slate-200 dark:border-[#17263B]">
+                <div className="relative space-y-4 pt-2 border-t border-[#E8E3DC] dark:border-[#1F3152]">
                   <div className="flex items-center justify-between pt-2">
-                    <span className="text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+                    <span className="text-base sm:text-xl font-bold text-[#0F1F3D] dark:text-white tracking-tight">
                       TradeSquare &bull; Recommended for you
                     </span>
                     <Link
                       href="/marketplace"
-                      className="text-xs font-semibold text-[#F57C00] dark:text-[#FFB52E] hover:text-[#142033] dark:hover:text-white transition-colors"
+                      className="text-xs font-semibold text-[#E05A00] dark:text-[#FF8A2B] hover:text-[#0F1F3D] dark:hover:text-white transition-colors"
                     >
                       View all
                     </Link>

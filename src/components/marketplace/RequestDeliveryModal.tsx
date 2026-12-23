@@ -315,18 +315,18 @@ export default function RequestDeliveryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#101D32] rounded-3xl shadow-2xl border border-[#FF9800]/30 overflow-hidden max-h-[92vh] flex flex-col text-slate-900 dark:text-white">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#162642] rounded-3xl shadow-2xl border border-[#FF6B00]/30 overflow-hidden max-h-[92vh] flex flex-col text-[#0F1F3D] dark:text-white">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between bg-slate-50 dark:bg-[#141724]">
+        <div className="px-6 py-4 border-b border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between bg-[#FAF8F5] dark:bg-[#141724]">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] border border-[#FF9800]/20">
+            <div className="p-2 rounded-xl bg-[#FF6B00]/10 text-[#E05A00] dark:text-[#FF6B00] border border-[#FF6B00]/20">
               {fulfillmentMode === 'SELF_PICKUP' ? <Store className="w-5 h-5" /> : <Truck className="w-5 h-5" />}
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
+              <h3 className="font-bold text-[#0F1F3D] dark:text-white text-base">
                 Checkout &amp; Fulfillment Selection
               </h3>
-              <p className="text-xs text-slate-600 dark:text-zinc-400">
+              <p className="text-xs text-[#5B6472] dark:text-zinc-400">
                 Choose Self-Pickup or Integrated PORTEX Home Delivery with Escrow Protection
               </p>
             </div>
@@ -334,7 +334,7 @@ export default function RequestDeliveryModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-600 dark:text-zinc-400 hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#5B6472] dark:text-zinc-400 hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -349,20 +349,20 @@ export default function RequestDeliveryModal({
               onClick={() => setFulfillmentMode('SELF_PICKUP')}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                 fulfillmentMode === 'SELF_PICKUP'
-                  ? 'border-sky-400 bg-[#FF9800]/15 ring-1 ring-sky-400 shadow-lg'
-                  : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#FF9800]/50'
+                  ? 'border-sky-400 bg-[#FF6B00]/15 ring-1 ring-sky-400 shadow-lg'
+                  : 'border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-zinc-950/60 hover:border-[#FF6B00]/50'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FF9800]">
+                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-[#FF6B00]/15 text-[#E05A00] dark:text-[#FF6B00]">
                   Option A &bull; Free
                 </span>
                 {fulfillmentMode === 'SELF_PICKUP' && <CheckCircle2 className="w-4 h-4 text-sky-400" />}
               </div>
-              <div className="font-black text-xs text-slate-900 dark:text-white mt-2">
+              <div className="font-black text-xs text-[#0F1F3D] dark:text-white mt-2">
                 I&apos;ll collect the product myself
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-1">
+              <p className="text-[11px] text-[#5B6472] dark:text-zinc-400 mt-1">
                 Direct seller handover using a 4-digit confirmation code. No driver assigned.
               </p>
             </button>
@@ -372,8 +372,8 @@ export default function RequestDeliveryModal({
               onClick={() => setFulfillmentMode('PORTER_DELIVERY')}
               className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer ${
                 fulfillmentMode === 'PORTER_DELIVERY'
-                  ? 'border-sky-400 bg-[#FF9800]/15 ring-1 ring-sky-400 shadow-lg'
-                  : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#FF9800]/50'
+                  ? 'border-sky-400 bg-[#FF6B00]/15 ring-1 ring-sky-400 shadow-lg'
+                  : 'border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-zinc-950/60 hover:border-[#FF6B00]/50'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -382,17 +382,17 @@ export default function RequestDeliveryModal({
                 </span>
                 {fulfillmentMode === 'PORTER_DELIVERY' && <CheckCircle2 className="w-4 h-4 text-emerald-400" />}
               </div>
-              <div className="font-black text-xs text-slate-900 dark:text-white mt-2">
+              <div className="font-black text-xs text-[#0F1F3D] dark:text-white mt-2">
                 Deliver this product to my address
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-1">
+              <p className="text-[11px] text-[#5B6472] dark:text-zinc-400 mt-1">
                 Same PORTEX unified driver dispatch, live Ola Maps GPS tracking &amp; dual OTP security.
               </p>
             </button>
           </div>
 
           {/* Item Summary */}
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 flex items-center gap-3">
+          <div className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-800 flex items-center gap-3">
             <img
               src={listing.images[0]}
               alt={listing.title}
@@ -400,24 +400,24 @@ export default function RequestDeliveryModal({
                 (e.currentTarget as HTMLImageElement).src =
                   'https://images.unsplash.com/photo-1589384267710-7a170981ca78?auto=format&fit=crop&w=400&q=80';
               }}
-              className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-slate-200 dark:border-zinc-800"
+              className="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-[#E8E3DC] dark:border-zinc-800"
             />
             <div className="flex-1 min-w-0">
               <h4 className="font-semibold text-xs text-slate-900 dark:text-zinc-100 truncate">{listing.title}</h4>
-              <div className="text-[11px] text-slate-600 dark:text-zinc-400 flex items-center gap-3 mt-1 flex-wrap">
+              <div className="text-[11px] text-[#5B6472] dark:text-zinc-400 flex items-center gap-3 mt-1 flex-wrap">
                 <span>Weight: <strong className="text-slate-800 dark:text-zinc-200">{listing.weightKg} kg</strong></span>
                 <span>Dim: <strong className="text-slate-800 dark:text-zinc-200">{listing.dimensions}</strong></span>
                 <span>
-                  Item Price: <strong className="text-[#F57C00] dark:text-[#FF9800] font-bold">₹{effectiveProductPrice.toLocaleString('en-IN')}</strong>
+                  Item Price: <strong className="text-[#E05A00] dark:text-[#FF6B00] font-bold">₹{effectiveProductPrice.toLocaleString('en-IN')}</strong>
                 </span>
               </div>
             </div>
           </div>
 
           {/* Seller Pickup Location */}
-          <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#F57C00] dark:text-[#FF9800]">
-              <span className="w-2 h-2 rounded-full bg-[#FF9800]" />
+          <div className="p-3.5 rounded-2xl border border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-zinc-950/60 space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#E05A00] dark:text-[#FF6B00]">
+              <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
               <span>SELLER PICKUP LOCATION ({listing.sellerName})</span>
             </div>
             <p className="text-xs text-slate-700 dark:text-zinc-300 pl-4 font-medium">
@@ -433,16 +433,16 @@ export default function RequestDeliveryModal({
           {/* PORTER HOME DELIVERY DETAILS */}
           {fulfillmentMode === 'PORTER_DELIVERY' && (
             <>
-              <div className="p-3.5 rounded-2xl border border-[#FF9800]/30 bg-[#FF9800]/5 space-y-2.5 relative">
+              <div className="p-3.5 rounded-2xl border border-[#FF6B00]/30 bg-[#FF6B00]/5 space-y-2.5 relative">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#F57C00] dark:text-[#FFB52E]">
-                    <span className="w-2 h-2 rounded-full bg-[#FF9800]" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#E05A00] dark:text-[#FF8A2B]">
+                    <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
                     <span>DROP DESTINATION (Your Delivery Address)</span>
                   </div>
                   <button
                     type="button"
                     onClick={useCurrentGps}
-                    className="text-[11px] font-bold text-[#F57C00] dark:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-[#E05A00] dark:text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <LocateFixed className="w-3.5 h-3.5" /> Use My GPS
                   </button>
@@ -453,11 +453,11 @@ export default function RequestDeliveryModal({
                   value={dropAddress}
                   onChange={e => handleSearchDrop(e.target.value)}
                   placeholder="Search delivery address via Ola Maps..."
-                  className="w-full text-xs font-medium bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-xl p-2.5 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-sky-400"
+                  className="w-full text-xs font-medium bg-white dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-800 rounded-xl p-2.5 text-slate-900 dark:text-zinc-100 focus:outline-none focus:border-sky-400"
                 />
 
                 {(searchingPlace || suggestions.length > 0) && (
-                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-slate-200 dark:border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-[#FF9800]/30 dark:divide-zinc-800">
+                  <div className="absolute left-3 right-3 top-20 z-30 rounded-2xl bg-white dark:bg-[#151828] border border-[#E8E3DC] dark:border-zinc-700 shadow-2xl max-h-44 overflow-y-auto divide-y divide-[#FF6B00]/30 dark:divide-zinc-800">
                     {searchingPlace && (
                       <div className="p-2.5 text-[11px] text-slate-500 flex items-center gap-1.5">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" /> Searching Ola Maps...
@@ -468,10 +468,10 @@ export default function RequestDeliveryModal({
                         key={s.placeId}
                         type="button"
                         onClick={() => selectDropSuggestion(s)}
-                        className="w-full px-3 py-2 text-left hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 text-xs text-slate-900 dark:text-white cursor-pointer"
+                        className="w-full px-3 py-2 text-left hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 text-xs text-[#0F1F3D] dark:text-white cursor-pointer"
                       >
                         <div className="font-bold truncate">{s.name}</div>
-                        <div className="text-[10px] text-slate-600 dark:text-zinc-400 truncate">{s.address}</div>
+                        <div className="text-[10px] text-[#5B6472] dark:text-zinc-400 truncate">{s.address}</div>
                       </button>
                     ))}
                   </div>
@@ -483,14 +483,14 @@ export default function RequestDeliveryModal({
                     value={contactPhone}
                     onChange={e => setContactPhone(e.target.value)}
                     placeholder="Buyer Receiver Phone"
-                    className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
+                    className="bg-white dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
                   />
                   <input
                     type="text"
                     value={specialInstructions}
                     onChange={e => setSpecialInstructions(e.target.value)}
                     placeholder="Instructions for driver..."
-                    className="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
+                    className="bg-white dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-zinc-200"
                   />
                 </div>
               </div>
@@ -498,7 +498,7 @@ export default function RequestDeliveryModal({
               {/* Compatible Fleet Selection based on Listing Weight + Dimensions */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 block">
+                  <label className="text-xs font-bold uppercase tracking-wider text-[#5B6472] dark:text-zinc-400 block">
                     Matched Porter Vehicle ({listing.weightKg}kg &bull; {listing.dimensions})
                   </label>
                   {quoting && <span className="text-[11px] text-sky-400 animate-pulse">Calculating quote...</span>}
@@ -512,22 +512,22 @@ export default function RequestDeliveryModal({
                       onClick={() => q.isCompatible && setSelectedVehicleType(q.vehicle.type)}
                       className={`p-3 rounded-2xl border text-left transition-all relative ${
                         selectedVehicleType === q.vehicle.type
-                          ? 'border-sky-400 bg-[#FF9800]/15 shadow-lg ring-1 ring-sky-400 cursor-pointer'
+                          ? 'border-sky-400 bg-[#FF6B00]/15 shadow-lg ring-1 ring-sky-400 cursor-pointer'
                           : !q.isCompatible
-                          ? 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/30 opacity-45 cursor-not-allowed'
-                          : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 hover:border-[#FF9800]/50 cursor-pointer'
+                          ? 'border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-zinc-950/30 opacity-45 cursor-not-allowed'
+                          : 'border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-zinc-950/60 hover:border-[#FF6B00]/50 cursor-pointer'
                       }`}
                     >
                       {q.isRecommended && q.isCompatible && (
-                        <span className="absolute -top-2 right-2 text-[9px] font-black bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] px-2 py-0.5 rounded-full shadow-sm">
+                        <span className="absolute -top-2 right-2 text-[9px] font-black bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white px-2 py-0.5 rounded-full shadow-sm">
                           Recommended Fit
                         </span>
                       )}
-                      <div className="font-bold text-xs text-slate-900 dark:text-white">{q.vehicle.name}</div>
-                      <div className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5">
+                      <div className="font-bold text-xs text-[#0F1F3D] dark:text-white">{q.vehicle.name}</div>
+                      <div className="text-[10px] text-[#5B6472] dark:text-zinc-400 mt-0.5">
                         {q.isCompatible ? `Max ${q.vehicle.maxPayloadKg} kg (${q.vehicle.dimensionsLabel})` : q.compatibilityReason}
                       </div>
-                      <div className="text-xs font-black text-[#F57C00] dark:text-[#FF9800] mt-1">
+                      <div className="text-xs font-black text-[#E05A00] dark:text-[#FF6B00] mt-1">
                         ₹{Math.round(q.pricing.totalAmount)} Logistics Fare
                       </div>
                     </button>
@@ -539,7 +539,7 @@ export default function RequestDeliveryModal({
 
           {/* Choose Payment Method */}
           <div>
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 mb-2 block">
+            <label className="text-xs font-bold uppercase tracking-wider text-[#5B6472] dark:text-zinc-400 mb-2 block">
               {codOnly ? 'Payment Method (Negotiated Deal — COD Only)' : 'Payment Method (Escrow Protected)'}
             </label>
             {codOnly ? (
@@ -549,10 +549,10 @@ export default function RequestDeliveryModal({
                     <Banknote className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-black text-slate-900 dark:text-white">
+                    <div className="text-xs font-black text-[#0F1F3D] dark:text-white">
                       Cash on Delivery (COD Only)
                     </div>
-                    <div className="text-[10px] text-slate-600 dark:text-zinc-400">
+                    <div className="text-[10px] text-[#5B6472] dark:text-zinc-400">
                       Locked to COD for negotiated marketplace deals · Pay on handover/drop
                     </div>
                   </div>
@@ -576,15 +576,15 @@ export default function RequestDeliveryModal({
                     onClick={() => setPaymentMethod(pm.id as any)}
                     className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
                       paymentMethod === pm.id
-                        ? 'border-sky-400 bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold ring-1 ring-sky-400'
-                        : 'border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
+                        ? 'border-sky-400 bg-[#FF6B00]/15 text-[#E05A00] dark:text-[#FF8A2B] font-bold ring-1 ring-sky-400'
+                        : 'border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 font-bold text-xs">
-                      <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-[#F57C00] dark:text-[#FF9800]" />
+                      <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-[#E05A00] dark:text-[#FF6B00]" />
                       <span>{pm.name}</span>
                     </div>
-                    <div className="text-[10px] text-slate-600 dark:text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
+                    <div className="text-[10px] text-[#5B6472] dark:text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
                   </button>
                 ))}
               </div>
@@ -596,7 +596,7 @@ export default function RequestDeliveryModal({
             <div className="space-y-1.5">
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Tag className="w-3.5 h-3.5 text-[#F57C00] dark:text-[#FF9800] absolute left-3 top-2.5" />
+                  <Tag className="w-3.5 h-3.5 text-[#E05A00] dark:text-[#FF6B00] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={promoInput}
@@ -608,7 +608,7 @@ export default function RequestDeliveryModal({
                       }
                     }}
                     placeholder="Delivery promo code (PORTEX50 / ELITE20)"
-                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-white"
+                    className="w-full pl-8 pr-8 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-700 text-xs font-mono text-[#0F1F3D] dark:text-white"
                   />
                   {(promoInput || appliedPromoCode) && (
                     <button
@@ -625,7 +625,7 @@ export default function RequestDeliveryModal({
                   type="button"
                   onClick={() => applyPromoCode()}
                   disabled={quoting}
-                  className="px-3.5 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] disabled:opacity-60 text-[#0B1424] text-xs font-bold cursor-pointer transition-colors"
+                  className="px-3.5 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] disabled:opacity-60 text-white text-xs font-bold cursor-pointer transition-colors"
                 >
                   Apply
                 </button>
@@ -645,18 +645,18 @@ export default function RequestDeliveryModal({
           )}
 
           {/* Total Breakdown */}
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white space-y-2 border border-[#FF9800]/25">
-            <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
+          <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-950 text-[#0F1F3D] dark:text-white space-y-2 border border-[#FF6B00]/25">
+            <div className="flex justify-between text-xs text-[#5B6472] dark:text-zinc-400">
               <span>Product Price (Held in Escrow)</span>
               <span>₹{effectiveProductPrice.toLocaleString('en-IN')}</span>
             </div>
-            <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
+            <div className="flex justify-between text-xs text-[#5B6472] dark:text-zinc-400">
               <span>Escrow Protection Fee (2.5%)</span>
               <span>₹{platformEscrowFee.toFixed(2)}</span>
             </div>
             {fulfillmentMode === 'PORTER_DELIVERY' ? (
               <>
-                <div className="flex justify-between text-xs text-slate-600 dark:text-zinc-400">
+                <div className="flex justify-between text-xs text-[#5B6472] dark:text-zinc-400">
                   <span>Porter Delivery ({distanceKm} km, ~{durationMins} min, incl. GST)</span>
                   <span>₹{deliveryFee.toFixed(2)}</span>
                 </div>
@@ -673,7 +673,7 @@ export default function RequestDeliveryModal({
                 <span>₹0.00 (Free)</span>
               </div>
             )}
-            <div className="pt-2 border-t border-slate-200 dark:border-zinc-800 flex justify-between font-black text-sm text-[#F57C00] dark:text-[#FF9800]">
+            <div className="pt-2 border-t border-[#E8E3DC] dark:border-zinc-800 flex justify-between font-black text-sm text-[#E05A00] dark:text-[#FF6B00]">
               <span>Total Checkout Amount</span>
               <span>₹{grandTotal.toLocaleString('en-IN')}</span>
             </div>
@@ -681,10 +681,10 @@ export default function RequestDeliveryModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-[#141724] flex items-center justify-between gap-2">
-          <div className="text-xs text-slate-600 dark:text-zinc-400">
+        <div className="px-6 py-4 border-t border-[#E8E3DC] dark:border-zinc-800 bg-[#FAF8F5] dark:bg-[#141724] flex items-center justify-between gap-2">
+          <div className="text-xs text-[#5B6472] dark:text-zinc-400">
             Fulfillment:{' '}
-            <strong className="text-[#F57C00] dark:text-[#FF9800]">
+            <strong className="text-[#E05A00] dark:text-[#FF6B00]">
               {fulfillmentMode === 'SELF_PICKUP' ? 'Self Pickup' : 'Porter Home Delivery'}
             </strong>
           </div>
@@ -692,7 +692,7 @@ export default function RequestDeliveryModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-zinc-400 rounded-xl cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-[#5B6472] dark:text-zinc-400 rounded-xl cursor-pointer"
             >
               Cancel
             </button>
@@ -700,7 +700,7 @@ export default function RequestDeliveryModal({
               type="button"
               onClick={handleConfirm}
               disabled={isSubmitting || (fulfillmentMode === 'PORTER_DELIVERY' && quoting)}
-              className="px-5 py-2.5 bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] text-xs font-black rounded-xl shadow-lg shadow-[#FF9800]/30 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-60"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white text-xs font-black rounded-xl shadow-lg shadow-[#FF6B00]/30 flex items-center gap-2 transition-all hover:scale-[1.02] cursor-pointer disabled:opacity-60"
             >
               <span>
                 {!isLoggedIn

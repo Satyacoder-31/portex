@@ -34,7 +34,7 @@ export default function LocationPermissionModal({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-md rounded-3xl bg-[#0e0e13] border-2 border-[#FF9800]/35 shadow-2xl overflow-hidden text-white">
+      <div className="w-full max-w-md rounded-3xl bg-[#0e0e13] border-2 border-[#FF6B00]/35 shadow-2xl overflow-hidden text-white">
         <div className="p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -42,7 +42,7 @@ export default function LocationPermissionModal({
                 className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
                   isDenied || isUnavailable
                     ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
-                    : 'bg-gradient-to-tr from-blue-500 to-cyan-400 text-white shadow-lg shadow-[#FF9800]/25'
+                    : 'bg-gradient-to-tr from-blue-500 to-cyan-400 text-white shadow-lg shadow-[#FF6B00]/25'
                 }`}
               >
                 {isDenied || isUnavailable ? (
@@ -91,7 +91,7 @@ export default function LocationPermissionModal({
                   <span>Detects your street address using Ola Reverse Geocoding</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#FF9800] shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-[#FF6B00] shrink-0" />
                   <span>Powers nearby shop distances &amp; live turn-by-turn navigation</span>
                 </div>
               </div>
@@ -100,7 +100,7 @@ export default function LocationPermissionModal({
                 <button
                   type="button"
                   onClick={onAllow}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs shadow-lg shadow-[#FF9800]/25 cursor-pointer transition-transform active:scale-95"
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black text-xs shadow-lg shadow-[#FF6B00]/25 cursor-pointer transition-transform active:scale-95"
                 >
                   Allow Location
                 </button>
@@ -136,7 +136,7 @@ export default function LocationPermissionModal({
                 <button
                   type="button"
                   onClick={onAllow}
-                  className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span>Retry Location</span>
@@ -168,7 +168,7 @@ export default function LocationPermissionModal({
                     onNotNow();
                     onManualSearchFocus();
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>Search Location Manually</span>

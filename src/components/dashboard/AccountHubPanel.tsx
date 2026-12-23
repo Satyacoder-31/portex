@@ -164,15 +164,15 @@ export default function AccountHubPanel() {
   };
 
   return (
-    <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white space-y-5 shadow-2xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-zinc-800 pb-4">
+    <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 text-[#0F1F3D] dark:text-white space-y-5 shadow-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E8E3DC] dark:border-zinc-800 pb-4">
         <div>
           <h3 className="text-base font-black">
             Account Security, Escrow Orders, Addresses, Alerts &amp; Membership
           </h3>
-          <p className="text-xs text-slate-600 dark:text-zinc-400">
+          <p className="text-xs text-[#5B6472] dark:text-zinc-400">
             Active Backend Sessions: <strong className="text-teal-600 dark:text-emerald-400">{activeSessions}</strong> &bull; Plan:{' '}
-            <strong className="text-[#F57C00] dark:text-[#FF9800]">{activeSub?.planName || 'Standard Free'}</strong>
+            <strong className="text-[#E05A00] dark:text-[#FF6B00]">{activeSub?.planName || 'Standard Free'}</strong>
           </p>
         </div>
 
@@ -188,7 +188,7 @@ export default function AccountHubPanel() {
           <button
             type="button"
             onClick={() => setConfirmDeleteOpen(prev => !prev)}
-            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-rose-950 border border-slate-200 dark:border-zinc-700 hover:border-rose-500/50 text-slate-600 dark:text-zinc-400 hover:text-rose-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 hover:bg-rose-950 border border-[#E8E3DC] dark:border-zinc-700 hover:border-rose-500/50 text-[#5B6472] dark:text-zinc-400 hover:text-rose-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete Account</span>
@@ -249,8 +249,8 @@ export default function AccountHubPanel() {
             onClick={() => setSection(t.id as any)}
             className={`px-3 py-2 rounded-xl border flex items-center gap-1.5 cursor-pointer ${
               section === t.id
-                ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-[#FF9800]/50 font-black'
-                : 'bg-slate-50 dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-zinc-600'
+                ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white border-[#FF6B00]/50 font-black'
+                : 'bg-[#FAF8F5] dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-[#E8E3DC] dark:border-zinc-800 hover:border-zinc-600'
             }`}
           >
             <t.Icon className="w-3.5 h-3.5" />
@@ -263,21 +263,21 @@ export default function AccountHubPanel() {
       {section === 'orders' && (
         <div className="space-y-3 text-xs">
           {orders.length === 0 ? (
-            <p className="text-slate-600 dark:text-zinc-400">
+            <p className="text-[#5B6472] dark:text-zinc-400">
               No marketplace escrow orders yet. Purchase an approved item to automatically trigger Escrow Hold + CargoMove Dispatch.
             </p>
           ) : (
             orders.map(ord => (
-              <div key={ord.id} className="p-4 rounded-2xl bg-slate-50/90 dark:bg-zinc-900/90 border border-slate-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={ord.id} className="p-4 rounded-2xl bg-slate-50/90 dark:bg-zinc-900/90 border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-[#F57C00] dark:text-[#FF9800]">#{ord.orderNumber}</span>
+                    <span className="font-mono font-black text-[#E05A00] dark:text-[#FF6B00]">#{ord.orderNumber}</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-teal-700 dark:text-emerald-300 text-[10px] font-bold">
                       {ord.escrowStatus}
                     </span>
                   </div>
-                  <p className="font-bold text-slate-900 dark:text-white mt-0.5">{ord.listingTitle}</p>
-                  <p className="text-[11px] text-slate-600 dark:text-zinc-400">
+                  <p className="font-bold text-[#0F1F3D] dark:text-white mt-0.5">{ord.listingTitle}</p>
+                  <p className="text-[11px] text-[#5B6472] dark:text-zinc-400">
                     Total: ₹{ord.totalAmount} (Delivery: ₹{ord.deliveryFee}) &bull; Payment: {ord.paymentStatus}
                   </p>
                 </div>
@@ -285,7 +285,7 @@ export default function AccountHubPanel() {
                   {ord.deliveryId && (
                     <Link
                       href={`/tracking/${ord.deliveryId}`}
-                      className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold"
+                      className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold"
                     >
                       Track Shipment
                     </Link>
@@ -344,7 +344,7 @@ export default function AccountHubPanel() {
               value={addrTag}
               onChange={e => setAddrTag(e.target.value)}
               placeholder="Tag (Home/Dock)"
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
             <input
               type="text"
@@ -352,27 +352,27 @@ export default function AccountHubPanel() {
               value={addrLine1}
               onChange={e => setAddrLine1(e.target.value)}
               placeholder="Full Street Address"
-              className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
             <input
               type="text"
               value={addrCity}
               onChange={e => setAddrCity(e.target.value)}
               placeholder="City"
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black flex items-center justify-center gap-1 cursor-pointer">
+            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black flex items-center justify-center gap-1 cursor-pointer">
               <Plus className="w-3.5 h-3.5" /> Save Address
             </button>
           </form>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {addresses.map(a => (
-              <div key={a.id} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+              <div key={a.id} className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-[#F57C00] dark:text-[#FF9800]">{a.tag}</span>
-                  <p className="font-bold text-slate-900 dark:text-white">{a.line1}</p>
-                  <p className="text-slate-600 dark:text-zinc-400">{a.city}, {a.pincode}</p>
+                  <span className="text-[10px] font-black uppercase text-[#E05A00] dark:text-[#FF6B00]">{a.tag}</span>
+                  <p className="font-bold text-[#0F1F3D] dark:text-white">{a.line1}</p>
+                  <p className="text-[#5B6472] dark:text-zinc-400">{a.city}, {a.pincode}</p>
                 </div>
                 <button
                   type="button"
@@ -384,7 +384,7 @@ export default function AccountHubPanel() {
                     });
                     loadAccountHub();
                   }}
-                  className="text-rose-400 p-1.5 hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 rounded-lg cursor-pointer"
+                  className="text-rose-400 p-1.5 hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 rounded-lg cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -401,7 +401,7 @@ export default function AccountHubPanel() {
             <select
               value={pmType}
               onChange={e => setPmType(e.target.value as any)}
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             >
               <option value="UPI">UPI ID</option>
               <option value="CARD">Card Token</option>
@@ -413,7 +413,7 @@ export default function AccountHubPanel() {
               value={pmLabel}
               onChange={e => setPmLabel(e.target.value)}
               placeholder="Label (e.g. Work HDFC UPI)"
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
             <input
               type="text"
@@ -421,20 +421,20 @@ export default function AccountHubPanel() {
               value={pmMasked}
               onChange={e => setPmMasked(e.target.value)}
               placeholder="Masked ID (****4242 or user@okicici)"
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer">
+            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer">
               Save Method
             </button>
           </form>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {paymentMethods.map(pm => (
-              <div key={pm.id} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+              <div key={pm.id} className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
                 <div>
                   <span className="text-[10px] font-black text-teal-600 dark:text-emerald-400 uppercase">{pm.type}</span>
-                  <p className="font-bold text-slate-900 dark:text-white">{pm.label}</p>
-                  <p className="text-slate-600 dark:text-zinc-400 font-mono">{pm.maskedValue}</p>
+                  <p className="font-bold text-[#0F1F3D] dark:text-white">{pm.label}</p>
+                  <p className="text-[#5B6472] dark:text-zinc-400 font-mono">{pm.maskedValue}</p>
                 </div>
                 <button
                   type="button"
@@ -459,8 +459,8 @@ export default function AccountHubPanel() {
       {/* Notifications & Preferences */}
       {section === 'notifications' && (
         <div className="space-y-4 text-xs">
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
-            <span className="font-bold text-slate-900 dark:text-white">Channel Preferences:</span>
+          <div className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-bold text-[#0F1F3D] dark:text-white">Channel Preferences:</span>
             {(['sms', 'email', 'push', 'whatsapp'] as const).map(ch => (
               <label key={ch} className="flex items-center gap-1.5 cursor-pointer uppercase">
                 <input
@@ -490,7 +490,7 @@ export default function AccountHubPanel() {
                 });
                 loadAccountHub();
               }}
-              className="px-3 py-1 rounded-xl bg-zinc-800 text-[#F57C00] dark:text-[#FFB52E] font-bold cursor-pointer"
+              className="px-3 py-1 rounded-xl bg-zinc-800 text-[#E05A00] dark:text-[#FF8A2B] font-bold cursor-pointer"
             >
               Mark All Read
             </button>
@@ -498,10 +498,10 @@ export default function AccountHubPanel() {
 
           <div className="space-y-2 max-h-64 overflow-y-auto">
             {notifications.map(n => (
-              <div key={n.id} className={`p-3 rounded-2xl border ${n.isRead ? 'bg-slate-50/50 dark:bg-zinc-900/50 border-slate-200 dark:border-zinc-800' : 'bg-[#FF9800]/10 border-[#FF9800]/40'}`}>
+              <div key={n.id} className={`p-3 rounded-2xl border ${n.isRead ? 'bg-slate-50/50 dark:bg-zinc-900/50 border-[#E8E3DC] dark:border-zinc-800' : 'bg-[#FF6B00]/10 border-[#FF6B00]/40'}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-slate-900 dark:text-white">{n.title}</span>
-                  <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-400">{n.channel} • {n.providerStatus}</span>
+                  <span className="font-bold text-[#0F1F3D] dark:text-white">{n.title}</span>
+                  <span className="text-[10px] font-mono text-[#5B6472] dark:text-zinc-400">{n.channel} • {n.providerStatus}</span>
                 </div>
                 <p className="text-slate-700 dark:text-zinc-300 mt-0.5">{n.message}</p>
               </div>
@@ -516,10 +516,10 @@ export default function AccountHubPanel() {
           {plans.map(plan => {
             const isCurrent = activeSub?.planCode === plan.code;
             return (
-              <div key={plan.code} className={`p-4 rounded-2xl border space-y-3 ${isCurrent ? 'bg-[#FF9800]/15 border-sky-400' : 'bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800'}`}>
+              <div key={plan.code} className={`p-4 rounded-2xl border space-y-3 ${isCurrent ? 'bg-[#FF6B00]/15 border-sky-400' : 'bg-[#FAF8F5] dark:bg-zinc-900 border-[#E8E3DC] dark:border-zinc-800'}`}>
                 <div className="flex items-center justify-between">
-                  <h4 className="font-black text-sm text-slate-900 dark:text-white">{plan.name}</h4>
-                  <span className="font-black text-[#F57C00] dark:text-[#FF9800] text-base">₹{plan.priceMonthly}/mo</span>
+                  <h4 className="font-black text-sm text-[#0F1F3D] dark:text-white">{plan.name}</h4>
+                  <span className="font-black text-[#E05A00] dark:text-[#FF6B00] text-base">₹{plan.priceMonthly}/mo</span>
                 </div>
                 <ul className="space-y-1 text-slate-700 dark:text-zinc-300">
                   {plan.benefits.map((b: string, i: number) => (
@@ -549,7 +549,7 @@ export default function AccountHubPanel() {
                   <button
                     type="button"
                     onClick={() => handleSubscribe(plan.code)}
-                    className="w-full py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black cursor-pointer"
+                    className="w-full py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black cursor-pointer"
                   >
                     Activate {plan.name}
                   </button>
@@ -564,10 +564,10 @@ export default function AccountHubPanel() {
       {section === 'referrals' && (
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-[#FF9800]/30">
-              <div className="text-slate-600 dark:text-zinc-400">Your Referral Code</div>
+            <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#FF6B00]/30">
+              <div className="text-[#5B6472] dark:text-zinc-400">Your Referral Code</div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <span className="text-lg font-black font-mono text-[#F57C00] dark:text-[#FF9800]">
+                <span className="text-lg font-black font-mono text-[#E05A00] dark:text-[#FF6B00]">
                   {referralData?.referralCode || 'PORTEX'}
                 </span>
                 <button
@@ -578,18 +578,18 @@ export default function AccountHubPanel() {
                       showToast('Referral code copied!');
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer"
                 >
                   Copy
                 </button>
               </div>
-              <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-2">
+              <p className="text-[11px] text-[#5B6472] dark:text-zinc-400 mt-2">
                 Earn ₹{referralData?.rewardConfig?.referralRewardInr || 75} + {referralData?.rewardConfig?.referralBonusPoints || 100} points when friends join.
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-emerald-500/30">
-              <div className="text-slate-600 dark:text-zinc-400">Loyalty Points Balance</div>
+            <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-emerald-500/30">
+              <div className="text-[#5B6472] dark:text-zinc-400">Loyalty Points Balance</div>
               <div className="text-xl font-black text-teal-600 dark:text-emerald-400 mt-1">
                 {referralData?.loyaltyPoints || 0} pts
               </div>
@@ -616,8 +616,8 @@ export default function AccountHubPanel() {
               </button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2">
-              <div className="text-slate-600 dark:text-zinc-400">Have a Friend&apos;s Referral Code?</div>
+            <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 space-y-2">
+              <div className="text-[#5B6472] dark:text-zinc-400">Have a Friend&apos;s Referral Code?</div>
               {referralData?.referredBy ? (
                 <div className="p-2 rounded-xl bg-emerald-500/15 text-teal-700 dark:text-emerald-300 font-bold">
                   Applied Code: {referralData.referredBy}
@@ -629,7 +629,7 @@ export default function AccountHubPanel() {
                     value={friendRefCode}
                     onChange={e => setFriendRefCode(e.target.value.toUpperCase())}
                     placeholder="e.g. KRISH99"
-                    className="flex-1 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700 font-mono"
+                    className="flex-1 px-3 py-1.5 rounded-xl bg-[#FAF8F5] dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-700 font-mono"
                   />
                   <button
                     type="button"
@@ -648,7 +648,7 @@ export default function AccountHubPanel() {
                       setFriendRefCode('');
                       loadAccountHub();
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-[#FF9800] text-[#0B1424] font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#FF6B00] text-white font-bold cursor-pointer"
                   >
                     Apply
                   </button>
@@ -659,10 +659,10 @@ export default function AccountHubPanel() {
 
           <div className="space-y-2">
             {(referralData?.transactions || []).map((tx: any) => (
-              <div key={tx.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+              <div key={tx.id} className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-slate-900 dark:text-white">{tx.referredUserName}</div>
-                  <div className="text-[11px] text-slate-600 dark:text-zinc-400">Code: {tx.referralCode}</div>
+                  <div className="font-bold text-[#0F1F3D] dark:text-white">{tx.referredUserName}</div>
+                  <div className="text-[11px] text-[#5B6472] dark:text-zinc-400">Code: {tx.referralCode}</div>
                 </div>
                 <div className="text-right text-teal-600 dark:text-emerald-400 font-black">
                   +₹{tx.rewardInr} &bull; +{tx.pointsAwarded} pts
@@ -699,7 +699,7 @@ export default function AccountHubPanel() {
               value={tktSubject}
               onChange={e => setTktSubject(e.target.value)}
               placeholder="Complaint / Support Subject"
-              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
             <input
               type="text"
@@ -707,19 +707,19 @@ export default function AccountHubPanel() {
               value={tktMessage}
               onChange={e => setTktMessage(e.target.value)}
               placeholder="Describe issue or booking ID..."
-              className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+              className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
             />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold cursor-pointer">
+            <button type="submit" className="px-3 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold cursor-pointer">
               Submit Ticket
             </button>
           </form>
 
           {tickets.map(t => (
-            <div key={t.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+            <div key={t.id} className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
               <div>
-                <span className="font-mono text-[#F57C00] dark:text-[#FF9800] font-bold">{t.id}</span>
-                <p className="font-bold text-slate-900 dark:text-white">{t.subject}</p>
-                <p className="text-slate-600 dark:text-zinc-400">{t.message}</p>
+                <span className="font-mono text-[#E05A00] dark:text-[#FF6B00] font-bold">{t.id}</span>
+                <p className="font-bold text-[#0F1F3D] dark:text-white">{t.subject}</p>
+                <p className="text-[#5B6472] dark:text-zinc-400">{t.message}</p>
               </div>
               <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-800 dark:text-zinc-200 font-bold text-[10px]">
                 {t.status}

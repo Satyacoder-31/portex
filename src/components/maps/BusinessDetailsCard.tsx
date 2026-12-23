@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import {
@@ -83,12 +83,12 @@ export default function BusinessDetailsCard({
   };
 
   return (
-    <div className="bg-[#0e0e14]/95 backdrop-blur-2xl border border-[#FF9800]/35 rounded-3xl shadow-2xl overflow-hidden text-white flex flex-col max-h-[68vh] sm:max-h-[75vh]">
+    <div className="bg-[#0e0e14]/95 backdrop-blur-2xl border border-[#FF6B00]/35 rounded-3xl shadow-2xl overflow-hidden text-white flex flex-col max-h-[68vh] sm:max-h-[75vh]">
       {/* Header */}
       <div className="p-4 sm:p-5 border-b border-zinc-800/80 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FF9800]/20 text-sky-300 border border-[#FF9800]/30">
+            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#FF6B00]/20 text-sky-300 border border-[#FF6B00]/30">
               {place.primaryCategory}
             </span>
             {place.openingHours?.openNow !== undefined && (
@@ -157,7 +157,7 @@ export default function BusinessDetailsCard({
           <button
             type="button"
             onClick={() => onGetDirections(place)}
-            className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#FF9800]/20 cursor-pointer"
+            className="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black text-xs flex items-center justify-center gap-2 shadow-lg shadow-[#FF6B00]/20 cursor-pointer"
           >
             <Navigation className="w-4 h-4" />
             <span>Get Directions</span>
@@ -188,7 +188,7 @@ export default function BusinessDetailsCard({
 
         {/* Save As Category Selector */}
         {showSaveOptions && (
-          <div className="p-3 rounded-2xl bg-zinc-900/90 border border-[#FF9800]/30 space-y-2">
+          <div className="p-3 rounded-2xl bg-zinc-900/90 border border-[#FF6B00]/30 space-y-2">
             <span className="text-[11px] font-bold text-sky-300 block">Save location as:</span>
             <div className="grid grid-cols-4 gap-1.5">
               {(['Home', 'Work', 'Favourite', 'Custom'] as const).map(lbl => (
@@ -199,7 +199,7 @@ export default function BusinessDetailsCard({
                     onSavePlace(place, lbl);
                     setShowSaveOptions(false);
                   }}
-                  className="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-[#FF9800] hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
+                  className="py-1.5 px-2 rounded-xl bg-zinc-800 hover:bg-[#FF6B00] hover:text-white text-[11px] font-bold transition-colors cursor-pointer"
                 >
                   {lbl}
                 </button>

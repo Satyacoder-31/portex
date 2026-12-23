@@ -2,41 +2,55 @@
 
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+@theme inline {
+  --font-sans: var(--font-geist-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
 @layer base {
   :root {
-    /* Official PORTEX Color Identity — Navy + White + Mango Orange */
-    --portex-navy-deep: #0B1424;
-    --portex-navy-dark: #101D32;
-    --portex-navy-surface: #17263B;
-    --portex-orange: #FF9800;
-    --portex-orange-deep: #F57C00;
-    --portex-gold: #FFB52E;
+    /* PORTEX Unified Warm Daylight Identity — Warm White + Mango Orange + Dark Navy */
+    --portex-navy-deep: #0F1F3D;
+    --portex-navy-dark: #162642;
+    --portex-navy-surface: #1F3152;
+    --portex-orange: #FF6B00;
+    --portex-orange-deep: #E05A00;
+    --portex-gold: #FF8A2B;
+    --portex-orange-soft: #FFF1E5;
+    --portex-orange-border: #FFD7B5;
 
-    --portex-bg-main: #F5F7FA;
+    --portex-bg-main: #FAF8F5;
     --portex-bg-card: #FFFFFF;
-    --portex-bg-secondary: #EEF2F7;
-    --portex-bg-dark: #0B1424;
+    --portex-bg-secondary: #F4F1EC;
+    --portex-bg-cream: #FFF5EA;
+    --portex-bg-dark: #0F1F3D;
+    --portex-border-light: #E8E3DC;
 
-    --portex-text-light-primary: #142033;
-    --portex-text-light-secondary: #64748B;
+    --portex-text-light-primary: #0F1F3D;
+    --portex-text-light-secondary: #5B6472;
     --portex-text-dark-primary: #FFFFFF;
     --portex-text-dark-secondary: #B7C2D0;
 
-    --portex-success: #16A36A;
-    --portex-warning: #E9A23B;
-    --portex-danger: #DC4545;
-    --portex-info: #2878D0;
+    --portex-success: #10B981;
+    --portex-warning: #F59E0B;
+    --portex-danger: #EF4444;
+    --portex-info: #2563EB;
 
-    /* Legacy variable aliases mapped to official PORTEX tokens */
-    --brand-accent: #FF9800;
-    --brand-sky: #2878D0;
-    --brand-teal: #16A36A;
-    --brand-glow: rgba(255, 152, 0, 0.28);
-    --brand-black: #0B1424;
-    --brand-black-surface: #101D32;
-    --brand-black-card: #17263B;
-    --brand-black-border: #1E314D;
-    --brand-border: rgba(23, 38, 59, 0.16);
+    /* Soft Daylight Shadows */
+    --portex-shadow-card: 0 2px 10px -2px rgba(15, 31, 61, 0.05), 0 1px 3px rgba(15, 31, 61, 0.04);
+    --portex-shadow-hover: 0 12px 28px -8px rgba(15, 31, 61, 0.10), 0 4px 10px -4px rgba(255, 107, 0, 0.10);
+    --portex-shadow-cta: 0 6px 18px -4px rgba(255, 107, 0, 0.34);
+
+    /* Legacy variable aliases mapped to unified reference tokens */
+    --brand-accent: #FF6B00;
+    --brand-sky: #2563EB;
+    --brand-teal: #10B981;
+    --brand-glow: rgba(255, 107, 0, 0.24);
+    --brand-black: #0F1F3D;
+    --brand-black-surface: #162642;
+    --brand-black-card: #1F3152;
+    --brand-black-border: #263A5C;
+    --brand-border: #E8E3DC;
   }
 
   *,
@@ -54,6 +68,8 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: none;
     touch-action: pan-y;
+    font-family: var(--font-geist-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.01em;
   }
 
   html:not(.dark),
@@ -68,6 +84,26 @@
     color-scheme: dark;
     background-color: var(--portex-navy-deep);
     color: var(--portex-text-dark-primary);
+  }
+
+  /* Unified warm border & typography consistency across all pages */
+  html:not(.dark) h1,
+  html:not(.dark) h2,
+  html:not(.dark) h3 {
+    letter-spacing: -0.02em;
+  }
+
+  html:not(.dark) table thead th {
+    background-color: #F4F1EC;
+    color: #0F1F3D;
+    border-color: #E8E3DC;
+  }
+
+  html:not(.dark) input:focus-visible,
+  html:not(.dark) select:focus-visible,
+  html:not(.dark) textarea:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(255, 107, 0, 0.28);
   }
 
   main,
@@ -87,7 +123,7 @@
   }
 }
 
-/* PORTEX Navy & Mango Orange Scrollbars */
+/* Warm Mango Orange Scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -98,55 +134,60 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 152, 0, 0.35);
+  background: rgba(255, 107, 0, 0.30);
   border-radius: 9999px;
-  border: 1px solid rgba(11, 20, 36, 0.15);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #FF9800;
+  background: #FF6B00;
 }
 
-/* Navy Glassmorphism Helpers */
+/* Daylight & Dark Glassmorphism Helpers */
 .glass-panel {
-  background: rgba(16, 29, 50, 0.90);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 152, 0, 0.22);
+  border: 1px solid #E8E3DC;
+  box-shadow: var(--portex-shadow-card);
+}
+
+.dark .glass-panel {
+  background: rgba(22, 38, 66, 0.90);
+  border: 1px solid rgba(255, 107, 0, 0.22);
 }
 
 .glass-panel-dark {
-  background: rgba(11, 20, 36, 0.95);
+  background: rgba(15, 31, 61, 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(23, 38, 59, 0.9);
+  border: 1px solid rgba(31, 49, 82, 0.9);
 }
 
 /* Accent Glow & Border Helpers */
 .gold-glow {
-  box-shadow: 0 0 25px -4px rgba(255, 152, 0, 0.32);
+  box-shadow: 0 0 24px -4px rgba(255, 107, 0, 0.28);
 }
 
 .gold-glow-subtle {
-  box-shadow: 0 0 15px -3px rgba(255, 152, 0, 0.2);
+  box-shadow: 0 0 14px -3px rgba(255, 107, 0, 0.18);
 }
 
 .gold-border {
-  border: 1px solid rgba(255, 152, 0, 0.32);
+  border: 1px solid rgba(255, 107, 0, 0.32);
 }
 
 .gold-gradient-btn {
-  background: linear-gradient(135deg, #FF9800 0%, #FFB52E 50%, #F57C00 100%);
-  color: #0B1424;
-  font-weight: 800;
-  box-shadow: 0 4px 18px 0 rgba(255, 152, 0, 0.28);
+  background: linear-gradient(135deg, #FF6B00 0%, #FF8A2B 55%, #E05A00 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: var(--portex-shadow-cta);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .gold-gradient-btn:hover {
-  filter: brightness(1.06);
+  filter: brightness(1.04);
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px 0 rgba(245, 124, 0, 0.38);
+  box-shadow: 0 10px 24px -4px rgba(255, 107, 0, 0.40);
 }
 
 /* Radar pulse animation for live driver matching */
@@ -166,28 +207,28 @@
   animation: radar-ping-gold 2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-/* Mango Orange -> Golden Highlight gradient text */
+/* Mango Orange gradient text */
 .gradient-text {
-  background: linear-gradient(135deg, #FF9800 0%, #FFB52E 60%, #F57C00 100%);
+  background: linear-gradient(135deg, #FF6B00 0%, #E05A00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .gradient-text-electric {
-  background: linear-gradient(135deg, #FF9800 0%, #FFB52E 55%, #F57C00 100%);
+  background: linear-gradient(135deg, #FF6B00 0%, #FF8A2B 55%, #E05A00 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Subtle card hover elevation */
+/* Subtle warm card hover elevation */
 .card-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 32px -8px rgba(11, 20, 36, 0.22), 0 0 18px -5px rgba(255, 152, 0, 0.25);
-  border-color: rgba(255, 152, 0, 0.45);
+  transform: translateY(-2px);
+  box-shadow: var(--portex-shadow-hover);
+  border-color: rgba(255, 107, 0, 0.45);
 }
 
 /* Route dash animation on map */
@@ -202,7 +243,7 @@
   animation: dash 1.5s linear infinite;
 }
 
-/* Official Navy + Mango Orange Sell Button Ring */
+/* Official Mango Orange + Dark Navy Sell Button Ring */
 .sell-button-ring {
-  background: conic-gradient(from 225deg, #0B1424 0%, #FF9800 40%, #FFB52E 70%, #0B1424 100%);
+  background: conic-gradient(from 225deg, #0F1F3D 0%, #FF6B00 40%, #FF8A2B 70%, #0F1F3D 100%);
 }

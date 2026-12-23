@@ -143,13 +143,13 @@ export default function GoogleAccountChooserModal() {
       case 'SELLER':
         return {
           label: 'Seller',
-          color: 'bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] border-[#FF9800]/20',
+          color: 'bg-[#FF6B00]/10 text-[#E05A00] dark:text-[#FF6B00] border-[#FF6B00]/20',
           icon: ShoppingBag,
         };
       case 'DRIVER':
         return {
           label: 'Driver Partner',
-          color: 'bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FF9800] border-[#FF9800]/20',
+          color: 'bg-[#FF6B00]/10 text-[#E05A00] dark:text-[#FF6B00] border-[#FF6B00]/20',
           icon: Truck,
         };
       case 'BUYER':
@@ -164,7 +164,7 @@ export default function GoogleAccountChooserModal() {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-[#E8E3DC] dark:border-slate-800 overflow-hidden">
         
         {/* Google-Style Top Progress Bar while Authenticating */}
         {selectedLoadingId && (
@@ -176,14 +176,14 @@ export default function GoogleAccountChooserModal() {
         {/* Modal Header */}
         <div className="p-6 pb-4 flex items-start justify-between border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-[#FAF8F5] dark:bg-slate-800 border border-[#E8E3DC] dark:border-slate-700 flex items-center justify-center shadow-sm">
               <GoogleLogo className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-black text-slate-900 dark:text-white">
+              <h2 className="text-base font-black text-[#0F1F3D] dark:text-white">
                 {isAddingNew ? 'Add Google Account' : 'Choose an account'}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#5B6472] dark:text-slate-400">
                 to continue to <span className="font-bold text-blue-600 dark:text-blue-400">Portex</span>
               </p>
             </div>
@@ -192,7 +192,7 @@ export default function GoogleAccountChooserModal() {
           <button
             type="button"
             onClick={closeGoogleChooser}
-            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-[#F4F1EC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Close Google sign-in"
           >
             <X className="w-5 h-5" />
@@ -209,7 +209,7 @@ export default function GoogleAccountChooserModal() {
               </div>
 
               {/* List of Google Accounts */}
-              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 rounded-2xl border border-[#E8E3DC] dark:border-slate-800 overflow-hidden">
                 {googleAccounts.map(account => {
                   const isCurrent = currentUser?.id === account.id || currentUser?.email === account.email;
                   const roleBadge = getRoleBadge(account.role);
@@ -227,7 +227,7 @@ export default function GoogleAccountChooserModal() {
                           <img
                             src={account.avatar}
                             alt={account.name}
-                            className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700"
+                            className="w-10 h-10 rounded-full object-cover border border-[#E8E3DC] dark:border-slate-700"
                           />
                           <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center shadow-xs">
                             <GoogleLogo className="w-3 h-3" />
@@ -236,7 +236,7 @@ export default function GoogleAccountChooserModal() {
 
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            <h4 className="text-xs font-bold text-[#0F1F3D] dark:text-white truncate">
                               {account.name}
                             </h4>
                             {isCurrent && (
@@ -245,7 +245,7 @@ export default function GoogleAccountChooserModal() {
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <p className="text-[11px] text-[#5B6472] dark:text-slate-400 truncate">
                             {account.email}
                           </p>
                           <div className="mt-1 flex items-center gap-1">
@@ -261,7 +261,7 @@ export default function GoogleAccountChooserModal() {
 
                       <div className="flex items-center gap-1">
                         {isLoading ? (
-                          <div className="w-5 h-5 border-2 border-[#FF9800] border-t-transparent rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-[#FF6B00] border-t-transparent rounded-full animate-spin" />
                         ) : isCurrent ? (
                           <div className="w-7 h-7 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                             <Check className="w-4 h-4 stroke-[3]" />
@@ -315,7 +315,7 @@ export default function GoogleAccountChooserModal() {
                   placeholder="e.g. Rahul Sharma"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                 />
               </div>
 
@@ -329,7 +329,7 @@ export default function GoogleAccountChooserModal() {
                   placeholder="e.g. rahul.sharma@gmail.com"
                   value={newEmail}
                   onChange={e => setNewEmail(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                 />
               </div>
 
@@ -340,7 +340,7 @@ export default function GoogleAccountChooserModal() {
                 <select
                   value={newRole}
                   onChange={e => setNewRole(e.target.value as UserRole)}
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                 >
                   <option value="BUYER">Buyer — Shop &amp; send parcels</option>
                   <option value="SELLER">Seller — Marketplace store &amp; UPI payouts</option>
@@ -358,7 +358,7 @@ export default function GoogleAccountChooserModal() {
                   value={newCity}
                   onChange={e => setNewCity(e.target.value)}
                   placeholder="e.g. Lucknow, Delhi NCR, Kanpur"
-                  className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white"
+                  className="w-full px-3 py-2 text-xs rounded-xl bg-[#FAF8F5] dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[#0F1F3D] dark:text-white"
                 />
               </div>
 
@@ -366,14 +366,14 @@ export default function GoogleAccountChooserModal() {
                 <button
                   type="button"
                   onClick={() => setIsAddingNew(false)}
-                  className="flex-1 py-2.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="flex-1 py-2.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-[#F4F1EC] dark:hover:bg-slate-800 transition-colors"
                 >
                   Back to List
                 </button>
                 <button
                   type="submit"
                   disabled={selectedLoadingId === 'new'}
-                  className="flex-1 py-2.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl shadow-md shadow-[#FF9800]/25 flex items-center justify-center gap-2 transition-all"
+                  className="flex-1 py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] text-white text-xs font-bold rounded-xl shadow-md shadow-[#FF6B00]/25 flex items-center justify-center gap-2 transition-all"
                 >
                   {selectedLoadingId === 'new' ? (
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -390,7 +390,7 @@ export default function GoogleAccountChooserModal() {
         </div>
 
         {/* Modal Footer Note */}
-        <div className="p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 text-center space-y-1">
+        <div className="p-4 bg-[#FAF8F5] dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 text-[11px] text-[#5B6472] dark:text-slate-400 text-center space-y-1">
           <p>
             To continue, Google shares your name, email, and photo with Portex.
           </p>

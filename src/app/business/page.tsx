@@ -153,14 +153,14 @@ export default function BusinessPortalPage() {
   if (!isLoggedIn && !loading && !account) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-4">
-        <Building2 className="w-12 h-12 mx-auto text-[#F57C00] dark:text-[#FF9800]" />
-        <h1 className="text-2xl font-black text-slate-900 dark:text-white">PORTEX Business &amp; Enterprise Portal</h1>
-        <p className="text-sm text-slate-600 dark:text-zinc-400">
+        <Building2 className="w-12 h-12 mx-auto text-[#E05A00] dark:text-[#FF6B00]" />
+        <h1 className="text-2xl font-black text-[#0F1F3D] dark:text-white">PORTEX Business &amp; Enterprise Portal</h1>
+        <p className="text-sm text-[#5B6472] dark:text-zinc-400">
           Sign in with your Business / Enterprise or Customer account to access bulk CSV dispatch, recurring bookings, docks, and REST APIs.
         </p>
         <Link
           href="/login?next=/business"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black text-sm"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black text-sm"
         >
           <span>Sign In to PORTEX</span>
           <ArrowRight className="w-4 h-4" />
@@ -199,15 +199,15 @@ export default function BusinessPortalPage() {
               setActivatingBiz(false);
             }
           }}
-          className="p-6 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-[#17263B] shadow-xl space-y-4 text-xs"
+          className="p-6 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-[#1F3152] shadow-xl space-y-4 text-xs"
         >
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[#FF9800]/15 text-[#FF9800]">
+            <div className="p-2.5 rounded-2xl bg-[#FF6B00]/15 text-[#FF6B00]">
               <Building2 className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-lg font-black text-slate-900 dark:text-white">Activate Business (B2B) Profile</h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-300">
+              <h1 className="text-lg font-black text-[#0F1F3D] dark:text-white">Activate Business (B2B) Profile</h1>
+              <p className="text-[11px] text-[#5B6472] dark:text-slate-300">
                 Link GST invoicing, bulk dispatch &amp; B2B quotations to your existing PORTEX User ID without altering your Buyer or Seller data.
               </p>
             </div>
@@ -218,14 +218,14 @@ export default function BusinessPortalPage() {
             placeholder="Company / Business Legal Name *"
             value={activateBizName}
             onChange={e => setActivateBizName(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E8E3DC] dark:border-slate-700"
           />
           <input
             type="text"
             placeholder="GSTIN (Optional)"
             value={activateBizGstin}
             onChange={e => setActivateBizGstin(e.target.value.toUpperCase())}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono uppercase"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E8E3DC] dark:border-slate-700 font-mono uppercase"
           />
           <input
             type="text"
@@ -233,12 +233,12 @@ export default function BusinessPortalPage() {
             placeholder="Registered Business Address *"
             value={activateBizAddress}
             onChange={e => setActivateBizAddress(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-900 border border-[#E8E3DC] dark:border-slate-700"
           />
           <button
             type="submit"
             disabled={activatingBiz}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer"
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer"
           >
             {activatingBiz ? 'Activating B2B Profile...' : 'Activate Business (B2B) on My Account'}
           </button>
@@ -248,31 +248,31 @@ export default function BusinessPortalPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6 text-slate-900 dark:text-white">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 space-y-6 text-[#0F1F3D] dark:text-white">
       {/* Header */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-white via-[#F5F7FA] to-[#EEF2F7] dark:from-[#101D32] dark:via-[#141a2b] dark:to-[#17263B] border border-slate-200/80 dark:border-[#FF9800]/35 shadow-sm dark:shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-white via-[#FAF8F5] to-[#F4F1EC] dark:from-[#162642] dark:via-[#141a2b] dark:to-[#1F3152] border border-[#E8E3DC] dark:border-[#FF6B00]/35 shadow-sm dark:shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           {account?.businessLogoUrl && (
             <img
               src={account.businessLogoUrl}
               alt={account.companyName || 'Business logo'}
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#FF9800] shrink-0"
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border-2 border-[#FF6B00] shrink-0"
             />
           )}
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#FFB52E]/20 to-teal-500/15 border border-[#FF9800]/50 dark:border-[#FF9800]/35 text-[#F57C00] dark:text-[#FFB52E] text-[11px] font-black uppercase">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#FF8A2B]/20 to-teal-500/15 border border-[#FF6B00]/50 dark:border-[#FF6B00]/35 text-[#E05A00] dark:text-[#FF8A2B] text-[11px] font-black uppercase">
                 <Building2 className="w-3.5 h-3.5" /> PORTEX Business Freight Desk
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                 {account?.verificationStatus || 'APPROVED'}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+            <h1 className="text-xl sm:text-2xl font-black text-[#0F1F3D] dark:text-white">
               {account?.companyName || 'Enterprise Logistics Workspace'}
             </h1>
-            <p className="text-xs text-slate-600 dark:text-zinc-400">
-              GSTIN: <strong className="text-[#F57C00] dark:text-[#FFB52E] font-mono">{account?.gstin || 'N/A'}</strong> &bull; Billing Cycle:{' '}
+            <p className="text-xs text-[#5B6472] dark:text-zinc-400">
+              GSTIN: <strong className="text-[#E05A00] dark:text-[#FF8A2B] font-mono">{account?.gstin || 'N/A'}</strong> &bull; Billing Cycle:{' '}
               <strong>{account?.billingCycle || 'MONTHLY'}</strong> &bull; Available Credit:{' '}
               <strong className="text-teal-600 dark:text-teal-400">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</strong>
             </p>
@@ -282,22 +282,22 @@ export default function BusinessPortalPage() {
         <div className="flex flex-wrap items-center gap-2">
           <a
             href="/api/business?export=csv"
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black text-xs flex items-center gap-1.5 shadow-sm"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black text-xs flex items-center gap-1.5 shadow-sm"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Expense CSV</span>
           </a>
           <Link
             href="/deliver"
-            className="px-4 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 border border-[#E8E3DC] dark:border-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5"
           >
-            <Truck className="w-3.5 h-3.5 text-[#F57C00] dark:text-[#FF9800]" />
+            <Truck className="w-3.5 h-3.5 text-[#E05A00] dark:text-[#FF6B00]" />
             <span>Single Dispatch</span>
           </Link>
           <button
             type="button"
             onClick={loadBusiness}
-            className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 border border-[#E8E3DC] dark:border-zinc-700 text-slate-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
             aria-label="Refresh business portal"
           >
             <RefreshCw className="w-3.5 h-3.5" />
@@ -320,8 +320,8 @@ export default function BusinessPortalPage() {
             onClick={() => setTab(t.id as any)}
             className={`px-3.5 py-2 rounded-xl border flex items-center gap-1.5 cursor-pointer transition-all ${
               tab === t.id
-                ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-transparent shadow-sm font-black'
-                : 'bg-white dark:bg-[#101D32] text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-[#FF9800]/50 dark:hover:border-zinc-600'
+                ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white border-transparent shadow-sm font-black'
+                : 'bg-white dark:bg-[#162642] text-slate-700 dark:text-zinc-300 border-[#E8E3DC] dark:border-zinc-800 hover:border-[#FF6B00]/50 dark:hover:border-zinc-600'
             }`}
           >
             <t.Icon className="w-3.5 h-3.5" />
@@ -334,21 +334,21 @@ export default function BusinessPortalPage() {
       {tab === 'overview' && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-[#EEF2F7] dark:from-[#101D32] dark:to-[#0B1424] border border-slate-200 dark:border-zinc-800 shadow-xs">
-              <div className="text-slate-500 dark:text-zinc-400">Monthly Spend</div>
-              <div className="text-xl font-black text-slate-900 dark:text-white mt-1">₹{(invoiceSummary?.monthSpend || 0).toLocaleString('en-IN')}</div>
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-[#F4F1EC] dark:from-[#162642] dark:to-[#0F1F3D] border border-[#E8E3DC] dark:border-zinc-800 shadow-xs">
+              <div className="text-[#5B6472] dark:text-zinc-400">Monthly Spend</div>
+              <div className="text-xl font-black text-[#0F1F3D] dark:text-white mt-1">₹{(invoiceSummary?.monthSpend || 0).toLocaleString('en-IN')}</div>
             </div>
-            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-sky-50/40 dark:from-[#101D32] dark:to-[#0B1424] border border-slate-200 dark:border-zinc-800 shadow-xs">
-              <div className="text-slate-500 dark:text-zinc-400">GST Input Credit (18%)</div>
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-sky-50/40 dark:from-[#162642] dark:to-[#0F1F3D] border border-[#E8E3DC] dark:border-zinc-800 shadow-xs">
+              <div className="text-[#5B6472] dark:text-zinc-400">GST Input Credit (18%)</div>
               <div className="text-xl font-black text-teal-600 dark:text-teal-400 mt-1">₹{(invoiceSummary?.totalGstInput || 0).toLocaleString('en-IN')}</div>
             </div>
-            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-[#EEF2F7] dark:from-[#101D32] dark:to-[#0B1424] border border-slate-200 dark:border-zinc-800 shadow-xs">
-              <div className="text-slate-500 dark:text-zinc-400">Credit Limit Available</div>
-              <div className="text-xl font-black text-[#F57C00] dark:text-[#FF9800] mt-1">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</div>
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-[#F4F1EC] dark:from-[#162642] dark:to-[#0F1F3D] border border-[#E8E3DC] dark:border-zinc-800 shadow-xs">
+              <div className="text-[#5B6472] dark:text-zinc-400">Credit Limit Available</div>
+              <div className="text-xl font-black text-[#E05A00] dark:text-[#FF6B00] mt-1">₹{(invoiceSummary?.creditAvailable || 0).toLocaleString('en-IN')}</div>
             </div>
-            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-sky-50/40 dark:from-[#101D32] dark:to-[#0B1424] border border-slate-200 dark:border-zinc-800 shadow-xs">
-              <div className="text-slate-500 dark:text-zinc-400">Total Shipments</div>
-              <div className="text-xl font-black text-[#F57C00] dark:text-[#FFB52E] mt-1">{invoiceSummary?.totalShipments || 0}</div>
+            <div className="p-4 rounded-2xl bg-gradient-to-b from-white to-sky-50/40 dark:from-[#162642] dark:to-[#0F1F3D] border border-[#E8E3DC] dark:border-zinc-800 shadow-xs">
+              <div className="text-[#5B6472] dark:text-zinc-400">Total Shipments</div>
+              <div className="text-xl font-black text-[#E05A00] dark:text-[#FF8A2B] mt-1">{invoiceSummary?.totalShipments || 0}</div>
             </div>
           </div>
 
@@ -360,34 +360,34 @@ export default function BusinessPortalPage() {
                 'Business GST & billing settings saved.'
               );
             }}
-            className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs shadow-xs"
+            className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs shadow-xs"
           >
             <div>
-              <label className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mb-1">Company Legal Name</label>
-              <input value={companyName} onChange={e => setCompanyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
+              <label className="text-[10px] font-bold text-[#5B6472] dark:text-zinc-400 block mb-1">Company Legal Name</label>
+              <input value={companyName} onChange={e => setCompanyName(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mb-1">GSTIN</label>
-              <input value={gstin} onChange={e => setGstin(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 font-mono text-slate-900 dark:text-white" />
+              <label className="text-[10px] font-bold text-[#5B6472] dark:text-zinc-400 block mb-1">GSTIN</label>
+              <input value={gstin} onChange={e => setGstin(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 font-mono text-[#0F1F3D] dark:text-white" />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 dark:text-zinc-400 block mb-1">Billing Email</label>
-              <input value={billingEmail} onChange={e => setBillingEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
+              <label className="text-[10px] font-bold text-[#5B6472] dark:text-zinc-400 block mb-1">Billing Email</label>
+              <input value={billingEmail} onChange={e => setBillingEmail(e.target.value)} className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
             </div>
             <div className="flex items-end gap-2">
-              <select value={billingCycle} onChange={e => setBillingCycle(e.target.value)} className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white">
+              <select value={billingCycle} onChange={e => setBillingCycle(e.target.value)} className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white">
                 <option value="WEEKLY">WEEKLY</option>
                 <option value="MONTHLY">MONTHLY</option>
               </select>
-              <button type="submit" className="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer">
+              <button type="submit" className="flex-1 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer">
                 Save GST Profile
               </button>
             </div>
           </form>
 
           {/* B2B Enquiries & Bulk Quotations */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 text-xs shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3 text-xs shadow-xs">
+            <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white">
               B2B Wholesale Enquiries &amp; Quotations ({(account?.enquiries || []).length})
             </h3>
             <form
@@ -411,7 +411,7 @@ export default function BusinessPortalPage() {
                 placeholder="Enquiry Subject (e.g. Bulk Laptops)"
                 value={enquirySubject}
                 onChange={e => setEnquirySubject(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               />
               <input
                 type="text"
@@ -419,28 +419,28 @@ export default function BusinessPortalPage() {
                 placeholder="Product / Freight Details"
                 value={enquiryItem}
                 onChange={e => setEnquiryItem(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               />
               <input
                 type="text"
                 placeholder="Quantity / Volume"
                 value={enquiryQty}
                 onChange={e => setEnquiryQty(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               />
-              <button type="submit" className="py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black cursor-pointer">
+              <button type="submit" className="py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-black cursor-pointer">
                 Submit B2B Enquiry
               </button>
             </form>
             {(account?.enquiries || []).length > 0 && (
               <div className="space-y-2 pt-1">
                 {(account?.enquiries || []).slice(0, 8).map((enq: any) => (
-                  <div key={enq.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 flex items-center justify-between gap-2">
+                  <div key={enq.id} className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900/90 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-white">{enq.subject}</div>
+                      <div className="font-bold text-[#0F1F3D] dark:text-white">{enq.subject}</div>
                       <div className="text-[11px] text-slate-500">{enq.productOrCargo} &bull; {enq.quantity}</div>
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] text-[10px] font-bold">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#FF6B00]/15 text-[#E05A00] dark:text-[#FF8A2B] text-[10px] font-bold">
                       {enq.status}
                     </span>
                   </div>
@@ -450,23 +450,23 @@ export default function BusinessPortalPage() {
           </div>
 
           {/* Business Deliveries Table */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 text-xs shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white">Recent Business Dispatch Ledger</h3>
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3 text-xs shadow-xs">
+            <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white">Recent Business Dispatch Ledger</h3>
             {deliveries.slice(0, 12).map(d => (
-              <div key={d.id} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-900/90 border border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div key={d.id} className="p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900/90 border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <div className="font-bold text-slate-900 dark:text-white">{d.trackingNumber} &bull; {d.vehicleName}</div>
-                  <div className="text-slate-600 dark:text-zinc-400 text-[11px]">{d.pickup?.address} &rarr; {d.drop?.address}</div>
+                  <div className="font-bold text-[#0F1F3D] dark:text-white">{d.trackingNumber} &bull; {d.vehicleName}</div>
+                  <div className="text-[#5B6472] dark:text-zinc-400 text-[11px]">{d.pickup?.address} &rarr; {d.drop?.address}</div>
                   {d.driverName && (
-                    <div className="text-[11px] text-[#F57C00] dark:text-sky-300 font-semibold">
+                    <div className="text-[11px] text-[#E05A00] dark:text-sky-300 font-semibold">
                       Driver Linked: {d.driverName} {d.driverVehicleNo ? `• ${d.driverVehicleNo}` : ''}
                     </div>
                   )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="font-black text-teal-600 dark:text-teal-400">₹{d.pricing?.totalAmount}</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#EEF2F7] dark:bg-zinc-800 text-[#F57C00] dark:text-zinc-200 border border-slate-200/60 dark:border-zinc-700 text-[10px] font-bold">{d.status}</span>
-                  <Link href={`/tracking/${d.id}`} className="text-[#F57C00] dark:text-[#FF9800] font-bold hover:underline">Track</Link>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#F4F1EC] dark:bg-zinc-800 text-[#E05A00] dark:text-zinc-200 border border-slate-200/60 dark:border-zinc-700 text-[10px] font-bold">{d.status}</span>
+                  <Link href={`/tracking/${d.id}`} className="text-[#E05A00] dark:text-[#FF6B00] font-bold hover:underline">Track</Link>
                 </div>
               </div>
             ))}
@@ -476,14 +476,14 @@ export default function BusinessPortalPage() {
 
       {/* 2. BULK CSV DISPATCH */}
       {tab === 'bulk' && (
-        <form onSubmit={handleBulkCsvSubmit} className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-4 text-xs shadow-xs">
+        <form onSubmit={handleBulkCsvSubmit} className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-4 text-xs shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">CSV Bulk Booking Upload (Up to 25 Shipments / Batch)</h3>
-              <p className="text-slate-500 dark:text-zinc-400 text-[11px]">Format: pickupAddress,pickupLat,pickupLng,dropAddress,dropLat,dropLng,vehicleType,weightKg,packageType,receiverPhone</p>
+              <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white">CSV Bulk Booking Upload (Up to 25 Shipments / Batch)</h3>
+              <p className="text-[#5B6472] dark:text-zinc-400 text-[11px]">Format: pickupAddress,pickupLat,pickupLng,dropAddress,dropLat,dropLng,vehicleType,weightKg,packageType,receiverPhone</p>
             </div>
-            <label className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 cursor-pointer flex items-center gap-1.5 font-bold hover:border-[#FF9800]/60 text-slate-800 dark:text-white">
-              <Upload className="w-3.5 h-3.5 text-[#F57C00] dark:text-[#FF9800]" />
+            <label className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 cursor-pointer flex items-center gap-1.5 font-bold hover:border-[#FF6B00]/60 text-slate-800 dark:text-white">
+              <Upload className="w-3.5 h-3.5 text-[#E05A00] dark:text-[#FF6B00]" />
               <span>Load .csv File</span>
               <input
                 type="file"
@@ -502,17 +502,17 @@ export default function BusinessPortalPage() {
             rows={6}
             value={csvText}
             onChange={e => setCsvText(e.target.value)}
-            className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 font-mono text-[11px] text-slate-900 dark:text-zinc-200"
+            className="w-full p-3.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-950 border border-[#E8E3DC] dark:border-zinc-800 font-mono text-[11px] text-slate-900 dark:text-zinc-200"
           />
 
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setCsvText(SAMPLE_CSV)} className="text-[#F57C00] dark:text-[#FF9800] hover:underline font-bold cursor-pointer">
+            <button type="button" onClick={() => setCsvText(SAMPLE_CSV)} className="text-[#E05A00] dark:text-[#FF6B00] hover:underline font-bold cursor-pointer">
               Reset Sample Manifest
             </button>
             <button
               type="submit"
               disabled={submittingBulk}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black cursor-pointer"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black cursor-pointer"
             >
               {submittingBulk ? 'Dispatching Batch...' : 'Execute Bulk Bookings'}
             </button>
@@ -525,9 +525,9 @@ export default function BusinessPortalPage() {
               </div>
               {(bulkResult.bookings || []).map((b: any) => (
                 <div key={b.id} className="flex items-center justify-between text-[11px] bg-white dark:bg-black/40 border border-teal-100 dark:border-zinc-800 p-2 rounded-xl">
-                  <span className="font-mono text-slate-900 dark:text-white">{b.trackingNumber}</span>
+                  <span className="font-mono text-[#0F1F3D] dark:text-white">{b.trackingNumber}</span>
                   <span>₹{b.totalAmount}</span>
-                  <Link href={`/tracking/${b.id}`} className="text-[#F57C00] dark:text-[#FF9800] font-bold underline">Track Live</Link>
+                  <Link href={`/tracking/${b.id}`} className="text-[#E05A00] dark:text-[#FF6B00] font-bold underline">Track Live</Link>
                 </div>
               ))}
             </div>
@@ -554,49 +554,49 @@ export default function BusinessPortalPage() {
                 'Recurring schedule created!'
               );
             }}
-            className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-6 gap-2.5 shadow-xs"
+            className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-6 gap-2.5 shadow-xs"
           >
-            <input value={recTitle} onChange={e => setRecTitle(e.target.value)} placeholder="Schedule Title" className="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
-            <select value={recFreq} onChange={e => setRecFreq(e.target.value as any)} className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white">
+            <input value={recTitle} onChange={e => setRecTitle(e.target.value)} placeholder="Schedule Title" className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
+            <select value={recFreq} onChange={e => setRecFreq(e.target.value as any)} className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white">
               <option value="DAILY">DAILY</option>
               <option value="WEEKLY">WEEKLY</option>
               <option value="MONTHLY">MONTHLY</option>
             </select>
-            <select value={recVehicle} onChange={e => setRecVehicle(e.target.value)} className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white">
+            <select value={recVehicle} onChange={e => setRecVehicle(e.target.value)} className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white">
               <option value="TWO_WHEELER">2-Wheeler</option>
               <option value="THREE_WHEELER_AUTO">3-Wheeler Cargo</option>
               <option value="TATA_ACE_MINI_TRUCK">Mini Truck (750kg)</option>
               <option value="PICKUP_8FT">Pickup 8ft</option>
               <option value="EICHER_14FT">Heavy 14ft</option>
             </select>
-            <input type="number" value={recWeight} onChange={e => setRecWeight(Number(e.target.value) || 10)} className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" placeholder="Weight kg" />
-            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer flex items-center justify-center gap-1">
+            <input type="number" value={recWeight} onChange={e => setRecWeight(Number(e.target.value) || 10)} className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" placeholder="Weight kg" />
+            <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer flex items-center justify-center gap-1">
               <Plus className="w-3.5 h-3.5" /> Add Schedule
             </button>
           </form>
 
           <div className="space-y-2.5">
             {schedules.map(s => (
-              <div key={s.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+              <div key={s.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                 <div>
-                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <div className="font-black text-[#0F1F3D] dark:text-white flex items-center gap-2">
                     <span>{s.title}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#EEF2F7] dark:bg-[#FF9800]/20 text-[#F57C00] dark:text-[#FFB52E] text-[10px]">{s.frequency}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#F4F1EC] dark:bg-[#FF6B00]/20 text-[#E05A00] dark:text-[#FF8A2B] text-[10px]">{s.frequency}</span>
                   </div>
-                  <div className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">{s.pickup?.address} &rarr; {s.drop?.address} &bull; Runs: {s.totalRuns}</div>
+                  <div className="text-[11px] text-[#5B6472] dark:text-zinc-400 mt-0.5">{s.pickup?.address} &rarr; {s.drop?.address} &bull; Runs: {s.totalRuns}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleRunScheduledNow(s.id)}
-                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] font-black flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white font-black flex items-center gap-1 cursor-pointer"
                   >
                     <Play className="w-3 h-3" /> Run Dispatch Now
                   </button>
                   <button
                     type="button"
                     onClick={() => callBusinessAction({ action: 'toggleRecurring', scheduleId: s.id }, 'Schedule status toggled')}
-                    className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${s.isActive ? 'bg-teal-50 dark:bg-zinc-800 text-teal-700 dark:text-teal-400' : 'bg-slate-100 dark:bg-zinc-900 text-slate-500 dark:text-zinc-500'}`}
+                    className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${s.isActive ? 'bg-teal-50 dark:bg-zinc-800 text-teal-700 dark:text-teal-400' : 'bg-[#F4F1EC] dark:bg-zinc-900 text-[#5B6472] dark:text-zinc-500'}`}
                   >
                     {s.isActive ? 'Active' : 'Paused'}
                   </button>
@@ -610,8 +610,8 @@ export default function BusinessPortalPage() {
       {/* 4. DOCKS & TEAM */}
       {tab === 'docks' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5"><MapPin className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Warehouse &amp; Store Docks</h3>
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3 shadow-xs">
+            <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white flex items-center gap-1.5"><MapPin className="w-4 h-4 text-teal-600 dark:text-teal-400" /> Warehouse &amp; Store Docks</h3>
             <form
               onSubmit={e => {
                 e.preventDefault();
@@ -621,20 +621,20 @@ export default function BusinessPortalPage() {
               }}
               className="flex gap-2"
             >
-              <input required value={dockName} onChange={e => setDockName(e.target.value)} placeholder="Dock Name" className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
-              <input required value={dockAddress} onChange={e => setDockAddress(e.target.value)} placeholder="Address" className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer">Add</button>
+              <input required value={dockName} onChange={e => setDockName(e.target.value)} placeholder="Dock Name" className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
+              <input required value={dockAddress} onChange={e => setDockAddress(e.target.value)} placeholder="Address" className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer">Add</button>
             </form>
             {(account?.docks || []).map((d: any) => (
-              <div key={d.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800">
-                <div className="font-bold text-slate-900 dark:text-white">{d.name}</div>
-                <div className="text-[11px] text-slate-600 dark:text-zinc-400">{d.address} &bull; {d.contactName}</div>
+              <div key={d.id} className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800">
+                <div className="font-bold text-[#0F1F3D] dark:text-white">{d.name}</div>
+                <div className="text-[11px] text-[#5B6472] dark:text-zinc-400">{d.address} &bull; {d.contactName}</div>
               </div>
             ))}
           </div>
 
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5"><Users className="w-4 h-4 text-[#F57C00] dark:text-[#FF9800]" /> Multi-User Team Access</h3>
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3 shadow-xs">
+            <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white flex items-center gap-1.5"><Users className="w-4 h-4 text-[#E05A00] dark:text-[#FF6B00]" /> Multi-User Team Access</h3>
             <form
               onSubmit={e => {
                 e.preventDefault();
@@ -644,24 +644,24 @@ export default function BusinessPortalPage() {
               }}
               className="grid grid-cols-1 sm:grid-cols-3 gap-2"
             >
-              <input required value={memberName} onChange={e => setMemberName(e.target.value)} placeholder="Name" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
-              <input required value={memberEmail} onChange={e => setMemberEmail(e.target.value)} placeholder="Work Email" className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
+              <input required value={memberName} onChange={e => setMemberName(e.target.value)} placeholder="Name" className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
+              <input required value={memberEmail} onChange={e => setMemberEmail(e.target.value)} placeholder="Work Email" className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
               <div className="flex gap-1">
-                <select value={memberRole} onChange={e => setMemberRole(e.target.value as any)} className="flex-1 px-2 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white">
+                <select value={memberRole} onChange={e => setMemberRole(e.target.value as any)} className="flex-1 px-2 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white">
                   <option value="DISPATCHER">DISPATCHER</option>
                   <option value="ACCOUNTANT">ACCOUNTANT</option>
                   <option value="VIEWER">VIEWER</option>
                 </select>
-                <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer">Add</button>
+                <button type="submit" className="px-3 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer">Add</button>
               </div>
             </form>
             {(account?.teamMembers || []).map((m: any) => (
-              <div key={m.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 flex items-center justify-between">
+              <div key={m.id} className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
                 <div>
-                  <div className="font-bold text-slate-900 dark:text-white">{m.name}</div>
-                  <div className="text-[11px] text-slate-600 dark:text-zinc-400">{m.email}</div>
+                  <div className="font-bold text-[#0F1F3D] dark:text-white">{m.name}</div>
+                  <div className="text-[11px] text-[#5B6472] dark:text-zinc-400">{m.email}</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-full bg-[#EEF2F7] dark:bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] font-bold text-[10px]">{m.role}</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#F4F1EC] dark:bg-[#FF6B00]/15 text-[#E05A00] dark:text-[#FF8A2B] font-bold text-[10px]">{m.role}</span>
               </div>
             ))}
           </div>
@@ -671,8 +671,8 @@ export default function BusinessPortalPage() {
       {/* 5. ENTERPRISE REST API */}
       {tab === 'api' && (
         <div className="space-y-4 text-xs">
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3 shadow-xs">
-            <h3 className="text-sm font-black text-slate-900 dark:text-white">Enterprise REST API Keys (`x-portex-api-key`)</h3>
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3 shadow-xs">
+            <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white">Enterprise REST API Keys (`x-portex-api-key`)</h3>
             <form
               onSubmit={async e => {
                 e.preventDefault();
@@ -682,8 +682,8 @@ export default function BusinessPortalPage() {
               }}
               className="flex gap-2"
             >
-              <input value={newKeyName} onChange={e => setNewKeyName(e.target.value)} placeholder="Key label (e.g. SAP WMS Sync)" className="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white" />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer">Generate API Key</button>
+              <input value={newKeyName} onChange={e => setNewKeyName(e.target.value)} placeholder="Key label (e.g. SAP WMS Sync)" className="flex-1 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white" />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer">Generate API Key</button>
             </form>
 
             {newlyGeneratedKey && (
@@ -693,10 +693,10 @@ export default function BusinessPortalPage() {
             )}
 
             {apiKeys.map(k => (
-              <div key={k.id} className="p-3 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div key={k.id} className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold text-slate-900 dark:text-white">{k.name} <span className="font-mono text-[#F57C00] dark:text-sky-300 ml-2">{k.rawKeyPreview || k.keyPrefix}</span></div>
-                  <div className="text-[11px] text-slate-600 dark:text-zinc-400">Requests: {k.usageCount} &bull; Rate Limit: {k.rateLimitPerMin}/min &bull; Status: {k.isActive ? 'ACTIVE' : 'REVOKED'}</div>
+                  <div className="font-bold text-[#0F1F3D] dark:text-white">{k.name} <span className="font-mono text-[#E05A00] dark:text-sky-300 ml-2">{k.rawKeyPreview || k.keyPrefix}</span></div>
+                  <div className="text-[11px] text-[#5B6472] dark:text-zinc-400">Requests: {k.usageCount} &bull; Rate Limit: {k.rateLimitPerMin}/min &bull; Status: {k.isActive ? 'ACTIVE' : 'REVOKED'}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   {k.rawKeyPreview && k.isActive && (
@@ -709,7 +709,7 @@ export default function BusinessPortalPage() {
                         const json = await r.json();
                         setApiTestResult(JSON.stringify(json, null, 2));
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold cursor-pointer"
                     >
                       Test Live GET
                     </button>

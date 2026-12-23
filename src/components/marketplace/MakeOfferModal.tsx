@@ -56,15 +56,15 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-[#E8E3DC] dark:border-slate-800 overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+        <div className="px-5 py-4 border-b border-[#E8E3DC] dark:border-slate-800 flex items-center justify-between bg-[#FAF8F5] dark:bg-slate-800/50">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600">
               <Tag className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+              <h3 className="font-bold text-[#0F1F3D] dark:text-white text-sm sm:text-base">
                 Make an Offer
               </h3>
               <p className="text-[11px] text-slate-500">Negotiate safely with escrow guarantee</p>
@@ -72,7 +72,7 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="p-1 rounded-lg text-slate-400 hover:text-[#5B6472] dark:hover:text-slate-200"
           >
             <X className="w-5 h-5" />
           </button>
@@ -81,7 +81,7 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
         {/* Content */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Listing details chip */}
-          <div className="flex items-center gap-3 p-3 bg-slate-100 dark:bg-slate-800/60 rounded-xl">
+          <div className="flex items-center gap-3 p-3 bg-[#F4F1EC] dark:bg-slate-800/60 rounded-xl">
             <img
               src={listing.images[0]}
               alt={listing.title}
@@ -91,7 +91,7 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
               className="w-12 h-12 rounded-lg object-cover"
             />
             <div className="flex-1 min-w-0">
-              <h4 className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+              <h4 className="text-xs font-semibold text-[#0F1F3D] dark:text-white truncate">
                 {listing.title}
               </h4>
               <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -113,7 +113,7 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
                 onChange={e => setOfferAmount(Number(e.target.value))}
                 min={1}
                 max={listing.price}
-                className="w-full pl-8 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]/30"
+                className="w-full pl-8 pr-4 py-2.5 bg-[#FAF8F5] dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-lg text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/30"
               />
             </div>
             <div className="flex justify-between items-center text-[11px] text-slate-500 mt-1">
@@ -133,8 +133,8 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
                 onClick={() => setOfferAmount(p.val)}
                 className={`py-1.5 px-2 text-[11px] font-semibold rounded-lg border transition-all ${
                   offerAmount === p.val
-                    ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                    ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                    : 'bg-[#FAF8F5] dark:bg-slate-800 text-[#5B6472] dark:text-slate-300 border-[#E8E3DC] dark:border-slate-700 hover:border-slate-400'
                 }`}
               >
                 {p.label}
@@ -151,11 +151,11 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
               rows={2}
               value={note}
               onChange={e => setNote(e.target.value)}
-              className="w-full p-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]/30"
+              className="w-full p-2.5 bg-[#FAF8F5] dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/30"
             />
           </div>
 
-          <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-2">
+          <div className="p-2.5 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-[11px] text-[#5B6472] dark:text-slate-400 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-blue-500 flex-shrink-0" />
             <span>If accepted, you can book PORTEX Cargo logistics directly in the chat window.</span>
           </div>
@@ -164,13 +164,13 @@ export default function MakeOfferModal({ listing, onClose }: MakeOfferModalProps
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"
+              className="px-4 py-2 text-xs font-medium text-[#5B6472] dark:text-slate-400 hover:bg-[#F4F1EC] dark:hover:bg-slate-800 rounded-xl"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-bold rounded-xl shadow-md shadow-[#FF9800]/20 flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-[#FF6B00] hover:bg-[#E05A00] text-white text-xs font-bold rounded-xl shadow-md shadow-[#FF6B00]/20 flex items-center gap-1.5"
             >
               <span>Submit Offer</span>
               <ArrowRight className="w-3.5 h-3.5" />

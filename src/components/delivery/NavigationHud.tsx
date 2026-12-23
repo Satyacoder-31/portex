@@ -99,7 +99,7 @@ export default function NavigationHud({
             <div className="text-[28px] sm:text-[34px] leading-none tracking-tight tabular-nums">
               {formatRouteDistance(isFinalLeg ? remainingMeters : distanceToTurnMeters)}
             </div>
-            <div className="mt-1.5 text-xs sm:text-[13px] text-slate-600 dark:text-zinc-400 truncate">
+            <div className="mt-1.5 text-xs sm:text-[13px] text-[#5B6472] dark:text-zinc-400 truncate">
               {isFinalLeg ? `Arrive at ${arrivalName}` : `on ${currentRoad || 'current road'}`}
             </div>
           </div>
@@ -107,11 +107,11 @@ export default function NavigationHud({
 
         {thenTurn && (
           <div className="pointer-events-auto max-w-full flex items-center gap-2.5 rounded-2xl px-3 py-2 bg-white/95 dark:bg-[#2b2c2f]/95 text-slate-900 dark:text-zinc-100 shadow-[0_2px_10px_rgba(0,0,0,0.25)]">
-            <span className="shrink-0 text-slate-600 dark:text-zinc-300">
+            <span className="shrink-0 text-[#5B6472] dark:text-zinc-300">
               {renderManeuverIcon(thenTurn.maneuver, 'w-5 h-5')}
             </span>
             <span className="min-w-0">
-              <span className="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-500">Then</span>
+              <span className="block text-[10px] uppercase tracking-wider text-[#5B6472] dark:text-zinc-500">Then</span>
               <span className="block text-xs font-medium truncate">{thenTurn.instruction}</span>
             </span>
           </div>
@@ -123,7 +123,7 @@ export default function NavigationHud({
             <button
               type="button"
               onClick={onEnableGps}
-              className="px-2.5 py-1 rounded-full bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-medium cursor-pointer"
+              className="px-2.5 py-1 rounded-full bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[11px] font-medium cursor-pointer"
             >
               Enable
             </button>
@@ -136,7 +136,7 @@ export default function NavigationHud({
         {gpsGranted && (
           <div className="rounded-xl px-2.5 py-1.5 text-center bg-white/90 dark:bg-[#202124]/90 text-slate-900 dark:text-zinc-100 shadow-[0_2px_10px_rgba(0,0,0,0.25)]">
             <div className="text-sm leading-tight font-medium tabular-nums">{speedKmph}</div>
-            <div className="text-[9px] uppercase tracking-wide text-slate-500 dark:text-zinc-400">km/h</div>
+            <div className="text-[9px] uppercase tracking-wide text-[#5B6472] dark:text-zinc-400">km/h</div>
           </div>
         )}
         <button
@@ -166,15 +166,15 @@ export default function NavigationHud({
         <div className="pointer-events-auto flex-1 grid grid-cols-3 divide-x divide-zinc-200 dark:divide-zinc-700 rounded-2xl bg-white dark:bg-[#202124] text-slate-900 dark:text-zinc-100 shadow-[0_4px_18px_rgba(0,0,0,0.3)]">
           <div className="px-2 py-2.5 text-center">
             <div className="text-base sm:text-xl leading-tight tabular-nums">{arrivalLabel}</div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-zinc-400">{etaLabel}</div>
+            <div className="text-[10px] uppercase tracking-wide text-[#5B6472] dark:text-zinc-400">{etaLabel}</div>
           </div>
           <div className="px-2 py-2.5 text-center">
             <div className="text-base sm:text-xl leading-tight tabular-nums">{formatRemaining(remainingSeconds)}</div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-zinc-400">remaining</div>
+            <div className="text-[10px] uppercase tracking-wide text-[#5B6472] dark:text-zinc-400">remaining</div>
           </div>
           <div className="px-2 py-2.5 text-center">
             <div className="text-base sm:text-xl leading-tight tabular-nums">{formatRouteDistance(remainingMeters)}</div>
-            <div className="text-[10px] uppercase tracking-wide text-slate-500 dark:text-zinc-400">{distanceLabel}</div>
+            <div className="text-[10px] uppercase tracking-wide text-[#5B6472] dark:text-zinc-400">{distanceLabel}</div>
           </div>
         </div>
 
@@ -187,13 +187,13 @@ export default function NavigationHud({
           <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-zinc-200 dark:border-zinc-800">
             <div className="min-w-0">
               <div className="text-sm font-medium">Directions</div>
-              <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">{summary}</div>
+              <div className="text-[11px] text-[#5B6472] dark:text-zinc-400 truncate">{summary}</div>
             </div>
             <button
               type="button"
               onClick={() => setStepsOpen(false)}
               aria-label="Close directions list"
-              className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-300 cursor-pointer"
+              className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[#5B6472] dark:text-zinc-300 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -211,14 +211,14 @@ export default function NavigationHud({
                     isPassed ? 'opacity-50' : ''
                   } ${isNext ? 'bg-blue-50 dark:bg-blue-500/10' : ''}`}
                 >
-                  <span className={isNext ? 'text-blue-600 dark:text-[#8ab4f8]' : 'text-slate-600 dark:text-zinc-300'}>
+                  <span className={isNext ? 'text-blue-600 dark:text-[#8ab4f8]' : 'text-[#5B6472] dark:text-zinc-300'}>
                     {renderManeuverIcon(step.maneuver, 'w-5 h-5')}
                   </span>
                   <span className="flex-1 min-w-0 text-[13px] leading-snug">
                     {idx + 1}. {step.instruction}
-                    <span className="block text-[11px] text-slate-500 dark:text-zinc-400">{step.roadName}</span>
+                    <span className="block text-[11px] text-[#5B6472] dark:text-zinc-400">{step.roadName}</span>
                   </span>
-                  <span className="text-xs text-slate-600 dark:text-zinc-300 tabular-nums shrink-0">
+                  <span className="text-xs text-[#5B6472] dark:text-zinc-300 tabular-nums shrink-0">
                     {step.distanceMeters > 0 ? formatRouteDistance(step.distanceMeters) : 'End'}
                   </span>
                 </button>

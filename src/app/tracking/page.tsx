@@ -71,9 +71,9 @@ export default function TrackingIndexPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E3DC] dark:border-slate-800">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-black text-[#0F1F3D] dark:text-white tracking-tight">
             Deliveries &amp; Shipments
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -98,7 +98,7 @@ export default function TrackingIndexPage() {
           return (
             <div
               key={d.id}
-              className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow space-y-4"
+              className="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-[#E8E3DC] dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow space-y-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
@@ -106,7 +106,7 @@ export default function TrackingIndexPage() {
                     <Truck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                    <h3 className="font-bold text-sm text-[#0F1F3D] dark:text-white">
                       {d.packageType}
                     </h3>
                     <p className="text-xs text-slate-400 font-mono">
@@ -149,7 +149,7 @@ export default function TrackingIndexPage() {
 
                   <Link
                     href={`/tracking/${d.id}`}
-                    className="px-3.5 py-1.5 bg-slate-900 dark:bg-slate-800 hover:bg-[#FF9800] text-[#0B1424] rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
+                    className="px-3.5 py-1.5 bg-slate-900 dark:bg-slate-800 hover:bg-[#FF6B00] text-white rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors"
                   >
                     <span>Track Live</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -158,7 +158,7 @@ export default function TrackingIndexPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="flex items-start gap-2 text-slate-600 dark:text-slate-400">
+                <div className="flex items-start gap-2 text-[#5B6472] dark:text-slate-400">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-shrink-0" />
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Pickup</span>
@@ -166,7 +166,7 @@ export default function TrackingIndexPage() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2 text-slate-600 dark:text-slate-400">
+                <div className="flex items-start gap-2 text-[#5B6472] dark:text-slate-400">
                   <span className="w-2 h-2 rounded-full bg-blue-500 mt-1 flex-shrink-0" />
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase font-bold block">Destination</span>
@@ -187,7 +187,7 @@ export default function TrackingIndexPage() {
                     Distance: <strong>{d.distanceKm} km</strong>
                   </span>
                 </div>
-                <div className="font-bold text-slate-900 dark:text-white">
+                <div className="font-bold text-[#0F1F3D] dark:text-white">
                   Total: ₹{d.pricing?.totalAmount ?? 0}
                 </div>
               </div>

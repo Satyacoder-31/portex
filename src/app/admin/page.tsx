@@ -288,7 +288,7 @@ export default function AdminPage() {
 
   if (loading && !data && !authError) {
     return (
-      <div className="min-h-screen bg-[#0B1424] flex flex-col items-center justify-center gap-3 text-xs font-bold text-sky-400">
+      <div className="min-h-screen bg-[#0F1F3D] flex flex-col items-center justify-center gap-3 text-xs font-bold text-sky-400">
         <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center animate-pulse">
           <ShieldCheck className="w-5 h-5 text-blue-400" />
         </div>
@@ -299,11 +299,11 @@ export default function AdminPage() {
 
   if (authError) {
     return (
-      <div className="min-h-screen bg-[#0B1424] text-white flex flex-col">
+      <div className="min-h-screen bg-[#0F1F3D] text-white flex flex-col">
         {/* Top Enterprise Brand Bar */}
         <div className="h-16 px-4 sm:px-8 border-b border-slate-800/80 bg-[#090e1e]/90 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#FF9800] text-[#0B1424] font-black flex items-center justify-center shadow-lg shadow-[#FF9800]/30">
+            <div className="w-9 h-9 rounded-xl bg-[#FF6B00] text-white font-black flex items-center justify-center shadow-lg shadow-[#FF6B00]/30">
               P
             </div>
             <div>
@@ -313,7 +313,7 @@ export default function AdminPage() {
           </div>
           <Link
             href="/"
-            className="px-3 py-1.5 rounded-xl bg-[#101D32] hover:bg-[#17263B] border border-[#17263B] text-xs font-bold text-slate-300"
+            className="px-3 py-1.5 rounded-xl bg-[#162642] hover:bg-[#1F3152] border border-[#1F3152] text-xs font-bold text-slate-300"
           >
             &larr; Back to PORTEX
           </Link>
@@ -321,16 +321,16 @@ export default function AdminPage() {
 
         {/* Centered Enterprise Admin Console Login Gate */}
         <div className="flex-1 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
-          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[540px] h-[280px] bg-[#FF9800]/15 blur-[110px] rounded-full pointer-events-none" />
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[540px] h-[280px] bg-[#FF6B00]/15 blur-[110px] rounded-full pointer-events-none" />
 
-          <div className="w-full max-w-md rounded-3xl bg-[#101D32]/95 border border-[#17263B] shadow-2xl p-6 sm:p-8 space-y-6 relative z-10">
+          <div className="w-full max-w-md rounded-3xl bg-[#162642]/95 border border-[#1F3152] shadow-2xl p-6 sm:p-8 space-y-6 relative z-10">
             <div className="flex items-start gap-3">
               <div className="flex items-center gap-1 pt-1 shrink-0">
-                <span className="w-1.5 h-6 bg-[#FF9800] rounded-full -skew-x-12 inline-block" />
-                <span className="w-1.5 h-6 bg-[#FFB52E] rounded-full -skew-x-12 inline-block" />
+                <span className="w-1.5 h-6 bg-[#FF6B00] rounded-full -skew-x-12 inline-block" />
+                <span className="w-1.5 h-6 bg-[#FF8A2B] rounded-full -skew-x-12 inline-block" />
               </div>
               <div>
-                <div className="text-[10px] font-black tracking-widest text-[#FF9800] uppercase">
+                <div className="text-[10px] font-black tracking-widest text-[#FF6B00] uppercase">
                   ENTERPRISE ADMIN CONSOLE
                 </div>
                 <h2 className="text-2xl font-black tracking-tight text-white mt-0.5">
@@ -358,7 +358,7 @@ export default function AdminPage() {
                   value={adminLoginEmail}
                   onChange={e => setAdminLoginEmail(e.target.value)}
                   placeholder="admin@portexlogistics.in"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B1424] border border-slate-700/80 text-xs text-white focus:outline-none focus:border-[#FF9800]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F1F3D] border border-slate-700/80 text-xs text-white focus:outline-none focus:border-[#FF6B00]"
                 />
               </div>
 
@@ -373,11 +373,11 @@ export default function AdminPage() {
                     value={adminLoginPass}
                     onChange={e => setAdminLoginPass(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B1424] border border-slate-700/80 text-xs text-white focus:outline-none focus:border-[#FF9800]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F1F3D] border border-slate-700/80 text-xs text-white focus:outline-none focus:border-[#FF6B00]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#FFB52E] mb-1 flex items-center gap-1">
+                  <label className="block text-[11px] font-bold text-[#FF8A2B] mb-1 flex items-center gap-1">
                     <KeyRound className="w-3 h-3" /> 2FA Code
                   </label>
                   <input
@@ -387,7 +387,7 @@ export default function AdminPage() {
                     value={adminLogin2fa}
                     onChange={e => setAdminLogin2fa(e.target.value)}
                     placeholder="918273"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B1424] border border-[#FF9800]/40 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-[#FF9800]/40"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#0F1F3D] border border-[#FF6B00]/40 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-[#FF6B00]/40"
                   />
                 </div>
               </div>
@@ -395,7 +395,7 @@ export default function AdminPage() {
               <button
                 type="submit"
                 disabled={reauthing}
-                className="w-full py-3 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black text-xs shadow-lg shadow-[#FF9800]/25 flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
+                className="w-full py-3 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-black text-xs shadow-lg shadow-[#FF6B00]/25 flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-60"
               >
                 <span>{reauthing ? 'Authenticating Admin Session...' : 'Sign In to Admin Console'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -403,7 +403,7 @@ export default function AdminPage() {
             </form>
 
             <div className="pt-2 border-t border-slate-800/80 space-y-2.5">
-              <div className="p-2.5 rounded-xl bg-[#0B1424] border border-slate-800 text-[11px] font-mono text-sky-300 text-center">
+              <div className="p-2.5 rounded-xl bg-[#0F1F3D] border border-slate-800 text-[11px] font-mono text-sky-300 text-center">
                 Sandbox Admin: admin@portexlogistics.in / admin123 &bull; 2FA: 918273
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -469,13 +469,13 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1424] text-white flex">
+    <div className="min-h-screen bg-[#0F1F3D] text-white flex">
       {/* Left Persistent Dark Sidebar */}
-      <aside className="hidden lg:flex lg:w-60 xl:w-64 shrink-0 flex-col bg-[#101D32] border-r border-slate-800/80 justify-between py-5 px-3">
+      <aside className="hidden lg:flex lg:w-60 xl:w-64 shrink-0 flex-col bg-[#162642] border-r border-slate-800/80 justify-between py-5 px-3">
         <div className="space-y-6">
           {/* Sidebar Brand Header */}
           <div className="flex items-center gap-3 px-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#FF9800] text-[#0B1424] font-black text-base flex items-center justify-center shadow-lg shadow-[#FF9800]/30">
+            <div className="w-9 h-9 rounded-xl bg-[#FF6B00] text-white font-black text-base flex items-center justify-center shadow-lg shadow-[#FF6B00]/30">
               P
             </div>
             <div>
@@ -495,8 +495,8 @@ export default function AdminPage() {
                   onClick={() => setTab(item.id)}
                   className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                     active
-                      ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] shadow-md shadow-[#FF9800]/20 font-bold'
-                      : 'text-[#B7C2D0] hover:text-white hover:bg-[#17263B]/70'
+                      ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white shadow-md shadow-[#FF6B00]/20 font-bold'
+                      : 'text-[#B7C2D0] hover:text-white hover:bg-[#1F3152]/70'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -505,7 +505,7 @@ export default function AdminPage() {
                   </span>
                   {typeof item.badge === 'number' && (
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      active ? 'bg-[#0B1424]/15 text-[#0B1424]' : 'bg-[#17263B] text-[#B7C2D0] border border-[#17263B]'
+                      active ? 'bg-[#0F1F3D]/15 text-[#0F1F3D]' : 'bg-[#1F3152] text-[#B7C2D0] border border-[#1F3152]'
                     }`}>
                       {item.badge}
                     </span>
@@ -538,7 +538,7 @@ export default function AdminPage() {
             <span>Settings</span>
           </button>
 
-          <div className="mt-2 p-2.5 rounded-xl bg-[#0B1424] border border-slate-800/90 flex items-center gap-2.5">
+          <div className="mt-2 p-2.5 rounded-xl bg-[#0F1F3D] border border-slate-800/90 flex items-center gap-2.5">
             <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5" />
             </span>
@@ -553,7 +553,7 @@ export default function AdminPage() {
       {/* Main Fluid Enterprise Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Global Search + User Bar */}
-        <header className="h-16 px-4 sm:px-6 border-b border-slate-800/80 bg-[#101D32]/90 flex items-center justify-between gap-4">
+        <header className="h-16 px-4 sm:px-6 border-b border-slate-800/80 bg-[#162642]/90 flex items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
             <input
@@ -566,9 +566,9 @@ export default function AdminPage() {
                 setCustomerSearch(e.target.value);
               }}
               placeholder="Search users, bookings, vehicles, listings..."
-              className="w-full pl-9 pr-16 py-2 rounded-xl bg-[#17263B] border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF9800]"
+              className="w-full pl-9 pr-16 py-2 rounded-xl bg-[#1F3152] border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF6B00]"
             />
-            <span className="hidden sm:inline-block absolute right-2.5 top-1.5 px-2 py-0.5 rounded-md bg-[#17263B] border border-slate-700/70 text-[10px] font-mono text-slate-400">
+            <span className="hidden sm:inline-block absolute right-2.5 top-1.5 px-2 py-0.5 rounded-md bg-[#1F3152] border border-slate-700/70 text-[10px] font-mono text-slate-400">
               Ctrl + K
             </span>
           </div>
@@ -577,7 +577,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => setTab('disputes')}
-              className="relative p-2 rounded-xl bg-[#17263B] border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
+              className="relative p-2 rounded-xl bg-[#1F3152] border border-slate-800 text-slate-300 hover:text-white cursor-pointer"
               title="Open Disputes & Alerts"
             >
               <Bell className="w-4 h-4" />
@@ -586,8 +586,8 @@ export default function AdminPage() {
               )}
             </button>
 
-            <div className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-2xl bg-[#17263B] border border-slate-800">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF9800] to-[#F57C00] text-[#0B1424] flex items-center justify-center text-xs font-black">
+            <div className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-2xl bg-[#1F3152] border border-slate-800">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF6B00] to-[#E05A00] text-white flex items-center justify-center text-xs font-black">
                 {(currentUser?.name || 'S')[0].toUpperCase()}
               </div>
               <div className="hidden sm:block text-left leading-tight">
@@ -606,8 +606,8 @@ export default function AdminPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="hidden sm:flex items-center gap-1 pt-2 shrink-0">
-                <span className="w-2 h-7 bg-[#FF9800] rounded-full -skew-x-12 inline-block" />
-                <span className="w-2 h-7 bg-[#FFB52E] rounded-full -skew-x-12 inline-block" />
+                <span className="w-2 h-7 bg-[#FF6B00] rounded-full -skew-x-12 inline-block" />
+                <span className="w-2 h-7 bg-[#FF8A2B] rounded-full -skew-x-12 inline-block" />
               </div>
               <div>
                 <div className="text-[10px] font-black uppercase tracking-widest text-slate-400">
@@ -625,7 +625,7 @@ export default function AdminPage() {
             <div className="flex items-center gap-2.5 flex-wrap">
               <a
                 href="/api/admin/overview?export=csv&dataset=deliveries"
-                className="px-4 py-2.5 rounded-xl bg-[#17263B] hover:bg-slate-800 border border-slate-700/80 text-white font-bold text-xs flex items-center gap-2"
+                className="px-4 py-2.5 rounded-xl bg-[#1F3152] hover:bg-slate-800 border border-slate-700/80 text-white font-bold text-xs flex items-center gap-2"
               >
                 <Download className="w-3.5 h-3.5 text-slate-300" />
                 <span>Export Deliveries CSV</span>
@@ -633,7 +633,7 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={loadAdminData}
-                className="px-4 py-2.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black text-xs flex items-center gap-1.5 shadow-lg shadow-[#FF9800]/25 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-black text-xs flex items-center gap-1.5 shadow-lg shadow-[#FF6B00]/25 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh</span>
@@ -659,7 +659,7 @@ export default function AdminPage() {
                 label: 'Drivers & Sellers',
                 value: `${kpis.totalDrivers || 0} / ${kpis.totalSellers || 0}`,
                 sub: `${kpis.pendingDriverKyc || 0} Driver KYC Pending`,
-                iconBg: 'bg-[#FF9800]/15 border-[#FF9800]/30 text-[#FFB52E]',
+                iconBg: 'bg-[#FF6B00]/15 border-[#FF6B00]/30 text-[#FF8A2B]',
                 icon: <Truck className="w-5 h-5" />,
               },
               {
@@ -673,7 +673,7 @@ export default function AdminPage() {
                 label: 'Gross Merchandise Value',
                 value: `₹${Number(kpis.gmvTotal || 0).toLocaleString('en-IN')}`,
                 sub: `Today: ₹${Number(kpis.todayRevenue || 0).toLocaleString('en-IN')} • Month: ₹${Number(kpis.monthlyRevenue || 0).toLocaleString('en-IN')}`,
-                iconBg: 'bg-[#FF9800]/15 border-[#FF9800]/30 text-[#FFB52E]',
+                iconBg: 'bg-[#FF6B00]/15 border-[#FF6B00]/30 text-[#FF8A2B]',
                 icon: <Layers className="w-5 h-5" />,
               },
               {
@@ -694,7 +694,7 @@ export default function AdminPage() {
                 label: 'Marketplace Listings',
                 value: kpis.totalListings ?? 0,
                 sub: `${kpis.pendingListings || 0} Pending Approval`,
-                iconBg: 'bg-[#FF9800]/15 border-[#FF9800]/30 text-[#FFB52E]',
+                iconBg: 'bg-[#FF6B00]/15 border-[#FF6B00]/30 text-[#FF8A2B]',
                 icon: <Store className="w-5 h-5" />,
               },
               {
@@ -708,7 +708,7 @@ export default function AdminPage() {
             ].map((k, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 hover:border-slate-700 transition-colors flex items-center gap-3.5"
+                className="p-4 rounded-2xl bg-[#162642]/90 border border-slate-800/90 hover:border-slate-700 transition-colors flex items-center gap-3.5"
               >
                 <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${k.iconBg}`}>
                   {k.icon}
@@ -732,12 +732,12 @@ export default function AdminPage() {
           {/* 3-Column Bento: Revenue Overview + System & Integrations + Quick Actions */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* Revenue Overview Spline Card */}
-            <div className="lg:col-span-5 p-5 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-3">
+            <div className="lg:col-span-5 p-5 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-white flex items-center gap-2">
                   <TrendingUpPlaceholder /> Revenue Overview
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-[#17263B] border border-slate-800 text-[10px] font-bold text-slate-300">
+                <span className="px-2.5 py-1 rounded-lg bg-[#1F3152] border border-slate-800 text-[10px] font-bold text-slate-300">
                   This Month
                 </span>
               </div>
@@ -751,8 +751,8 @@ export default function AdminPage() {
                 <svg viewBox="0 0 360 110" className="w-full h-28 overflow-visible" aria-hidden="true">
                   <defs>
                     <linearGradient id="portexRevFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#FF9800" stopOpacity="0.45" />
-                      <stop offset="100%" stopColor="#FF9800" stopOpacity="0" />
+                      <stop offset="0%" stopColor="#FF6B00" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#FF6B00" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <line x1="0" y1="25" x2="360" y2="25" stroke="#1e293b" strokeDasharray="3 3" strokeWidth="1" />
@@ -765,7 +765,7 @@ export default function AdminPage() {
                   <path
                     d="M 8 92 C 38 66, 62 66, 88 76 C 118 86, 134 52, 166 56 C 194 60, 210 42, 236 44 C 266 46, 286 24, 314 26 C 332 28, 342 18, 352 14"
                     fill="none"
-                    stroke="#FFB52E"
+                    stroke="#FF8A2B"
                     strokeWidth="2.5"
                     strokeLinecap="round"
                   />
@@ -779,7 +779,7 @@ export default function AdminPage() {
             </div>
 
             {/* System & Integrations Card */}
-            <div className="lg:col-span-4 p-5 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-3">
+            <div className="lg:col-span-4 p-5 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold text-white flex items-center gap-2">
                   <Server className="w-4 h-4 text-sky-400" /> System &amp; Integrations
@@ -795,7 +795,7 @@ export default function AdminPage() {
               <div className="space-y-2 text-xs">
                 {[
                   { name: 'Ola Krutrim Maps API', ok: data.integrations?.olaMaps, icon: <MapIcon className="w-3.5 h-3.5 text-sky-400" /> },
-                  { name: 'PostgreSQL / Cloud DB', ok: data.integrations?.postgresDatabase, icon: <Database className="w-3.5 h-3.5 text-[#FFB52E]" /> },
+                  { name: 'PostgreSQL / Cloud DB', ok: data.integrations?.postgresDatabase, icon: <Database className="w-3.5 h-3.5 text-[#FF8A2B]" /> },
                   { name: 'Razorpay Payments & Webhooks', ok: data.integrations?.razorpay, icon: <Zap className="w-3.5 h-3.5 text-amber-400" /> },
                   ...(showAllIntegrations
                     ? [
@@ -804,7 +804,7 @@ export default function AdminPage() {
                       ]
                     : []),
                 ].map((int, idx) => (
-                  <div key={idx} className="px-3 py-2.5 rounded-xl bg-[#101D32] border border-slate-800/80 flex items-center justify-between gap-2">
+                  <div key={idx} className="px-3 py-2.5 rounded-xl bg-[#162642] border border-slate-800/80 flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-semibold text-slate-200 truncate">
                       {int.icon}
                       <span className="truncate">{int.name}</span>
@@ -820,15 +820,15 @@ export default function AdminPage() {
             </div>
 
             {/* Quick Actions 2x2 Grid */}
-            <div className="lg:col-span-3 p-5 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-3">
+            <div className="lg:col-span-3 p-5 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-3">
               <span className="text-xs font-extrabold text-white flex items-center gap-2">
                 <Zap className="w-4 h-4 text-sky-400" /> Quick Actions
               </span>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { label: 'Customers', icon: <UserPlus className="w-4 h-4 text-sky-400" />, target: 'customers' as AdminTab, cls: 'from-blue-500/15 to-[#FFB52E]/20 border-blue-500/30' },
+                  { label: 'Customers', icon: <UserPlus className="w-4 h-4 text-sky-400" />, target: 'customers' as AdminTab, cls: 'from-blue-500/15 to-[#FF8A2B]/20 border-blue-500/30' },
                   { label: 'Verify KYC', icon: <ShieldCheck className="w-4 h-4 text-emerald-400" />, target: 'drivers' as AdminTab, cls: 'from-emerald-500/15 to-teal-500/10 border-emerald-500/30' },
-                  { label: 'Approve Listings', icon: <Store className="w-4 h-4 text-[#FFB52E]" />, target: 'marketplace' as AdminTab, cls: 'from-[#FFB52E]/20 to-[#FFB52E]/20 border-[#FF9800]/30' },
+                  { label: 'Approve Listings', icon: <Store className="w-4 h-4 text-[#FF8A2B]" />, target: 'marketplace' as AdminTab, cls: 'from-[#FF8A2B]/20 to-[#FF8A2B]/20 border-[#FF6B00]/30' },
                   { label: 'Process Payout', icon: <Wallet className="w-4 h-4 text-amber-400" />, target: 'finance' as AdminTab, cls: 'from-amber-500/15 to-orange-500/10 border-amber-500/30' },
                 ].map(qa => (
                   <button
@@ -846,7 +846,7 @@ export default function AdminPage() {
           </div>
 
           {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
-          <div className="p-5 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-4">
+          <div className="p-5 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
               <span className="text-[11px] font-mono text-sky-400">
@@ -863,8 +863,8 @@ export default function AdminPage() {
                       <span className="font-bold text-slate-200">{row.name}</span>
                       <span className="font-mono text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-[#0B1424] overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#FF9800] via-[#FFB52E] to-[#F57C00]" style={{ width: `${pct}%` }} />
+                    <div className="w-full h-2.5 rounded-full bg-[#0F1F3D] overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#FF6B00] via-[#FF8A2B] to-[#E05A00]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -899,7 +899,7 @@ export default function AdminPage() {
             value={customerSearch}
             onChange={e => setCustomerSearch(e.target.value)}
             placeholder="Search customers by name, email or phone..."
-            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white"
+            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 text-[#0F1F3D] dark:text-white"
           />
           <div className="space-y-2.5">
             {(data.users || [])
@@ -917,17 +917,17 @@ export default function AdminPage() {
                 const userBookings = deliveriesList.filter(d => d.customerId === u.id).length;
                 const userTickets = (data.supportTickets || []).filter((t: any) => t.userId === u.id).length;
                 return (
-                  <div key={u.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div key={u.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-sm text-slate-900 dark:text-white">{u.fullName}</span>
+                        <span className="font-black text-sm text-[#0F1F3D] dark:text-white">{u.fullName}</span>
                         <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-[10px]">{u.role}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'}`}>
                           {u.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
                         </span>
                       </div>
-                      <div className="text-slate-600 dark:text-zinc-400 mt-1">
-                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-teal-600 dark:text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-[#F57C00] dark:text-[#FFB52E]">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                      <div className="text-[#5B6472] dark:text-zinc-400 mt-1">
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-teal-600 dark:text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-[#E05A00] dark:text-[#FF8A2B]">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
                       </div>
                     </div>
                     <button
@@ -1016,13 +1016,13 @@ export default function AdminPage() {
             <div className="flex items-center gap-2">
               <a
                 href="/api/admin/overview?export=csv&dataset=deliveries"
-                className="px-3.5 py-2 rounded-xl bg-[#17263B] hover:bg-slate-800 border border-slate-700/80 text-white font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#1F3152] hover:bg-slate-800 border border-slate-700/80 text-white font-bold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Export CSV
               </a>
               <Link
                 href="/login?tab=register&role=DRIVER"
-                className="px-4 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black flex items-center gap-1.5 shadow-lg shadow-[#FF9800]/25"
+                className="px-4 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-black flex items-center gap-1.5 shadow-lg shadow-[#FF6B00]/25"
               >
                 + Add Driver
               </Link>
@@ -1037,7 +1037,7 @@ export default function AdminPage() {
               { label: 'Pending Review', val: pendingDriversCount, icon: <Clock className="w-5 h-5" />, cls: 'bg-amber-500/15 border-amber-500/30 text-amber-400' },
               { label: 'Rejected / Suspended', val: rejectedDriversCount, icon: <Ban className="w-5 h-5" />, cls: 'bg-rose-500/15 border-rose-500/30 text-rose-400' },
             ].map(card => (
-              <div key={card.label} className="p-4 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 flex items-center gap-3.5">
+              <div key={card.label} className="p-4 rounded-2xl bg-[#162642]/90 border border-slate-800/90 flex items-center gap-3.5">
                 <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.cls}`}>
                   {card.icon}
                 </div>
@@ -1055,7 +1055,7 @@ export default function AdminPage() {
           {/* Two-Column Master-Detail Driver Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             {/* Left Driver Queue List */}
-            <div className="lg:col-span-5 p-4 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-3">
+            <div className="lg:col-span-5 p-4 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-3">
               <div className="flex flex-wrap gap-1.5">
                 {([
                   { id: 'ALL', label: `All (${allDrivers.length})` },
@@ -1069,8 +1069,8 @@ export default function AdminPage() {
                     onClick={() => setDriverFilter(f.id)}
                     className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                       driverFilter === f.id
-                        ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]'
-                        : 'bg-[#101D32] text-slate-300 border-slate-800 hover:border-slate-600'
+                        ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                        : 'bg-[#162642] text-slate-300 border-slate-800 hover:border-slate-600'
                     }`}
                   >
                     {f.label}
@@ -1093,12 +1093,12 @@ export default function AdminPage() {
                       }}
                       className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-all cursor-pointer ${
                         isSel
-                          ? 'bg-[#17263B] border-[#FF9800] shadow-md shadow-[#FF9800]/15'
-                          : 'bg-[#101D32] border-slate-800/80 hover:border-slate-700'
+                          ? 'bg-[#1F3152] border-[#FF6B00] shadow-md shadow-[#FF6B00]/15'
+                          : 'bg-[#162642] border-slate-800/80 hover:border-slate-700'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0B1424] to-[#17263B] flex items-center justify-center font-black text-white shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0F1F3D] to-[#1F3152] flex items-center justify-center font-black text-white shrink-0">
                           {(drv.fullName || 'D')[0].toUpperCase()}
                         </div>
                         <div className="min-w-0">
@@ -1136,11 +1136,11 @@ export default function AdminPage() {
 
             {/* Right Driver Verification Detail Desk */}
             {activeDriver && (
-              <div className="lg:col-span-7 p-5 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-4">
+              <div className="lg:col-span-7 p-5 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-4">
                 {/* Driver Profile Header */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0B1424] to-[#17263B] flex items-center justify-center text-base font-black text-white">
+                    <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#0F1F3D] to-[#1F3152] flex items-center justify-center text-base font-black text-white">
                       {(activeDriver.fullName || 'D')[0].toUpperCase()}
                     </div>
                     <div>
@@ -1186,8 +1186,8 @@ export default function AdminPage() {
                       onClick={() => setDriverDetailSubTab(st.id)}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
                         driverDetailSubTab === st.id
-                          ? 'bg-[#FF9800] text-[#0B1424]'
-                          : 'bg-[#101D32] text-slate-400 hover:text-white border border-slate-800'
+                          ? 'bg-[#FF6B00] text-white'
+                          : 'bg-[#162642] text-slate-400 hover:text-white border border-slate-800'
                       }`}
                     >
                       {st.label}
@@ -1211,7 +1211,7 @@ export default function AdminPage() {
                             className={`p-3 rounded-xl border space-y-2 ${
                               statusText === 'Verified'
                                 ? 'bg-emerald-950/35 border-emerald-500/35'
-                                : 'bg-[#101D32] border-slate-800'
+                                : 'bg-[#162642] border-slate-800'
                             }`}
                           >
                             <div className="font-bold text-white flex items-center gap-1.5">
@@ -1224,7 +1224,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => setViewingDocId(isOpen ? null : slot.key)}
-                              className="w-full py-1 rounded-lg bg-[#17263B] hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-slate-200 flex items-center justify-center gap-1 cursor-pointer"
+                              className="w-full py-1 rounded-lg bg-[#1F3152] hover:bg-slate-800 border border-slate-700/80 text-[10px] font-bold text-slate-200 flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <Eye className="w-3 h-3" /> {isOpen ? 'Hide' : 'View'}
                             </button>
@@ -1240,7 +1240,7 @@ export default function AdminPage() {
 
                     {/* Verification Summary + Vehicle Information */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="p-3.5 rounded-xl bg-[#101D32] border border-slate-800 space-y-2">
+                      <div className="p-3.5 rounded-xl bg-[#162642] border border-slate-800 space-y-2">
                         <div className="font-bold text-white flex items-center gap-1.5">
                           <ShieldCheck className="w-4 h-4 text-sky-400" /> Verification Summary
                         </div>
@@ -1260,7 +1260,7 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-[#101D32] border border-slate-800 space-y-2">
+                      <div className="p-3.5 rounded-xl bg-[#162642] border border-slate-800 space-y-2">
                         <div className="font-bold text-white flex items-center gap-1.5">
                           <Truck className="w-4 h-4 text-sky-400" /> Vehicle Information
                         </div>
@@ -1281,7 +1281,7 @@ export default function AdminPage() {
                   <div className="space-y-2.5">
                     {Array.isArray(activeDriver.vehicles) && activeDriver.vehicles.length > 0 ? (
                       activeDriver.vehicles.map((veh: any) => (
-                        <div key={veh.id} className="p-3.5 rounded-xl bg-[#101D32] border border-slate-800 space-y-2.5">
+                        <div key={veh.id} className="p-3.5 rounded-xl bg-[#162642] border border-slate-800 space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2.5">
                               <VehicleIllustration vehicleType={veh.vehicleType} size="sm" />
@@ -1309,7 +1309,7 @@ export default function AdminPage() {
                               placeholder="Review note / rejection reason..."
                               value={rejectionNotes[veh.id] || ''}
                               onChange={e => setRejectionNotes(p => ({ ...p, [veh.id]: e.target.value }))}
-                              className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#101D32] border border-slate-700 text-[11px] text-white"
+                              className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-[#162642] border border-slate-700 text-[11px] text-white"
                             />
                             <button
                               type="button"
@@ -1351,7 +1351,7 @@ export default function AdminPage() {
                         </div>
                       ))
                     ) : (
-                      <div className="p-4 rounded-xl bg-[#101D32] border border-slate-800 text-slate-400">
+                      <div className="p-4 rounded-xl bg-[#162642] border border-slate-800 text-slate-400">
                         Primary Vehicle: <strong className="text-white">{activeDriver.vehicleModel}</strong> ({activeDriver.vehicleRegNumber})
                       </div>
                     )}
@@ -1361,12 +1361,12 @@ export default function AdminPage() {
                 {/* Sub-Tab 3: Activity & History */}
                 {driverDetailSubTab === 'activity' && (
                   <div className="space-y-2">
-                    <div className="p-3 rounded-xl bg-[#101D32] border border-slate-800 flex justify-between">
+                    <div className="p-3 rounded-xl bg-[#162642] border border-slate-800 flex justify-between">
                       <span className="text-slate-400">Total Trips Completed</span>
                       <strong className="text-white">{activeDriver.totalTrips || 0} &bull; Earnings: ₹{activeDriver.totalEarnings || 0}</strong>
                     </div>
                     {activeDriverTrips.map((tr: any) => (
-                      <div key={tr.id} className="p-3 rounded-xl bg-[#101D32] border border-slate-800 flex items-center justify-between gap-2">
+                      <div key={tr.id} className="p-3 rounded-xl bg-[#162642] border border-slate-800 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="font-mono font-bold text-sky-400">#{tr.trackingNumber}</div>
                           <div className="text-[11px] text-slate-300 truncate">{tr.pickup?.address} &rarr; {tr.drop?.address}</div>
@@ -1388,7 +1388,7 @@ export default function AdminPage() {
                       value={driverReviewNote}
                       onChange={e => setDriverReviewNote(e.target.value)}
                       placeholder="Reviewer Notes: All documents verified..."
-                      className="w-full pl-3 pr-8 py-2 rounded-xl bg-[#101D32] border border-slate-800 text-xs text-white"
+                      className="w-full pl-3 pr-8 py-2 rounded-xl bg-[#162642] border border-slate-800 text-xs text-white"
                     />
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -1424,7 +1424,7 @@ export default function AdminPage() {
                           `Suspended ${activeDriver.fullName}`
                         )
                       }
-                      className="px-3.5 py-2 rounded-xl bg-[#17263B] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-[#1F3152] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold cursor-pointer"
                     >
                       || Suspend
                     </button>
@@ -1482,14 +1482,14 @@ export default function AdminPage() {
             <div className="flex items-center gap-2 flex-wrap">
               <a
                 href="/api/admin/overview?export=csv&dataset=deliveries"
-                className="px-3.5 py-2 rounded-xl bg-[#17263B] hover:bg-slate-800 border border-slate-700/80 text-white font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#1F3152] hover:bg-slate-800 border border-slate-700/80 text-white font-bold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" /> Export CSV
               </a>
               <button
                 type="button"
                 onClick={() => setTab('settings')}
-                className="px-4 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-black cursor-pointer"
               >
                 + Surge &amp; Promos
               </button>
@@ -1501,10 +1501,10 @@ export default function AdminPage() {
             {[
               { label: 'Total Vehicle Types', val: vehiclesList.length, icon: <Truck className="w-5 h-5" />, cls: 'bg-blue-500/15 border-blue-500/30 text-blue-400' },
               { label: 'Active Rules', val: activeRulesCount, icon: <CheckCircle2 className="w-5 h-5" />, cls: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400' },
-              { label: 'Avg. Base Fare', val: `₹${avgBaseFare}`, icon: <Layers className="w-5 h-5" />, cls: 'bg-[#FF9800]/15 border-[#FF9800]/30 text-[#FFB52E]' },
+              { label: 'Avg. Base Fare', val: `₹${avgBaseFare}`, icon: <Layers className="w-5 h-5" />, cls: 'bg-[#FF6B00]/15 border-[#FF6B00]/30 text-[#FF8A2B]' },
               { label: 'Avg. Per Km Rate', val: `₹${avgPerKm}`, icon: <TrendingUpPlaceholder />, cls: 'bg-sky-500/15 border-sky-500/30 text-sky-300' },
             ].map(card => (
-              <div key={card.label} className="p-4 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 flex items-center gap-3.5">
+              <div key={card.label} className="p-4 rounded-2xl bg-[#162642]/90 border border-slate-800/90 flex items-center gap-3.5">
                 <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 ${card.cls}`}>
                   {card.icon}
                 </div>
@@ -1532,8 +1532,8 @@ export default function AdminPage() {
                   onClick={() => setFleetFilter(f.id)}
                   className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer ${
                     fleetFilter === f.id
-                      ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]'
-                      : 'bg-[#101D32] text-slate-300 border-slate-800 hover:border-slate-600'
+                      ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                      : 'bg-[#162642] text-slate-300 border-slate-800 hover:border-slate-600'
                   }`}
                 >
                   {f.label}
@@ -1548,7 +1548,7 @@ export default function AdminPage() {
                 value={fleetSearch}
                 onChange={e => setFleetSearch(e.target.value)}
                 placeholder="Search vehicle type..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#101D32] border border-slate-800 text-xs text-white"
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#162642] border border-slate-800 text-xs text-white"
               />
             </div>
           </div>
@@ -1563,12 +1563,12 @@ export default function AdminPage() {
                 return (
                   <div
                     key={v.type}
-                    className="p-5 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-4 hover:border-slate-700 transition-colors"
+                    className="p-5 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-4 hover:border-slate-700 transition-colors"
                   >
                     {/* Card Header with Thumbnail, Name & Available Switch */}
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-16 h-12 rounded-xl bg-[#0B1424] border border-slate-800 flex items-center justify-center shrink-0">
+                        <div className="w-16 h-12 rounded-xl bg-[#0F1F3D] border border-slate-800 flex items-center justify-center shrink-0">
                           <VehicleIllustration vehicleType={v.type} size="sm" />
                         </div>
                         <div className="min-w-0">
@@ -1629,8 +1629,8 @@ export default function AdminPage() {
                         onClick={() => setEditingVehicleType(isEditing ? null : v.type)}
                         className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                           isEditing
-                            ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]'
-                            : 'bg-[#101D32] hover:bg-slate-800 text-slate-200 border-slate-700/80'
+                            ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                            : 'bg-[#162642] hover:bg-slate-800 text-slate-200 border-slate-700/80'
                         }`}
                       >
                         <Edit3 className="w-3.5 h-3.5" /> {isEditing ? 'Close Rules' : 'Edit Rules'}
@@ -1640,8 +1640,8 @@ export default function AdminPage() {
                         onClick={() => setDetailsVehicleType(isViewing ? null : v.type)}
                         className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                           isViewing
-                            ? 'bg-[#FF9800] text-[#0B1424] border-[#FF9800]'
-                            : 'bg-[#101D32] hover:bg-slate-800 text-slate-200 border-slate-700/80'
+                            ? 'bg-[#FF6B00] text-white border-[#FF6B00]'
+                            : 'bg-[#162642] hover:bg-slate-800 text-slate-200 border-slate-700/80'
                         }`}
                       >
                         <Eye className="w-3.5 h-3.5" /> {isViewing ? 'Hide Details' : 'View Details'}
@@ -1650,7 +1650,7 @@ export default function AdminPage() {
 
                     {/* Expandable View Details */}
                     {isViewing && (
-                      <div className="p-3 rounded-xl bg-[#101D32] border border-slate-800 space-y-1 text-[11px] text-slate-300 animate-in fade-in">
+                      <div className="p-3 rounded-xl bg-[#162642] border border-slate-800 space-y-1 text-[11px] text-slate-300 animate-in fade-in">
                         <div>Dimensions Label: <strong className="font-mono text-white">{v.dimensionsLabel}</strong></div>
                         <div>Max L×W×H: <strong className="font-mono text-white">{v.maxLengthCm || 150} × {v.maxWidthCm || 120} × {v.maxHeightCm || 120} cm</strong></div>
                         <div>Loading Charge: <strong className="text-white">₹{v.loadingCharge}</strong> &bull; Wait/min: <strong className="text-white">₹{v.waitingChargePerMin}</strong> &bull; Extra/kg: <strong className="text-white">₹{v.extraWeightChargePerKg}</strong></div>
@@ -1688,7 +1688,7 @@ export default function AdminPage() {
                             loadAdminData();
                           }
                         }}
-                        className="p-3.5 rounded-xl bg-[#101D32] border border-blue-500/40 space-y-3 animate-in fade-in"
+                        className="p-3.5 rounded-xl bg-[#162642] border border-blue-500/40 space-y-3 animate-in fade-in"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-black text-sky-400 uppercase">Edit Pricing &amp; Dimensions</span>
@@ -1717,14 +1717,14 @@ export default function AdminPage() {
                                 step="0.5"
                                 name={f.name}
                                 defaultValue={f.val}
-                                className="w-full px-2.5 py-1.5 rounded-lg bg-[#101D32] border border-slate-700 font-mono text-white"
+                                className="w-full px-2.5 py-1.5 rounded-lg bg-[#162642] border border-slate-700 font-mono text-white"
                               />
                             </div>
                           ))}
                         </div>
                         <button
                           type="submit"
-                          className="w-full py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-black cursor-pointer"
+                          className="w-full py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-black cursor-pointer"
                         >
                           Save Vehicle Rules
                         </button>
@@ -1736,7 +1736,7 @@ export default function AdminPage() {
             </div>
 
             {/* Right Pricing Configuration Sidebar Panel */}
-            <div className="xl:col-span-3 p-4 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-3">
+            <div className="xl:col-span-3 p-4 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-3">
               <div className="text-sm font-black text-white flex items-center gap-2 pb-2 border-b border-slate-800">
                 <SlidersHorizontal className="w-4 h-4 text-sky-400" />
                 <span>Pricing Configuration</span>
@@ -1756,8 +1756,8 @@ export default function AdminPage() {
                     onClick={() => setPricingConfigTab(item.id)}
                     className={`w-full p-3 rounded-xl border text-left flex items-start gap-2.5 cursor-pointer transition-colors ${
                       pricingConfigTab === item.id
-                        ? 'bg-[#17263B] border-[#FF9800] text-white'
-                        : 'bg-[#101D32] border-slate-800/80 text-slate-300 hover:border-slate-700'
+                        ? 'bg-[#1F3152] border-[#FF6B00] text-white'
+                        : 'bg-[#162642] border-slate-800/80 text-slate-300 hover:border-slate-700'
                     }`}
                   >
                     <span className="text-sky-400 mt-0.5 shrink-0">{item.icon}</span>
@@ -1769,7 +1769,7 @@ export default function AdminPage() {
                 ))}
               </div>
 
-              <div className="p-3 rounded-xl bg-[#101D32] border border-slate-800 text-[11px] space-y-1.5">
+              <div className="p-3 rounded-xl bg-[#162642] border border-slate-800 text-[11px] space-y-1.5">
                 {pricingConfigTab === 'vehicle_rules' && (
                   <p className="text-slate-300">Click <strong>Edit Rules</strong> on any vehicle card to adjust live fares &amp; payload limits.</p>
                 )}
@@ -1783,7 +1783,7 @@ export default function AdminPage() {
                   </div>
                 )}
                 {pricingConfigTab === 'zones' && (
-                  <button type="button" onClick={() => setTab('settings')} className="w-full py-1.5 rounded-lg bg-[#FF9800] text-[#0B1424] font-bold cursor-pointer">
+                  <button type="button" onClick={() => setTab('settings')} className="w-full py-1.5 rounded-lg bg-[#FF6B00] text-white font-bold cursor-pointer">
                     Manage City Multipliers →
                   </button>
                 )}
@@ -1808,7 +1808,7 @@ export default function AdminPage() {
               value={bookingSearch}
               onChange={e => setBookingSearch(e.target.value)}
               placeholder="Search Tracking ID or Customer..."
-              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white"
+              className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 text-[#0F1F3D] dark:text-white"
             />
             {['ALL', 'ACTIVE', 'SEARCHING_FOR_DRIVER', 'PORTER_DIRECT', 'MARKETPLACE_LINKED', 'DELIVERED', 'CANCELLED'].map(st => (
               <button
@@ -1816,7 +1816,7 @@ export default function AdminPage() {
                 type="button"
                 onClick={() => setDeliveryStatusFilter(st)}
                 className={`px-3 py-2 rounded-xl border font-bold cursor-pointer ${
-                  deliveryStatusFilter === st ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-[#FF9800]/50' : 'bg-white dark:bg-[#101D32] border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300'
+                  deliveryStatusFilter === st ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white border-[#FF6B00]/50' : 'bg-white dark:bg-[#162642] border-[#E8E3DC] dark:border-zinc-800 text-slate-700 dark:text-zinc-300'
                 }`}
               >
                 {st.replace(/_/g, ' ')}
@@ -1826,20 +1826,20 @@ export default function AdminPage() {
 
           <div className="space-y-3">
             {filteredDeliveries.map(del => (
-              <div key={del.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div key={del.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-black text-[#F57C00] dark:text-[#FF9800]">#{del.trackingNumber}</span>
+                    <span className="font-mono font-black text-[#E05A00] dark:text-[#FF6B00]">#{del.trackingNumber}</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-teal-700 dark:text-emerald-300 font-bold text-[10px]">
                       {del.status}
                     </span>
-                    <span className="text-slate-600 dark:text-zinc-400">{del.vehicleName} &bull; {del.distanceKm} km &bull; ₹{del.pricing?.totalAmount}</span>
+                    <span className="text-[#5B6472] dark:text-zinc-400">{del.vehicleName} &bull; {del.distanceKm} km &bull; ₹{del.pricing?.totalAmount}</span>
                   </div>
-                  <p className="text-slate-900 dark:text-white font-bold">
+                  <p className="text-[#0F1F3D] dark:text-white font-bold">
                     {del.customerName} &bull; {del.pickup.address} &rarr; {del.drop.address}
                   </p>
-                  <p className="text-slate-600 dark:text-zinc-400">
-                    Driver: <strong className="text-slate-900 dark:text-white">{del.driverName || 'UNASSIGNED'}</strong>
+                  <p className="text-[#5B6472] dark:text-zinc-400">
+                    Driver: <strong className="text-[#0F1F3D] dark:text-white">{del.driverName || 'UNASSIGNED'}</strong>
                     {del.proofOfDelivery?.receiverName ? ` • POD: ${del.proofOfDelivery.receiverName}` : ''}
                   </p>
                 </div>
@@ -1848,7 +1848,7 @@ export default function AdminPage() {
                   <select
                     value={assignDriverMap[del.id] || ''}
                     onChange={e => setAssignDriverMap(p => ({ ...p, [del.id]: e.target.value }))}
-                    className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-slate-900 dark:text-white"
+                    className="px-2.5 py-1.5 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-[#0F1F3D] dark:text-white"
                   >
                     <option value="">Assign Driver...</option>
                     {(data.drivers || []).map((drv: any) => (
@@ -1870,13 +1870,13 @@ export default function AdminPage() {
                       showToast('Driver assigned manually!');
                       loadAdminData();
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white font-bold cursor-pointer"
                   >
                     Assign
                   </button>
                   <Link
                     href={`/tracking/${del.id}`}
-                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-slate-900 dark:text-white font-bold"
+                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[#0F1F3D] dark:text-white font-bold"
                   >
                     Track / POD
                   </Link>
@@ -1909,18 +1909,18 @@ export default function AdminPage() {
         <div className="space-y-6 text-xs">
           {/* Seller KYC Verification Queue */}
           <div className="space-y-3">
-            <h3 className="font-black text-sm text-[#F57C00] dark:text-[#FF9800]">
+            <h3 className="font-black text-sm text-[#E05A00] dark:text-[#FF6B00]">
               Seller Verification &amp; Onboarding Queue ({(data.sellers || []).length})
             </h3>
             {(data.sellers || []).map((sel: any) => (
               <div
                 key={sel.id}
-                className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-2.5"
+                className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-2.5"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-black text-sm text-slate-900 dark:text-white">{sel.storeName}</span>
+                      <span className="font-black text-sm text-[#0F1F3D] dark:text-white">{sel.storeName}</span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
                           sel.kycStatus === 'APPROVED'
@@ -1933,7 +1933,7 @@ export default function AdminPage() {
                         {sel.kycStatus}
                       </span>
                     </div>
-                    <p className="text-slate-600 dark:text-zinc-400 mt-1">
+                    <p className="text-[#5B6472] dark:text-zinc-400 mt-1">
                       Owner: {sel.fullName} &bull; {sel.phone} &bull; PAN: <strong className="font-mono">{sel.panNumber}</strong>
                       {sel.gstin ? ` • GSTIN: ${sel.gstin}` : ''} &bull; Bank A/C: ****{String(sel.bankAccountNo || '').slice(-4)} ({sel.bankIfsc || 'N/A'})
                     </p>
@@ -1946,7 +1946,7 @@ export default function AdminPage() {
                       placeholder="Review note / reason..."
                       value={rejectionNotes[sel.id] || ''}
                       onChange={e => setRejectionNotes(p => ({ ...p, [sel.id]: e.target.value }))}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-xs"
                     />
                     <button
                       type="button"
@@ -1997,29 +1997,29 @@ export default function AdminPage() {
 
           {/* Unified Marketplace Orders (Self-Pickup + Porter Delivery) */}
           <div className="space-y-3">
-            <h3 className="font-black text-sm text-[#F57C00] dark:text-[#FF9800]">
+            <h3 className="font-black text-sm text-[#E05A00] dark:text-[#FF6B00]">
               Marketplace Orders (Self-Pickup &amp; Porter Delivery) ({(data.orders || []).length})
             </h3>
             {(data.orders || []).length === 0 ? (
-              <p className="text-slate-500 dark:text-zinc-400">No marketplace orders placed yet.</p>
+              <p className="text-[#5B6472] dark:text-zinc-400">No marketplace orders placed yet.</p>
             ) : (
               (data.orders || []).map((ord: any) => (
                 <div
                   key={ord.id}
-                  className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-black text-[#F57C00] dark:text-[#FF9800]">#{ord.orderNumber}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-sky-300 font-bold text-[10px]">
+                      <span className="font-mono font-black text-[#E05A00] dark:text-[#FF6B00]">#{ord.orderNumber}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#FF6B00]/15 text-[#E05A00] dark:text-sky-300 font-bold text-[10px]">
                         {ord.fulfillmentMode || 'PORTER_DELIVERY'}
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 font-bold text-[10px]">
                         Escrow: {ord.escrowStatus}
                       </span>
                     </div>
-                    <p className="font-bold text-slate-900 dark:text-white mt-1">{ord.listingTitle}</p>
-                    <p className="text-slate-600 dark:text-zinc-400">
+                    <p className="font-bold text-[#0F1F3D] dark:text-white mt-1">{ord.listingTitle}</p>
+                    <p className="text-[#5B6472] dark:text-zinc-400">
                       Buyer: {ord.buyerName} &bull; Seller: {ord.sellerName} &bull; Total ₹{ord.totalAmount}
                       {ord.linkedDelivery ? ` • Porter #${ord.linkedDelivery.trackingNumber} (${ord.linkedDelivery.status})` : ` • Self-Pickup (${ord.selfPickupStatus || 'CONFIRMED'})`}
                     </p>
@@ -2027,7 +2027,7 @@ export default function AdminPage() {
                   {ord.deliveryId && (
                     <Link
                       href={`/tracking/${ord.deliveryId}`}
-                      className="px-3.5 py-2 rounded-xl bg-[#FF9800] text-[#0B1424] font-bold text-xs shrink-0"
+                      className="px-3.5 py-2 rounded-xl bg-[#FF6B00] text-white font-bold text-xs shrink-0"
                     >
                       Inspect Linked Delivery
                     </Link>
@@ -2038,19 +2038,19 @@ export default function AdminPage() {
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-black text-sm text-[#F57C00] dark:text-[#FF9800]">Product Listings Moderation ({listingsList.length})</h3>
+            <h3 className="font-black text-sm text-[#E05A00] dark:text-[#FF6B00]">Product Listings Moderation ({listingsList.length})</h3>
             {listingsList.map(l => (
-              <div key={l.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div key={l.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img src={l.images?.[0]} alt={l.title} className="w-12 h-12 rounded-xl object-cover border border-slate-200 dark:border-zinc-700" />
+                  <img src={l.images?.[0]} alt={l.title} className="w-12 h-12 rounded-xl object-cover border border-[#E8E3DC] dark:border-zinc-700" />
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900 dark:text-white">{l.title}</span>
+                      <span className="font-bold text-[#0F1F3D] dark:text-white">{l.title}</span>
                       <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] font-bold">
                         {l.verificationStatus} &bull; {l.status}
                       </span>
                     </div>
-                    <p className="text-slate-600 dark:text-zinc-400">₹{l.price} &bull; Seller: {l.sellerName} &bull; {l.category}</p>
+                    <p className="text-[#5B6472] dark:text-zinc-400">₹{l.price} &bull; Seller: {l.sellerName} &bull; {l.category}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -2088,7 +2088,7 @@ export default function AdminPage() {
                       }
                       await Promise.all([loadAdminData(), syncFromServer()]);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-[#FF9800]/20 text-[#F57C00] dark:text-[#FFB52E] font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#FF6B00]/20 text-[#E05A00] dark:text-[#FF8A2B] font-bold cursor-pointer"
                   >
                     {l.isFeatured ? 'Unfeature' : 'Feature'}
                   </button>
@@ -2122,7 +2122,7 @@ export default function AdminPage() {
               <a
                 key={ds}
                 href={`/api/admin/overview?export=csv&dataset=${ds}`}
-                className="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 hover:bg-[#EEF2F7] dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 font-bold flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 border border-[#E8E3DC] dark:border-zinc-700 font-bold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5 text-teal-600 dark:text-emerald-400" />
                 <span className="capitalize">Download {ds} CSV</span>
@@ -2131,13 +2131,13 @@ export default function AdminPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-2.5">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-2.5">
               <h4 className="font-black text-sm text-teal-600 dark:text-emerald-400">Driver Payout Queue ({(data.payouts || []).length})</h4>
               {(data.payouts || []).map((p: any) => (
-                <div key={p.id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 flex items-center justify-between">
+                <div key={p.id} className="p-3 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-slate-900 dark:text-white">{p.driverName}</span>
-                    <span className="block text-[10px] font-mono text-slate-600 dark:text-zinc-400">{p.referenceId} • {p.status}</span>
+                    <span className="font-bold text-[#0F1F3D] dark:text-white">{p.driverName}</span>
+                    <span className="block text-[10px] font-mono text-[#5B6472] dark:text-zinc-400">{p.referenceId} • {p.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-black text-teal-600 dark:text-emerald-400">₹{p.amount}</span>
@@ -2156,15 +2156,15 @@ export default function AdminPage() {
                 </div>
               ))}
 
-              <h4 className="font-black text-sm text-[#F57C00] dark:text-[#FF9800] pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
+              <h4 className="font-black text-sm text-[#E05A00] dark:text-[#FF6B00] pt-2">Pending Withdrawal Requests ({(data.withdrawalRequests || []).length})</h4>
               {(data.withdrawalRequests || []).map((w: any) => (
-                <div key={w.id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 flex items-center justify-between gap-2">
+                <div key={w.id} className="p-3 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 flex items-center justify-between gap-2">
                   <div>
-                    <span className="font-bold text-slate-900 dark:text-white">{w.driverName}</span>
-                    <span className="block text-[10px] font-mono text-slate-600 dark:text-zinc-400">{w.referenceId} • {w.bankIfsc} • {w.status}</span>
+                    <span className="font-bold text-[#0F1F3D] dark:text-white">{w.driverName}</span>
+                    <span className="block text-[10px] font-mono text-[#5B6472] dark:text-zinc-400">{w.referenceId} • {w.bankIfsc} • {w.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-black text-[#F57C00] dark:text-[#FFB52E]">₹{w.amount}</span>
+                    <span className="font-black text-[#E05A00] dark:text-[#FF8A2B]">₹{w.amount}</span>
                     {w.status === 'PENDING' && (
                       <>
                         <button
@@ -2188,13 +2188,13 @@ export default function AdminPage() {
               ))}
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-2.5">
-              <h4 className="font-black text-sm text-[#F57C00] dark:text-[#FF9800]">Payments &amp; Refunds ({(data.payments || []).length})</h4>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-2.5">
+              <h4 className="font-black text-sm text-[#E05A00] dark:text-[#FF6B00]">Payments &amp; Refunds ({(data.payments || []).length})</h4>
               {(data.payments || []).map((pay: any) => (
-                <div key={pay.id} className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 flex items-center justify-between">
+                <div key={pay.id} className="p-3 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 flex items-center justify-between">
                   <div>
-                    <span className="font-mono text-slate-900 dark:text-white font-bold">{pay.providerOrderId}</span>
-                    <span className="block text-[10px] text-slate-600 dark:text-zinc-400">{pay.entityType} • {pay.method} • {pay.status}</span>
+                    <span className="font-mono text-[#0F1F3D] dark:text-white font-bold">{pay.providerOrderId}</span>
+                    <span className="block text-[10px] text-[#5B6472] dark:text-zinc-400">{pay.entityType} • {pay.method} • {pay.status}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-black">₹{pay.amount}</span>
@@ -2222,10 +2222,10 @@ export default function AdminPage() {
           </div>
 
           {/* Analytics Chart: Vehicle Class Revenue & Utilization */}
-          <div className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-4">
+          <div className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-900 dark:text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
-              <span className="text-[11px] font-mono text-[#F57C00] dark:text-[#FF9800]">
+              <h3 className="text-sm font-black text-[#0F1F3D] dark:text-white">Vehicle Class GMV &amp; Utilization Analytics</h3>
+              <span className="text-[11px] font-mono text-[#E05A00] dark:text-[#FF6B00]">
                 Pricing Config v{data.settings?.pricingVersion || 1} &bull; Commission {data.settings?.deliveryCommissionPercent || 12.5}%
               </span>
             </div>
@@ -2239,8 +2239,8 @@ export default function AdminPage() {
                       <span className="font-bold text-slate-800 dark:text-zinc-200">{row.name}</span>
                       <span className="font-mono text-teal-600 dark:text-emerald-400">{row.bookingsCount} trips &bull; ₹{Number(row.gmv || 0).toLocaleString('en-IN')}</span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-slate-50 dark:bg-zinc-900 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#FF9800] via-[#FFB52E] to-[#F57C00]" style={{ width: `${pct}%` }} />
+                    <div className="w-full h-2.5 rounded-full bg-[#FAF8F5] dark:bg-zinc-900 overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#FF6B00] via-[#FF8A2B] to-[#E05A00]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
@@ -2275,7 +2275,7 @@ export default function AdminPage() {
             value={customerSearch}
             onChange={e => setCustomerSearch(e.target.value)}
             placeholder="Search customers by name, email or phone..."
-            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white"
+            className="w-full sm:w-96 px-4 py-2.5 rounded-xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 text-[#0F1F3D] dark:text-white"
           />
           <div className="space-y-2.5">
             {(data.users || [])
@@ -2293,17 +2293,17 @@ export default function AdminPage() {
                 const userBookings = deliveriesList.filter(d => d.customerId === u.id).length;
                 const userTickets = (data.supportTickets || []).filter((t: any) => t.userId === u.id).length;
                 return (
-                  <div key={u.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div key={u.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-black text-sm text-slate-900 dark:text-white">{u.fullName}</span>
+                        <span className="font-black text-sm text-[#0F1F3D] dark:text-white">{u.fullName}</span>
                         <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold text-[10px]">{u.role}</span>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${u.isSuspended ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-teal-600 dark:text-emerald-400'}`}>
                           {u.isSuspended ? 'SUSPENDED' : 'ACTIVE'}
                         </span>
                       </div>
-                      <div className="text-slate-600 dark:text-zinc-400 mt-1">
-                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-teal-600 dark:text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-[#F57C00] dark:text-[#FFB52E]">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
+                      <div className="text-[#5B6472] dark:text-zinc-400 mt-1">
+                        {u.email} &bull; {u.phone} &bull; Bookings: <strong className="text-white">{userBookings}</strong> &bull; Wallet: <strong className="text-teal-600 dark:text-emerald-400">₹{u.walletBalance}</strong> &bull; Points: <strong className="text-[#E05A00] dark:text-[#FF8A2B]">{u.loyaltyPoints || 0}</strong> &bull; Tickets: {userTickets}
                       </div>
                     </div>
                     <button
@@ -2348,10 +2348,10 @@ export default function AdminPage() {
               );
               setCouponCode('');
             }}
-            className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3"
+            className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-[#F57C00] dark:text-[#FF9800]" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
+              <Tag className="w-4 h-4 text-[#E05A00] dark:text-[#FF6B00]" /> Promotional Offers &amp; Coupons (With Expiry &amp; Usage Caps)
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <input
@@ -2360,12 +2360,12 @@ export default function AdminPage() {
                 value={couponCode}
                 onChange={e => setCouponCode(e.target.value.toUpperCase())}
                 placeholder="Code"
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 font-mono"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 font-mono"
               />
               <select
                 value={couponType}
                 onChange={e => setCouponType(e.target.value as any)}
-                className="px-2 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-2 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               >
                 <option value="FLAT">FLAT ₹</option>
                 <option value="PERCENT">PERCENT %</option>
@@ -2374,33 +2374,33 @@ export default function AdminPage() {
                 type="number"
                 value={couponVal}
                 onChange={e => setCouponVal(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
                 title="Discount Value"
               />
               <input
                 type="number"
                 value={couponLimit}
                 onChange={e => setCouponLimit(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
                 title="Usage Limit"
               />
               <input
                 type="date"
                 value={couponExpiry}
                 onChange={e => setCouponExpiry(e.target.value)}
-                className="px-2 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-2 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               />
             </div>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] font-black cursor-pointer">
+            <button type="submit" className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white font-black cursor-pointer">
               Save Promotional Coupon
             </button>
             {(data.coupons || []).map((c: any) => (
-              <div key={c.code} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
+              <div key={c.code} className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono font-bold text-[#F57C00] dark:text-[#FFB52E]">{c.code}</span>
-                  <span className="text-slate-600 dark:text-zinc-400 ml-2">{c.description}</span>
+                  <span className="font-mono font-bold text-[#E05A00] dark:text-[#FF8A2B]">{c.code}</span>
+                  <span className="text-[#5B6472] dark:text-zinc-400 ml-2">{c.description}</span>
                 </div>
-                <span className="text-[10px] font-mono text-slate-600 dark:text-zinc-400">
+                <span className="text-[10px] font-mono text-[#5B6472] dark:text-zinc-400">
                   Used {c.usedCount || 0}/{c.usageLimit || '∞'} &bull; Exp {c.expiresAt ? String(c.expiresAt).slice(0, 10) : 'None'}
                 </span>
               </div>
@@ -2424,30 +2424,30 @@ export default function AdminPage() {
                 'Pricing version bumped & cancellation policy updated!'
               );
             }}
-            className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3"
+            className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
               <Settings className="w-4 h-4 text-blue-400" /> Pricing Versioning &amp; Cancellation Policy (v{data.settings?.pricingVersion || 1})
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div>
-                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">Cancel Fee (₹)</label>
-                <input name="cancellationFeeAmount" type="number" defaultValue={data.settings?.cancellationFeeAmount || 50} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700" />
+                <label className="text-[10px] text-[#5B6472] dark:text-zinc-400 block">Cancel Fee (₹)</label>
+                <input name="cancellationFeeAmount" type="number" defaultValue={data.settings?.cancellationFeeAmount || 50} className="w-full px-2.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700" />
               </div>
               <div>
-                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">Free Window (m)</label>
-                <input name="freeCancelWindowMinutes" type="number" defaultValue={data.settings?.freeCancelWindowMinutes || 5} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700" />
+                <label className="text-[10px] text-[#5B6472] dark:text-zinc-400 block">Free Window (m)</label>
+                <input name="freeCancelWindowMinutes" type="number" defaultValue={data.settings?.freeCancelWindowMinutes || 5} className="w-full px-2.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700" />
               </div>
               <div>
-                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">Commission %</label>
-                <input name="deliveryCommissionPercent" type="number" step="0.5" defaultValue={data.settings?.deliveryCommissionPercent || 12.5} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700" />
+                <label className="text-[10px] text-[#5B6472] dark:text-zinc-400 block">Commission %</label>
+                <input name="deliveryCommissionPercent" type="number" step="0.5" defaultValue={data.settings?.deliveryCommissionPercent || 12.5} className="w-full px-2.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700" />
               </div>
               <div>
-                <label className="text-[10px] text-slate-600 dark:text-zinc-400 block">GST %</label>
-                <input name="gstRatePercent" type="number" defaultValue={data.settings?.gstRatePercent || 18} className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700" />
+                <label className="text-[10px] text-[#5B6472] dark:text-zinc-400 block">GST %</label>
+                <input name="gstRatePercent" type="number" defaultValue={data.settings?.gstRatePercent || 18} className="w-full px-2.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700" />
               </div>
             </div>
-            <button type="submit" className="px-4 py-2 rounded-xl bg-[#FF9800] text-[#0B1424] font-black cursor-pointer">
+            <button type="submit" className="px-4 py-2 rounded-xl bg-[#FF6B00] text-white font-black cursor-pointer">
               Update Policy &amp; Bump Pricing Version
             </button>
           </form>
@@ -2461,7 +2461,7 @@ export default function AdminPage() {
               );
               setCityInput('');
             }}
-            className="p-5 rounded-3xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 space-y-3"
+            className="p-5 rounded-3xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 space-y-3"
           >
             <h4 className="font-black text-sm flex items-center gap-1.5">
               <Globe className="w-4 h-4 text-teal-600 dark:text-emerald-400" /> Operating Cities, Peak Multiplier &amp; Radius
@@ -2473,7 +2473,7 @@ export default function AdminPage() {
                 value={cityInput}
                 onChange={e => setCityInput(e.target.value)}
                 placeholder="City"
-                className="col-span-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="col-span-2 px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               />
               <input
                 type="number"
@@ -2481,16 +2481,16 @@ export default function AdminPage() {
                 value={peakInput}
                 onChange={e => setPeakInput(Number(e.target.value))}
                 title="Peak Multiplier"
-                className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700"
+                className="px-2.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700"
               />
               <button type="submit" className="px-3 py-2 rounded-xl bg-emerald-500 text-black font-black cursor-pointer">
                 Add/Edit
               </button>
             </div>
             {(data.serviceAreas || []).map((a: any) => (
-              <div key={a.id} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 flex justify-between">
-                <span className="font-bold text-slate-900 dark:text-white">{a.city}, {a.state}</span>
-                <span className="font-mono text-slate-600 dark:text-zinc-400">Radius: {a.dispatchRadiusKm}km • Peak: {a.peakMultiplier}x</span>
+              <div key={a.id} className="p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-zinc-900 flex justify-between">
+                <span className="font-bold text-[#0F1F3D] dark:text-white">{a.city}, {a.state}</span>
+                <span className="font-mono text-[#5B6472] dark:text-zinc-400">Radius: {a.dispatchRadiusKm}km • Peak: {a.peakMultiplier}x</span>
               </div>
             ))}
           </form>
@@ -2501,10 +2501,10 @@ export default function AdminPage() {
       {tab === 'disputes' && (
         <div className="space-y-3 text-xs">
           {(data.disputes || []).map((dsp: any) => (
-            <div key={dsp.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+            <div key={dsp.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between gap-3">
               <div>
                 <span className="font-bold text-rose-300">{dsp.title} ({dsp.status})</span>
-                <p className="text-slate-600 dark:text-zinc-400">{dsp.description}</p>
+                <p className="text-[#5B6472] dark:text-zinc-400">{dsp.description}</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -2539,11 +2539,11 @@ export default function AdminPage() {
             </div>
           ))}
           {(data.supportTickets || []).map((t: any) => (
-            <div key={t.id} className="p-4 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+            <div key={t.id} className="p-4 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
               <div>
-                <span className="font-mono text-[#F57C00] dark:text-[#FF9800] font-bold">{t.id} • {t.category}</span>
-                <p className="font-bold text-slate-900 dark:text-white">{t.subject}</p>
-                <p className="text-slate-600 dark:text-zinc-400">{t.message}</p>
+                <span className="font-mono text-[#E05A00] dark:text-[#FF6B00] font-bold">{t.id} • {t.category}</span>
+                <p className="font-bold text-[#0F1F3D] dark:text-white">{t.subject}</p>
+                <p className="text-[#5B6472] dark:text-zinc-400">{t.message}</p>
               </div>
               <button
                 type="button"
@@ -2568,10 +2568,10 @@ export default function AdminPage() {
       {tab === 'logs' && (
         <div className="space-y-2 text-xs">
           {(data.adminLogs || []).map((log: any) => (
-            <div key={log.id} className="p-3.5 rounded-2xl bg-white dark:bg-[#101D32] border border-slate-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+            <div key={log.id} className="p-3.5 rounded-2xl bg-white dark:bg-[#162642] border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between gap-3">
               <div>
-                <span className="font-mono font-bold text-[#F57C00] dark:text-[#FF9800]">{log.action}</span>
-                <span className="text-slate-600 dark:text-zinc-400 ml-2">[{log.module}] by {log.adminName}</span>
+                <span className="font-mono font-bold text-[#E05A00] dark:text-[#FF6B00]">{log.action}</span>
+                <span className="text-[#5B6472] dark:text-zinc-400 ml-2">[{log.module}] by {log.adminName}</span>
                 <p className="text-slate-700 dark:text-zinc-300 mt-0.5">{log.details}</p>
               </div>
               <span className="text-[10px] font-mono text-zinc-500 shrink-0">
@@ -2582,7 +2582,7 @@ export default function AdminPage() {
         </div>
       )}
           {/* Operational Modules Switcher Bar */}
-          <div className="p-4 rounded-2xl bg-[#101D32]/90 border border-slate-800/90 space-y-2.5 mt-4">
+          <div className="p-4 rounded-2xl bg-[#162642]/90 border border-slate-800/90 space-y-2.5 mt-4">
             <div className="text-xs font-extrabold text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-blue-400" />
               <span>Operational Modules</span>
@@ -2595,8 +2595,8 @@ export default function AdminPage() {
                   onClick={() => setTab(m.id)}
                   className={`px-3.5 py-2 rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors ${
                     tab === m.id
-                      ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] border-[#FF9800]/60 font-black shadow-md shadow-[#FF9800]/30'
-                      : 'bg-[#101D32] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
+                      ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white border-[#FF6B00]/60 font-black shadow-md shadow-[#FF6B00]/30'
+                      : 'bg-[#162642] text-slate-300 border-slate-800 hover:border-slate-600 hover:text-white'
                   }`}
                 >
                   {m.icon}

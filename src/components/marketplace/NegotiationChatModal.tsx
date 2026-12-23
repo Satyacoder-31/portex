@@ -647,25 +647,25 @@ export default function NegotiationChatModal({
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
-      <div className="w-full sm:max-w-xl h-[92dvh] sm:h-[700px] bg-white dark:bg-[#0B1424] sm:rounded-3xl rounded-t-3xl border border-slate-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-xl h-[92dvh] sm:h-[700px] bg-white dark:bg-[#0F1F3D] sm:rounded-3xl rounded-t-3xl border border-[#E8E3DC] dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 dark:border-zinc-800 space-y-3 bg-white dark:bg-[#0B1424]">
+        <div className="p-4 border-b border-[#E8E3DC] dark:border-zinc-800 space-y-3 bg-white dark:bg-[#0F1F3D]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               {productImage ? (
                 <img
                   src={productImage}
                   alt={title}
-                  className="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-zinc-700 shrink-0"
+                  className="w-11 h-11 rounded-xl object-cover border border-[#E8E3DC] dark:border-zinc-700 shrink-0"
                 />
               ) : (
-                <div className="w-11 h-11 rounded-xl bg-[#FF9800]/15 text-[#F57C00] flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#FF6B00]/15 text-[#E05A00] flex items-center justify-center shrink-0">
                   <Tag className="w-5 h-5" />
                 </div>
               )}
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E] border border-[#FF9800]/30">
+                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FF6B00]/15 text-[#E05A00] dark:text-[#FF8A2B] border border-[#FF6B00]/30">
                     {isSeller ? 'Seller Negotiation' : 'Smart Negotiation'}
                   </span>
                   {isPriceLocked && (
@@ -679,8 +679,8 @@ export default function NegotiationChatModal({
                     </span>
                   )}
                 </div>
-                <h3 className="font-black text-sm text-slate-900 dark:text-white truncate mt-1">{title}</h3>
-                <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
+                <h3 className="font-black text-sm text-[#0F1F3D] dark:text-white truncate mt-1">{title}</h3>
+                <div className="flex items-center gap-2 text-[11px] text-[#5B6472] dark:text-slate-400 flex-wrap">
                   {originalPrice > 0 && (
                     <span className={isPriceLocked ? 'line-through' : 'font-semibold text-slate-700 dark:text-slate-300'}>
                       Listed {formatInr(originalPrice)}
@@ -704,7 +704,7 @@ export default function NegotiationChatModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer shrink-0"
+              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-[#F4F1EC] dark:hover:bg-zinc-800 cursor-pointer shrink-0"
               aria-label="Close negotiation chat"
             >
               <X className="w-4 h-4" />
@@ -712,13 +712,13 @@ export default function NegotiationChatModal({
           </div>
 
           {/* Inner Tabs */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-zinc-900 text-[11px] font-bold">
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#F4F1EC] dark:bg-zinc-900 text-[11px] font-bold">
             <button
               type="button"
               onClick={() => setActiveTab('CHAT')}
               className={`py-1.5 rounded-lg transition-colors cursor-pointer ${
                 activeTab === 'CHAT'
-                  ? 'bg-white dark:bg-[#0B1424] text-slate-900 dark:text-white shadow-sm'
+                  ? 'bg-white dark:bg-[#0F1F3D] text-[#0F1F3D] dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -729,7 +729,7 @@ export default function NegotiationChatModal({
               onClick={() => setActiveTab('OFFERS')}
               className={`py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1 ${
                 activeTab === 'OFFERS'
-                  ? 'bg-white dark:bg-[#0B1424] text-slate-900 dark:text-white shadow-sm'
+                  ? 'bg-white dark:bg-[#0F1F3D] text-[#0F1F3D] dark:text-white shadow-sm'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
@@ -741,7 +741,7 @@ export default function NegotiationChatModal({
               onClick={() => setActiveTab('SUMMARY')}
               className={`py-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-1 ${
                 activeTab === 'SUMMARY'
-                  ? 'bg-white dark:bg-[#0B1424] text-emerald-700 dark:text-emerald-300 shadow-sm'
+                  ? 'bg-white dark:bg-[#0F1F3D] text-emerald-700 dark:text-emerald-300 shadow-sm'
                   : isPriceLocked
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -755,7 +755,7 @@ export default function NegotiationChatModal({
 
         {/* Body */}
         {activeTab === 'CHAT' && (
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/70 dark:bg-[#0b0c10]">
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAF8F5] dark:bg-[#0b0c10]">
             {loading && (
               <div className="h-full flex items-center justify-center text-xs text-slate-500">
                 <Loader2 className="w-4 h-4 animate-spin mr-2" /> Opening negotiation…
@@ -782,11 +782,11 @@ export default function NegotiationChatModal({
 
             {!loading && messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-2">
-                <Sparkles className="w-7 h-7 text-[#FF9800]" />
+                <Sparkles className="w-7 h-7 text-[#FF6B00]" />
                 <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   Start structured negotiation
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[#5B6472] dark:text-slate-400">
                   {isSeller
                     ? 'Reply with a custom message or counteroffer.'
                     : `Tap a quick option below or submit a numerical offer. First ${CHAT_FREE_MESSAGES} messages per side are free.`}
@@ -804,8 +804,8 @@ export default function NegotiationChatModal({
                     <div
                       className={`px-3 py-2.5 rounded-2xl text-xs leading-relaxed ${
                         mine
-                          ? 'bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] rounded-br-md'
-                          : 'bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-zinc-700 rounded-bl-md'
+                          ? 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white rounded-br-md'
+                          : 'bg-white dark:bg-zinc-900 text-slate-800 dark:text-slate-100 border border-[#E8E3DC] dark:border-zinc-700 rounded-bl-md'
                       }`}
                     >
                       {isOffer ? (
@@ -876,7 +876,7 @@ export default function NegotiationChatModal({
                                       : Math.round(Number(m.offerAmount) * 0.95)
                                   )
                                 }
-                                className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-[#FF9800] text-white dark:text-[#0B1424] text-[10px] font-bold cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-slate-900 dark:bg-[#FF6B00] text-white dark:text-white text-[10px] font-bold cursor-pointer"
                               >
                                 {isSeller ? 'Counter' : 'Counter again'}
                               </button>
@@ -889,7 +889,7 @@ export default function NegotiationChatModal({
                     </div>
                     <div className={`text-[9px] text-slate-400 flex items-center gap-1 ${mine ? 'justify-end' : ''}`}>
                       {m.isAutoReply && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#FF9800]/10 text-[#F57C00] dark:text-[#FFB52E] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-[#FF6B00]/10 text-[#E05A00] dark:text-[#FF8A2B] font-bold">
                           Auto-reply
                         </span>
                       )}
@@ -903,11 +903,11 @@ export default function NegotiationChatModal({
         )}
 
         {activeTab === 'OFFERS' && (
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/70 dark:bg-[#0b0c10]">
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#FAF8F5] dark:bg-[#0b0c10]">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center justify-between">
               <div>
                 <div className="text-[10px] font-bold uppercase text-slate-400">Original Listed Price</div>
-                <div className="text-base font-black text-slate-900 dark:text-white">{formatInr(originalPrice)}</div>
+                <div className="text-base font-black text-[#0F1F3D] dark:text-white">{formatInr(originalPrice)}</div>
               </div>
               {isPriceLocked && (
                 <div className="text-right">
@@ -933,12 +933,12 @@ export default function NegotiationChatModal({
                   return (
                     <div
                       key={o.id}
-                      className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2"
+                      className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-black text-sm text-slate-900 dark:text-white">
+                            <span className="font-black text-sm text-[#0F1F3D] dark:text-white">
                               {formatInr(o.offerAmount)}
                             </span>
                             {diff !== 0 && (
@@ -951,7 +951,7 @@ export default function NegotiationChatModal({
                               </span>
                             )}
                           </div>
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <div className="text-[10px] text-[#5B6472] dark:text-slate-400 mt-0.5">
                             {o.senderName} · {new Date(o.createdAt).toLocaleString('en-IN')}
                           </div>
                         </div>
@@ -962,15 +962,15 @@ export default function NegotiationChatModal({
                               : o.offerStatus === 'DECLINED'
                               ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                               : o.offerStatus === 'EXPIRED'
-                              ? 'bg-slate-500/20 text-slate-600 dark:text-slate-300'
-                              : 'bg-[#FF9800]/15 text-[#F57C00] dark:text-[#FFB52E]'
+                              ? 'bg-slate-500/20 text-[#5B6472] dark:text-slate-300'
+                              : 'bg-[#FF6B00]/15 text-[#E05A00] dark:text-[#FF8A2B]'
                           }`}
                         >
                           {o.offerStatus}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400 flex-wrap">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-[#5B6472] dark:text-slate-400 flex-wrap">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           {formatExpiryLabel(o.offerExpiresAt, o.offerStatus)}
@@ -982,7 +982,7 @@ export default function NegotiationChatModal({
                               type="button"
                               disabled={extendingMsgId === o.id}
                               onClick={() => void handleExtendOffer(o.id)}
-                              className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer disabled:opacity-50"
+                              className="px-2 py-1 rounded-lg bg-[#F4F1EC] dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer disabled:opacity-50"
                             >
                               +24h Extend
                             </button>
@@ -1016,7 +1016,7 @@ export default function NegotiationChatModal({
             )}
 
             {/* Activity History */}
-            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-zinc-800">
+            <div className="space-y-2 pt-2 border-t border-[#E8E3DC] dark:border-zinc-800">
               <div className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                 Activity History ({activityLog.length})
               </div>
@@ -1027,7 +1027,7 @@ export default function NegotiationChatModal({
                   {activityLog.map(act => (
                     <div
                       key={act.id}
-                      className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[11px] flex items-center justify-between gap-2"
+                      className="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 text-[11px] flex items-center justify-between gap-2"
                     >
                       <span className="text-slate-700 dark:text-slate-200">{act.detail}</span>
                       <span className="text-[9px] text-slate-400 shrink-0">
@@ -1045,40 +1045,40 @@ export default function NegotiationChatModal({
         )}
 
         {activeTab === 'SUMMARY' && (
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/70 dark:bg-[#0b0c10]">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#FAF8F5] dark:bg-[#0b0c10]">
             {!isPriceLocked ? (
               <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-3">
                 <Lock className="w-8 h-8 text-slate-400" />
                 <p className="text-sm font-black text-slate-800 dark:text-slate-100">
                   No accepted offer yet
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#5B6472] dark:text-slate-400">
                   Original listed price is <strong>{formatInr(originalPrice)}</strong>. Submit or accept an offer to unlock the locked COD Deal Summary.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('CHAT')}
-                  className="px-4 py-2 rounded-xl bg-[#FF9800] text-[#0B1424] text-xs font-black cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#FF6B00] text-white text-xs font-black cursor-pointer"
                 >
                   Back to Negotiation
                 </button>
               </div>
             ) : (
               <>
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 flex items-center gap-3">
+                <div className="p-3.5 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 flex items-center gap-3">
                   {productImage && (
                     <img
                       src={productImage}
                       alt={title}
-                      className="w-16 h-16 rounded-xl object-cover border border-slate-200 dark:border-zinc-700 shrink-0"
+                      className="w-16 h-16 rounded-xl object-cover border border-[#E8E3DC] dark:border-zinc-700 shrink-0"
                     />
                   )}
                   <div className="min-w-0 flex-1">
                     <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 className="w-2.5 h-2.5" /> Deal Summary · Price Locked
                     </span>
-                    <h4 className="font-black text-sm text-slate-900 dark:text-white truncate mt-1">{title}</h4>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                    <h4 className="font-black text-sm text-[#0F1F3D] dark:text-white truncate mt-1">{title}</h4>
+                    <div className="text-[11px] text-[#5B6472] dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
                       <span>Seller: {conv?.listingSummary?.sellerName || listing?.sellerName || partnerStatus?.name}</span>
                       {partnerStatus?.isVerified && <BadgeCheck className="w-3.5 h-3.5 text-sky-500" />}
                     </div>
@@ -1096,16 +1096,16 @@ export default function NegotiationChatModal({
                       onClick={() => setFulfillmentMode('SELF_PICKUP')}
                       className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                         fulfillmentMode === 'SELF_PICKUP'
-                          ? 'border-[#FF9800] bg-[#FF9800]/10 ring-1 ring-[#FF9800]'
-                          : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
+                          ? 'border-[#FF6B00] bg-[#FF6B00]/10 ring-1 ring-[#FF6B00]'
+                          : 'border-[#E8E3DC] dark:border-zinc-800 bg-white dark:bg-zinc-900'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <Store className="w-4 h-4 text-[#F57C00]" />
+                        <Store className="w-4 h-4 text-[#E05A00]" />
                         <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">₹0</span>
                       </div>
-                      <div className="font-black text-xs text-slate-900 dark:text-white mt-1.5">Self Pickup</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">Collect directly from seller</div>
+                      <div className="font-black text-xs text-[#0F1F3D] dark:text-white mt-1.5">Self Pickup</div>
+                      <div className="text-[10px] text-[#5B6472] dark:text-slate-400">Collect directly from seller</div>
                     </button>
 
                     <button
@@ -1113,20 +1113,20 @@ export default function NegotiationChatModal({
                       onClick={() => setFulfillmentMode('PORTER_DELIVERY')}
                       className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                         fulfillmentMode === 'PORTER_DELIVERY'
-                          ? 'border-[#FF9800] bg-[#FF9800]/10 ring-1 ring-[#FF9800]'
-                          : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
+                          ? 'border-[#FF6B00] bg-[#FF6B00]/10 ring-1 ring-[#FF6B00]'
+                          : 'border-[#E8E3DC] dark:border-zinc-800 bg-white dark:bg-zinc-900'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <Truck className="w-4 h-4 text-[#F57C00]" />
-                        <span className="text-[10px] font-black text-[#F57C00]">
+                        <Truck className="w-4 h-4 text-[#E05A00]" />
+                        <span className="text-[10px] font-black text-[#E05A00]">
                           {quotingDelivery ? '…' : deliveryQuote ? formatInr(deliveryQuote.fee) : 'Calc'}
                         </span>
                       </div>
-                      <div className="font-black text-xs text-slate-900 dark:text-white mt-1.5">
+                      <div className="font-black text-xs text-[#0F1F3D] dark:text-white mt-1.5">
                         PORTEX Cargo Delivery
                       </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[10px] text-[#5B6472] dark:text-slate-400">
                         {deliveryQuote
                           ? `${deliveryQuote.vehicleName} · ${deliveryQuote.distanceKm} km`
                           : 'Doorstep fleet dispatch'}
@@ -1136,12 +1136,12 @@ export default function NegotiationChatModal({
                 </div>
 
                 {/* Price Breakdown */}
-                <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 space-y-2 text-xs">
-                  <div className="flex justify-between text-slate-500 dark:text-slate-400">
+                <div className="p-4 rounded-2xl bg-white dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 space-y-2 text-xs">
+                  <div className="flex justify-between text-[#5B6472] dark:text-slate-400">
                     <span>Original Listed Price</span>
                     <span className="line-through">{formatInr(originalPrice)}</span>
                   </div>
-                  <div className="flex justify-between font-bold text-slate-900 dark:text-white">
+                  <div className="flex justify-between font-bold text-[#0F1F3D] dark:text-white">
                     <span>Accepted Negotiated Price</span>
                     <span className="text-emerald-600 dark:text-emerald-400">{formatInr(agreedPrice!)}</span>
                   </div>
@@ -1151,7 +1151,7 @@ export default function NegotiationChatModal({
                       <span>−{formatInr(savings)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-slate-600 dark:text-slate-300">
+                  <div className="flex justify-between text-[#5B6472] dark:text-slate-300">
                     <span>
                       Delivery Charges (
                       {fulfillmentMode === 'SELF_PICKUP' ? 'Self Pickup' : deliveryQuote?.vehicleName || 'PORTEX Cargo'})
@@ -1164,9 +1164,9 @@ export default function NegotiationChatModal({
                         : formatInr(deliveryFee)}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center pt-2 border-t border-slate-200 dark:border-zinc-800">
-                    <span className="font-black text-sm text-slate-900 dark:text-white">Final Payable Amount</span>
-                    <span className="font-black text-base text-[#F57C00] dark:text-[#FF9800]">
+                  <div className="flex justify-between items-center pt-2 border-t border-[#E8E3DC] dark:border-zinc-800">
+                    <span className="font-black text-sm text-[#0F1F3D] dark:text-white">Final Payable Amount</span>
+                    <span className="font-black text-base text-[#E05A00] dark:text-[#FF6B00]">
                       {formatInr(finalPayable)}
                     </span>
                   </div>
@@ -1181,7 +1181,7 @@ export default function NegotiationChatModal({
                     type="button"
                     disabled={fulfillmentMode === 'PORTER_DELIVERY' && quotingDelivery}
                     onClick={handleBuyNowCod}
-                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] hover:from-[#FFB52E] hover:to-[#FF9800] text-[#0B1424] text-xs font-black shadow-lg shadow-[#FF9800]/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] hover:from-[#E05A00] hover:to-[#C94F00] text-white text-xs font-black shadow-lg shadow-[#FF6B00]/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     Buy Now (COD — {formatInr(finalPayable)})
                     <ArrowRight className="w-4 h-4" />
@@ -1193,7 +1193,7 @@ export default function NegotiationChatModal({
         )}
 
         {/* Composer / Footer */}
-        <div className="p-3 border-t border-slate-200 dark:border-zinc-800 space-y-2 bg-white dark:bg-[#0B1424]">
+        <div className="p-3 border-t border-[#E8E3DC] dark:border-zinc-800 space-y-2 bg-white dark:bg-[#0F1F3D]">
           {error && (
             <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-600 dark:text-rose-300 flex items-center gap-2">
               <span className="flex-1">{error}</span>
@@ -1227,9 +1227,9 @@ export default function NegotiationChatModal({
                 ? `Free limit reached · One-time ₹${CHAT_UNLOCK_FEE} unlock`
                 : `${freeLeft} of ${CHAT_FREE_MESSAGES} free messages left`}
             </span>
-            <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
+            <span className="flex items-center gap-1 text-[#5B6472] dark:text-slate-400">
               <Wallet className="w-3 h-3" /> {formatInr(wallet)}
-              <Link href="/wallet" className="text-[#F57C00] dark:text-[#FF9800] hover:underline ml-1">
+              <Link href="/wallet" className="text-[#E05A00] dark:text-[#FF6B00] hover:underline ml-1">
                 Wallet
               </Link>
             </span>
@@ -1256,7 +1256,7 @@ export default function NegotiationChatModal({
                   type="button"
                   disabled={unlockBusy}
                   onClick={() => void handleUnlock()}
-                  className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[10px] font-black cursor-pointer disabled:opacity-60"
+                  className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[10px] font-black cursor-pointer disabled:opacity-60"
                 >
                   {unlockBusy ? 'Unlocking…' : `Unlock ₹${CHAT_UNLOCK_FEE}`}
                 </button>
@@ -1268,18 +1268,18 @@ export default function NegotiationChatModal({
           {showOfferInput && !isPriceLocked && (
             <form
               onSubmit={handleSendOffer}
-              className="p-2.5 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-[#FF9800]/35 space-y-2"
+              className="p-2.5 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#FF6B00]/35 space-y-2"
             >
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-600 dark:text-slate-300">
+              <div className="flex items-center justify-between text-[10px] font-bold text-[#5B6472] dark:text-slate-300">
                 <span className="flex items-center gap-1">
-                  <Tag className="w-3 h-3 text-[#FF9800]" />
+                  <Tag className="w-3 h-3 text-[#FF6B00]" />
                   {isCounterMode ? 'Submit Numerical Counteroffer' : 'Submit Numerical Price Offer'}
                   {originalPrice > 0 && ` (Ask ${formatInr(originalPrice)})`}
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowOfferInput(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                  className="text-slate-400 hover:text-[#5B6472] dark:hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1295,13 +1295,13 @@ export default function NegotiationChatModal({
                     value={offerValue}
                     onChange={e => setOfferValue(e.target.value)}
                     placeholder="Enter numerical offer"
-                    className="w-full pl-7 pr-3 py-2 rounded-xl bg-white dark:bg-[#0B1424] border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800]"
+                    className="w-full pl-7 pr-3 py-2 rounded-xl bg-white dark:bg-[#0F1F3D] border border-[#E8E3DC] dark:border-zinc-700 text-xs font-bold text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={sending || !Number(offerValue) || paywallActive}
-                  className="px-4 py-2 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-xs font-black shrink-0 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white text-xs font-black shrink-0 disabled:opacity-50 cursor-pointer"
                 >
                   {isCounterMode ? 'Send Counter' : 'Submit Offer'}
                 </button>
@@ -1334,7 +1334,7 @@ export default function NegotiationChatModal({
                     type="button"
                     disabled={paywallActive}
                     onClick={() => openOfferBox(true, Math.round(latestPartnerPendingOffer.offerAmount * 0.95))}
-                    className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-black cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[11px] font-black cursor-pointer disabled:opacity-50"
                   >
                     Counter again
                   </button>
@@ -1348,7 +1348,7 @@ export default function NegotiationChatModal({
                       setFulfillmentMode('SELF_PICKUP');
                       setActiveTab('SUMMARY');
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:border-[#FF9800] border border-slate-200 dark:border-zinc-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#F4F1EC] dark:bg-zinc-800 hover:border-[#FF6B00] border border-[#E8E3DC] dark:border-zinc-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold cursor-pointer"
                   >
                     Self pickup
                   </button>
@@ -1359,7 +1359,7 @@ export default function NegotiationChatModal({
                       setFulfillmentMode('PORTER_DELIVERY');
                       setActiveTab('SUMMARY');
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-black cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[11px] font-black cursor-pointer"
                   >
                     PORTEX delivery
                   </button>
@@ -1380,7 +1380,7 @@ export default function NegotiationChatModal({
                           type="button"
                           disabled={sending || paywallActive || alreadySent}
                           onClick={() => void handleBuyerOption(opt, 'QUESTION')}
-                          className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-[#FF9800] text-[11px] font-bold text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-45"
+                          className="px-2.5 py-1.5 rounded-xl bg-[#F4F1EC] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 hover:border-[#FF6B00] text-[11px] font-bold text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-45"
                         >
                           {opt}
                           {alreadySent ? ' ✓' : ''}
@@ -1393,7 +1393,7 @@ export default function NegotiationChatModal({
                         type="button"
                         disabled={sending || paywallActive}
                         onClick={() => openOfferBox(false)}
-                        className="px-3 py-1.5 rounded-xl bg-[#FF9800] hover:bg-[#FFB52E] text-[#0B1424] text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-xl bg-[#FF6B00] hover:bg-[#E05A00] text-white text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Tag className="w-3 h-3" /> Make an offer
                       </button>
@@ -1403,7 +1403,7 @@ export default function NegotiationChatModal({
                       <button
                         type="button"
                         onClick={() => setShowVerifyStrip(prev => !prev)}
-                        className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 text-[11px] font-bold text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-xl border border-[#E8E3DC] dark:border-zinc-700 text-[11px] font-bold text-[#5B6472] dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 cursor-pointer"
                       >
                         <HelpCircle className="w-3 h-3" /> Verify Item
                       </button>
@@ -1420,7 +1420,7 @@ export default function NegotiationChatModal({
                             type="button"
                             disabled={sending || paywallActive || alreadySent}
                             onClick={() => void handleBuyerOption(q, 'QUESTION')}
-                            className="px-2 py-1 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 hover:border-[#FF9800] text-[10px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-45"
+                            className="px-2 py-1 rounded-lg bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 hover:border-[#FF6B00] text-[10px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-45"
                           >
                             {q}
                             {alreadySent ? ' ✓' : ''}
@@ -1449,8 +1449,8 @@ export default function NegotiationChatModal({
                     onClick={() => openOfferBox(true)}
                     className={`p-2.5 rounded-xl border text-xs font-bold shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
                       showOfferInput
-                        ? 'bg-[#FF9800]/15 border-[#FF9800]/50 text-[#D97706] dark:text-[#FFB52E]'
-                        : 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-slate-300 hover:border-[#FF9800]/50'
+                        ? 'bg-[#FF6B00]/15 border-[#FF6B00]/50 text-[#D97706] dark:text-[#FF8A2B]'
+                        : 'bg-[#F4F1EC] dark:bg-zinc-900 border-[#E8E3DC] dark:border-zinc-700 text-[#5B6472] dark:text-slate-300 hover:border-[#FF6B00]/50'
                     }`}
                     title="Send counteroffer"
                     aria-label="Send counteroffer"
@@ -1467,12 +1467,12 @@ export default function NegotiationChatModal({
                       ? `Unlock chat (one-time ₹${CHAT_UNLOCK_FEE}) to reply…`
                       : 'Reply with a custom message to the buyer…'
                   }
-                  className="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF9800] disabled:opacity-50"
+                  className="flex-1 px-3 py-2.5 rounded-xl bg-[#F4F1EC] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-700 text-xs text-[#0F1F3D] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#FF6B00] disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={sending || !input.trim() || paywallActive}
-                  className="p-2.5 rounded-xl bg-gradient-to-r from-[#FF9800] to-[#F57C00] text-[#0B1424] disabled:opacity-50 cursor-pointer"
+                  className="p-2.5 rounded-xl bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white disabled:opacity-50 cursor-pointer"
                   aria-label="Send seller message"
                 >
                   {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
