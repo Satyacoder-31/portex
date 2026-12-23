@@ -247,3 +247,13 @@
 .sell-button-ring {
   background: conic-gradient(from 225deg, #0F1F3D 0%, #FF6B00 40%, #FF8A2B 70%, #0F1F3D 100%);
 }
+
+/* Hide scrollbars on horizontal category strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
