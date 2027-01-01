@@ -133,17 +133,37 @@ type Props = {
   onProceedToCheckout?: (payload: ProceedPayload) => void;
 };
 
-const INITIAL_OPTIONS = ['Is it available?', 'Share product details.'];
+type QuestionOption = {
+  label: string;
+  questionKey:
+    | 'AVAILABILITY'
+    | 'PRODUCT_DETAILS'
+    | 'WARRANTY'
+    | 'ORIGINAL_BILL'
+    | 'CONDITION'
+    | 'DEFECTS'
+    | 'ACCESSORIES'
+    | 'INSPECTION'
+    | 'PRICE';
+};
 
-const VERIFICATION_QUESTIONS = [
-  'Product condition?',
-  'Any defects or repairs?',
-  'Warranty available?',
-  'Accessories included?',
-  'Original bill available?',
+const INITIAL_OPTIONS: QuestionOption[] = [
+  { label: 'Is it available?', questionKey: 'AVAILABILITY' },
+  { label: 'Share product details.', questionKey: 'PRODUCT_DETAILS' },
 ];
 
-const PRICE_OPTIONS = ['Negotiate price'];
+const VERIFICATION_QUESTIONS: QuestionOption[] = [
+  { label: 'Product condition?', questionKey: 'CONDITION' },
+  { label: 'Any defects or repairs?', questionKey: 'DEFECTS' },
+  { label: 'Warranty available?', questionKey: 'WARRANTY' },
+  { label: 'Accessories included?', questionKey: 'ACCESSORIES' },
+  { label: 'Original bill available?', questionKey: 'ORIGINAL_BILL' },
+  { label: 'Inspection or pickup?', questionKey: 'INSPECTION' },
+];
+
+const PRICE_OPTIONS: QuestionOption[] = [
+  { label: 'Negotiate price', questionKey: 'PRICE' },
+];
 
 function formatExpiryLabel(iso?: string, status?: string): string {
   if (status === 'ACCEPTED') return 'Accepted & locked';
@@ -434,6 +454,7 @@ export default function NegotiationChatModal({
     offerAmount?: number;
     isCounterOffer?: boolean;
     messageCategory?: 'QUESTION' | 'OFFER' | 'COUNTER' | 'TEXT';
+    questionKey?: QuestionOption['questionKey'];
   }) => {
     if (!conv || sending) return false;
     setSending(true);
@@ -450,6 +471,7 @@ export default function NegotiationChatModal({
           offerAmount: payload.offerAmount,
           isCounterOffer: payload.isCounterOffer,
           messageCategory: payload.messageCategory,
+          questionKey: payload.questionKey,
         }),
       });
       const data = await res.json();
@@ -495,8 +517,15 @@ export default function NegotiationChatModal({
     if (ok) setInput('');
   };
 
-  const handleBuyerOption = async (label: string, category: 'QUESTION' | 'TEXT' = 'QUESTION') => {
-    await sendPayload({ content: label, messageCategory: category });
+  const handleBuyerOption = async (
+    option: QuestionOption,
+    category: 'QUESTION' | 'TEXT' = 'QUESTION'
+  ) => {
+    await sendPayload({
+      content: option.label,
+      messageCategory: category,
+      questionKey: option.questionKey,
+    });
   };
 
   const handleSendOffer = async (e: React.FormEvent) => {
@@ -1428,16 +1457,16 @@ export default function NegotiationChatModal({
                       ? VERIFICATION_QUESTIONS
                       : PRICE_OPTIONS
                     ).map(opt => {
-                      const alreadySent = recentlySentNormalized.has(opt.toLowerCase().replace(/\s+/g, ' '));
+                      const alreadySent = recentlySentNormalized.has(opt.label.toLowerCase().replace(/\s+/g, ' '));
                       return (
                         <button
-                          key={opt}
+                          key={opt.questionKey}
                           type="button"
                           disabled={composerDisabled || alreadySent}
                           onClick={() => void handleBuyerOption(opt, 'QUESTION')}
                           className="px-2.5 py-1.5 rounded-xl bg-[#EEF5FF] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 hover:border-[#0755C9] text-[11px] font-bold text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-45"
                         >
-                          {opt}
+                          {opt.label}
                           {alreadySent ? ' ✓' : ''}
                         </button>
                       );
@@ -1468,16 +1497,16 @@ export default function NegotiationChatModal({
                   {showVerifyStrip && buyerStage !== 'ENQUIRY' && (
                     <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100 dark:border-zinc-800">
                       {VERIFICATION_QUESTIONS.map(q => {
-                        const alreadySent = recentlySentNormalized.has(q.toLowerCase().replace(/\s+/g, ' '));
+                        const alreadySent = recentlySentNormalized.has(q.label.toLowerCase().replace(/\s+/g, ' '));
                         return (
                           <button
-                            key={q}
+                            key={q.questionKey}
                             type="button"
-                            disabled={sending || paywallActive || alreadySent}
+                            disabled={composerDisabled || alreadySent}
                             onClick={() => void handleBuyerOption(q, 'QUESTION')}
                             className="px-2 py-1 rounded-lg bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 hover:border-[#0755C9] text-[10px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-45"
                           >
-                            {q}
+                            {q.label}
                             {alreadySent ? ' ✓' : ''}
                           </button>
                         );

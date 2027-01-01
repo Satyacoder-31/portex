@@ -2571,3 +2571,202 @@ test('Seller Negotiation Workflow: blocks self-initiation, syncs buyer thread to
   assert.equal(sellerAfterUnlock.status, 201);
   assert.equal((await sellerAfterUnlock.json()).walletBalance, 70);
 });
+
+test('Product-aware Auto-Reply: distinct grounded answers for all 6 categories, zero hallucinated warranty/bill, no fake auto-reply on seller messages', async () => {
+  const { POST: chatPost } = await import('@/app/api/chat/route');
+  const nowIso = new Date().toISOString();
+  const ts = Date.now();
+  const plainListingId = `lst_plain_${ts}`;
+  const detailedListingId = `lst_detail_${ts}`;
+
+  const db0 = readPlatformDb();
+  const buyer = db0.users.find(u => u.id === 'usr_buyer_99')!;
+  const seller = db0.users.find(u => u.id === 'usr_seller_02')!;
+  const { signedToken: buyerToken } = createSessionForUser(buyer);
+  const { signedToken: sellerToken } = createSessionForUser(seller);
+  const buyerHeaders = { 'Content-Type': 'application/json', cookie: `portex_session=${buyerToken}` };
+  const sellerHeaders = { 'Content-Type': 'application/json', cookie: `portex_session=${sellerToken}` };
+
+  mutatePlatformDb(db => {
+    db.users.find(u => u.id === buyer.id)!.walletBalance = 200;
+    db.listings.unshift(
+      {
+        id: plainListingId,
+        sellerId: seller.id,
+        sellerName: seller.fullName,
+        sellerAvatar: seller.avatarUrl,
+        sellerPhone: seller.phone,
+        sellerIsVerified: true,
+        sellerRating: 4.8,
+        title: `Plain Vintage Watch ${ts}`,
+        description: 'Classic analog dial watch used gently.',
+        category: 'fashion',
+        condition: 'GOOD',
+        price: 3500,
+        images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80'],
+        weightKg: 0.5,
+        dimensions: '10 x 10 x 8 cm',
+        recommendedVehicle: 'TWO_WHEELER',
+        location: {
+          address: 'Hazratganj, Lucknow',
+          city: 'Lucknow',
+          state: 'UP',
+          pincode: '226001',
+          lat: 26.8467,
+          lng: 80.9462,
+        },
+        status: 'ACTIVE',
+        verificationStatus: 'APPROVED',
+        eligibleForDelivery: true,
+        isFeatured: false,
+        likes: 0,
+        views: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        id: detailedListingId,
+        sellerId: seller.id,
+        sellerName: seller.fullName,
+        sellerAvatar: seller.avatarUrl,
+        sellerPhone: seller.phone,
+        sellerIsVerified: true,
+        sellerRating: 4.9,
+        title: `Laptop With Docs ${ts}`,
+        description: 'Runs fast with zero lag. 6 months brand warranty remaining. Original GST bill is available.',
+        category: 'electronics',
+        condition: 'LIKE_NEW',
+        price: 45000,
+        images: ['https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80'],
+        weightKg: 2.1,
+        dimensions: '35 x 25 x 5 cm',
+        recommendedVehicle: 'TWO_WHEELER',
+        location: {
+          address: 'Aliganj, Lucknow',
+          city: 'Lucknow',
+          state: 'UP',
+          pincode: '226024',
+          lat: 26.8854,
+          lng: 80.9452,
+        },
+        status: 'RESERVED',
+        verificationStatus: 'APPROVED',
+        eligibleForDelivery: false,
+        isFeatured: false,
+        likes: 0,
+        views: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }
+    );
+  });
+
+  // Open conversation on plain listing (NO warranty, NO bill)
+  const c1Res = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({
+        action: 'createOrGet',
+        contactId: seller.id,
+        listingId: plainListingId,
+        listingTitle: `Plain Vintage Watch ${ts}`,
+        listingPrice: 3500,
+      }),
+    })
+  );
+  const c1 = (await c1Res.json()).conversation.id as string;
+
+  // Unlock buyer early only AFTER testing first 5 free questions
+  const ask = async (convId: string, content: string, questionKey?: string) => {
+    const r = await chatPost(
+      new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: buyerHeaders,
+        body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content, questionKey }),
+      })
+    );
+    assert.equal(r.status, 201);
+    return (await r.json()).autoReply;
+  };
+
+  // 1. Availability (ACTIVE)
+  const rAvail = await ask(c1, 'Is it available?', 'AVAILABILITY');
+  assert.equal(rAvail.isAutoReply, true);
+  assert.match(rAvail.content, /available/i);
+  assert.match(rAvail.content, /Lucknow/i);
+
+  // 2. Warranty (missing -> exact honest message, NOT availability!)
+  const rWarrantyMissing = await ask(c1, 'Warranty available?');
+  assert.equal(rWarrantyMissing.content, 'Warranty information has not been provided by the seller.');
+
+  // 3. Original bill (missing -> never assume invoice exists!)
+  const rBillMissing = await ask(c1, 'Original bill available?');
+  assert.match(rBillMissing.content, /not been provided/i);
+  assert.match(rBillMissing.content, /seller needs to confirm/i);
+  assert.doesNotMatch(rBillMissing.content, /shared during handover/i);
+
+  // 4. Product condition (uses actual listing condition: GOOD)
+  const rCond = await ask(c1, 'Product condition?', 'CONDITION');
+  assert.match(rCond.content, /Good/);
+  assert.match(rCond.content, /Classic analog dial watch/);
+
+  // 5. Inspection / pickup (uses actual address & delivery flag)
+  const rInspect = await ask(c1, 'Inspection or pickup?', 'INSPECTION');
+  assert.match(rInspect.content, /Hazratganj, Lucknow/);
+  assert.match(rInspect.content, /2-Wheeler Express/);
+
+  // Distinct responses check
+  const uniqueTexts = new Set([
+    rAvail.content,
+    rWarrantyMissing.content,
+    rBillMissing.content,
+    rCond.content,
+    rInspect.content,
+  ]);
+  assert.equal(uniqueTexts.size, 5, 'Every question must receive its own distinct contextual auto-reply');
+
+  // Seller message MUST NOT generate a fake auto-reply pretending to be the buyer
+  const sellerMsgRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: c1, content: 'I can meet at 6 PM near Hazratganj.' }),
+    })
+  );
+  assert.equal(sellerMsgRes.status, 201);
+  assert.equal((await sellerMsgRes.json()).autoReply, undefined, 'Seller replies must never trigger fake buyer auto-replies');
+
+  // Open conversation on detailed listing (RESERVED, has warranty & GST bill, delivery disabled)
+  const c2Res = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({
+        action: 'createOrGet',
+        contactId: seller.id,
+        listingId: detailedListingId,
+        listingTitle: `Laptop With Docs ${ts}`,
+        listingPrice: 45000,
+      }),
+    })
+  );
+  const c2 = (await c2Res.json()).conversation.id as string;
+
+  const rReserved = await ask(c2, 'Is it available?', 'AVAILABILITY');
+  assert.match(rReserved.content, /reserved/i);
+
+  const rWarrantyFound = await ask(c2, 'Warranty available?');
+  assert.match(rWarrantyFound.content, /6 months brand warranty remaining/i);
+
+  const rBillFound = await ask(c2, 'Original bill available?');
+  assert.match(rBillFound.content, /Original GST bill is available/i);
+
+  const rPrice = await ask(c2, 'Negotiate price', 'PRICE');
+  assert.match(rPrice.content, /45,000/);
+  assert.match(rPrice.content, /Make an offer/i);
+
+  const rInspectNoDel = await ask(c2, 'Inspection or pickup?', 'INSPECTION');
+  assert.match(rInspectNoDel.content, /Aliganj, Lucknow/);
+  assert.match(rInspectNoDel.content, /needs to be confirmed/i);
+});

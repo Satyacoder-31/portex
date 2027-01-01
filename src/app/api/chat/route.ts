@@ -12,6 +12,7 @@ import {
 import type {
   NegotiationActivityRecord,
   PlatformConversationRecord,
+  PlatformListingRecord,
   PlatformMessageRecord,
   WalletTransactionRecord,
 } from '@/lib/server/platformTypes';
@@ -139,38 +140,237 @@ function buildOfferHistory(db: PlatformDatabase, convId: string) {
     }));
 }
 
+type NegotiationQuestionKey =
+  | 'AVAILABILITY'
+  | 'PRODUCT_DETAILS'
+  | 'WARRANTY'
+  | 'ORIGINAL_BILL'
+  | 'CONDITION'
+  | 'DEFECTS'
+  | 'ACCESSORIES'
+  | 'INSPECTION'
+  | 'PRICE'
+  | 'FULFILLMENT';
+
+function extractMatchingSentence(text: string | undefined, pattern: RegExp): string | null {
+  if (!text) return null;
+  const sentences = text
+    .split(/(?<=[.!?])\s+|\r?\n+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  for (const s of sentences) {
+    if (pattern.test(s)) return s.length > 220 ? `${s.slice(0, 217)}…` : s;
+  }
+  return null;
+}
+
+function formatListingCondition(condition?: string): string {
+  switch (condition) {
+    case 'BRAND_NEW':
+      return 'Brand New';
+    case 'LIKE_NEW':
+      return 'Like New';
+    case 'EXCELLENT':
+      return 'Excellent';
+    case 'GOOD':
+      return 'Good';
+    case 'FAIR':
+      return 'Fair';
+    default:
+      return condition ? condition.replace(/_/g, ' ') : '';
+  }
+}
+
+function formatVehicleLabel(vehicle?: string): string {
+  switch (vehicle) {
+    case 'TWO_WHEELER':
+      return '2-Wheeler Express';
+    case 'THREE_WHEELER_AUTO':
+      return '3-Wheeler Cargo';
+    case 'ELECTRIC_CARGO':
+      return 'Electric Cargo';
+    case 'TATA_ACE_MINI_TRUCK':
+      return 'Tata Ace Mini Truck';
+    case 'PICKUP_8FT':
+      return '8ft Pickup';
+    case 'TEMPO_CLOSED':
+      return 'Closed Tempo';
+    case 'EICHER_14FT':
+      return 'Eicher 14ft Truck';
+    default:
+      return 'PORTEX Cargo';
+  }
+}
+
+function detectQuestionKey(content: string, explicitKey?: string): NegotiationQuestionKey | null {
+  const validKeys: NegotiationQuestionKey[] = [
+    'AVAILABILITY',
+    'PRODUCT_DETAILS',
+    'WARRANTY',
+    'ORIGINAL_BILL',
+    'CONDITION',
+    'DEFECTS',
+    'ACCESSORIES',
+    'INSPECTION',
+    'PRICE',
+    'FULFILLMENT',
+  ];
+  if (explicitKey && validKeys.includes(explicitKey as NegotiationQuestionKey)) {
+    return explicitKey as NegotiationQuestionKey;
+  }
+
+  const lower = content.toLowerCase();
+  // Match SPECIFIC intents before generic "available" so "Warranty available?" / "Original bill available?" never hit AVAILABILITY
+  if (/\bwarrant(y|ies)\b|\bguarantee\b|\bapplecare\b/.test(lower)) return 'WARRANTY';
+  if (/\b(original\s+)?bill\b|\binvoice\b|\breceipt\b/.test(lower)) return 'ORIGINAL_BILL';
+  if (/\bdefect|\brepair|\bdamage|\bscratch|\bdent|\bcrack|\bissue|\bfault/.test(lower)) return 'DEFECTS';
+  if (/\baccessor|\bbox\b|\bcharger|\bcable|\bmanual|\bincluded/.test(lower)) return 'ACCESSORIES';
+  if (/\bcondition\b/.test(lower)) return 'CONDITION';
+  if (/\binspect|\bpickup\s+arrangement|\bpick\s*up\s+details|\bvisit|\bsee\s+it/.test(lower)) return 'INSPECTION';
+  if (/\bproduct\s+details\b|\bshare\s+details\b|\bspec|\bmore\s+details/.test(lower)) return 'PRODUCT_DETAILS';
+  if (/\bnegotiate\b|\bprice\b|\bdiscount\b|\bbest\s+rate|\bfinal\s+price|\bcost\b/.test(lower)) return 'PRICE';
+  if (/\bself\s+pickup\b|\bportex\s+delivery\b|\bcargo\s+delivery\b/.test(lower)) return 'FULFILLMENT';
+  if (/\bavailable\b|\bstill\s+for\s+sale\b|\bin\s+stock\b/.test(lower)) return 'AVAILABILITY';
+  return null;
+}
+
 function buildAutoReply(
   conv: PlatformConversationRecord,
+  listing: PlatformListingRecord | undefined,
   content: string,
-  offerAmount?: number
+  offerAmount?: number,
+  explicitQuestionKey?: string
 ): string {
-  const price = conv.listingPrice || 0;
-  const item = conv.listingTitle || 'this item';
-  const lower = content.toLowerCase();
+  const item = listing?.title || conv.listingTitle || 'this item';
+  const price = listing?.price ?? conv.listingPrice ?? 0;
 
   if (offerAmount) {
-    const counter = price ? Math.round((Number(offerAmount) + price) / 2) : Math.round(Number(offerAmount) * 1.05);
-    return `Thanks for offering ₹${Number(offerAmount).toLocaleString('en-IN')}. I can consider ₹${counter.toLocaleString('en-IN')} for a quick COD deal.`;
-  }
-  if (lower.includes('available')) {
-    return `Yes, ${item} is available and ready for inspection/pickup!`;
-  }
-  if (lower.includes('warranty') || lower.includes('bill') || lower.includes('invoice')) {
-    return 'Original bill/invoice details can be shared during handover inspection. Feel free to make an offer.';
-  }
-  if (lower.includes('accessories') || lower.includes('box')) {
-    return 'All listed standard accessories are included with the item.';
-  }
-  if (lower.includes('defect') || lower.includes('repair') || lower.includes('condition')) {
-    return 'No hidden defects — condition matches the listing description and photos.';
-  }
-  if (lower.includes('self pickup') || lower.includes('portex delivery')) {
-    return 'Both Self Pickup and PORTEX Cargo Delivery (COD) work for me once we lock the price.';
+    return price
+      ? `Your offer of ₹${Number(offerAmount).toLocaleString('en-IN')} for ${item} (listed ₹${price.toLocaleString('en-IN')}) has been sent to the seller. Please wait for the seller to accept, reject, or send a counteroffer.`
+      : `Your offer of ₹${Number(offerAmount).toLocaleString('en-IN')} for ${item} has been sent to the seller. Please wait for the seller to respond.`;
   }
 
-  return price
-    ? `Thanks for your message about ${item} (listed ₹${price.toLocaleString('en-IN')}). Submit a price offer whenever you are ready.`
-    : `Thanks for your message about ${item}. Submit a price offer whenever you are ready.`;
+  const key = detectQuestionKey(content, explicitQuestionKey);
+  const desc = (listing?.description || '').trim();
+
+  switch (key) {
+    case 'AVAILABILITY': {
+      if (!listing) {
+        return `Availability for ${item} needs to be confirmed by the seller.`;
+      }
+      if (listing.status === 'ACTIVE') {
+        const city = listing.location?.city ? ` in ${listing.location.city}` : '';
+        return `Yes, ${item} is currently listed as available${city}. Please wait for the seller to confirm final handover timing.`;
+      }
+      if (listing.status === 'RESERVED') {
+        return `${item} is currently marked as reserved. Please wait for the seller to confirm if it becomes available again.`;
+      }
+      if (listing.status === 'SOLD') {
+        return `${item} is currently marked as sold and is no longer available.`;
+      }
+      return `${item} is not currently listed as active (${listing.status.replace(/_/g, ' ').toLowerCase()}). The seller needs to confirm availability.`;
+    }
+
+    case 'WARRANTY': {
+      const warrantyInfo = extractMatchingSentence(
+        desc,
+        /\bwarrant(y|ies)\b|\bguarantee\b|\bapplecare\b/i
+      );
+      if (warrantyInfo) {
+        return `According to the listing description: "${warrantyInfo}" Please confirm any remaining warranty terms directly with the seller.`;
+      }
+      return 'Warranty information has not been provided by the seller.';
+    }
+
+    case 'ORIGINAL_BILL': {
+      const billInfo = extractMatchingSentence(
+        desc,
+        /\b(original\s+)?(bill|invoice|receipt|tax\s+invoice)\b/i
+      );
+      if (billInfo) {
+        return `According to the listing description: "${billInfo}" Please verify the document with the seller during inspection.`;
+      }
+      return 'Original bill/invoice details have not been provided by the seller. The seller needs to confirm whether an original bill is available.';
+    }
+
+    case 'CONDITION': {
+      if (!listing) {
+        return `Condition details for ${item} are not available right now. The seller needs to confirm them.`;
+      }
+      const condLabel = formatListingCondition(listing.condition);
+      const snippet = desc ? (desc.length > 180 ? `${desc.slice(0, 177)}…` : desc) : '';
+      return snippet
+        ? `${item} is listed as ${condLabel}. Seller description: "${snippet}"`
+        : `${item} is listed as ${condLabel}. No extra condition notes were added; please ask the seller to confirm any finer details.`;
+    }
+
+    case 'DEFECTS': {
+      const defectInfo = extractMatchingSentence(
+        desc,
+        /\b(defect|repair|scratch|dent|crack|damage|broken|fault|issue|replace|battery\s+health)\b/i
+      );
+      if (defectInfo) {
+        return `From the listing description: "${defectInfo}" Please ask the seller to confirm if there are any other defects or repairs.`;
+      }
+      return 'Defect and repair details have not been provided by the seller. The seller needs to confirm this before purchase.';
+    }
+
+    case 'ACCESSORIES': {
+      const accInfo = extractMatchingSentence(
+        desc,
+        /\b(accessor(y|ies)|charger|cable|adapter|box|manual|case|strap|remote|stand|bag|cover|earphones|controller)\b/i
+      );
+      if (accInfo) {
+        return `From the listing description: "${accInfo}" Please confirm the full list of included items with the seller.`;
+      }
+      return 'Included accessories have not been listed by the seller. The seller needs to confirm what comes with the item.';
+    }
+
+    case 'INSPECTION': {
+      if (!listing) {
+        return `Inspection and pickup arrangements for ${item} need to be confirmed by the seller.`;
+      }
+      const locParts = [listing.location?.address, listing.location?.city].filter(Boolean);
+      const locText = locParts.length > 0 ? locParts.join(', ') : 'the seller’s listed location';
+      const deliveryText = listing.eligibleForDelivery
+        ? `PORTEX Cargo Delivery (${formatVehicleLabel(listing.recommendedVehicle)}) is also enabled after the price is locked.`
+        : 'Delivery eligibility needs to be confirmed by the seller.';
+      return `Self Pickup and handover inspection can be coordinated at ${locText} once the seller confirms a slot. ${deliveryText}`;
+    }
+
+    case 'PRODUCT_DETAILS': {
+      if (!listing) {
+        return `Listing details for ${item} are currently unavailable. Please wait for the seller to share them.`;
+      }
+      const details: string[] = [
+        `${listing.title}`,
+        `Condition: ${formatListingCondition(listing.condition)}`,
+        `Listed Price: ₹${listing.price.toLocaleString('en-IN')}`,
+      ];
+      if (listing.weightKg) details.push(`Weight: ${listing.weightKg} kg`);
+      if (listing.dimensions) details.push(`Dimensions: ${listing.dimensions}`);
+      if (listing.location?.city) details.push(`Location: ${listing.location.city}`);
+      const snippet = desc ? (desc.length > 140 ? ` — "${desc.slice(0, 137)}…"` : ` — "${desc}"`) : '';
+      return `Listing summary: ${details.join(' · ')}${snippet}. For warranty, bill, or accessory details, select a verification question or wait for the seller.`;
+    }
+
+    case 'PRICE': {
+      return price
+        ? `${item} is currently listed at ₹${price.toLocaleString('en-IN')}. Please use the "Make an offer" option below to submit your numerical price offer for the seller to review.`
+        : `Please use the "Make an offer" option below to submit your numerical price offer for the seller to review.`;
+    }
+
+    case 'FULFILLMENT': {
+      const deliveryText =
+        listing?.eligibleForDelivery === false
+          ? 'PORTEX delivery eligibility needs seller confirmation.'
+          : 'You can compare Self Pickup (₹0) and PORTEX Cargo Delivery charges in the Summary tab.';
+      return `Handover preference noted for ${item}. ${deliveryText} The seller will confirm the final arrangement.`;
+    }
+
+    default:
+      return `Thanks for your message about ${item}. That detail is not listed, so the seller needs to confirm it directly.`;
+  }
 }
 
 function enrichListingSummary(db: PlatformDatabase, listingId?: string) {
@@ -715,9 +915,16 @@ export async function POST(request: Request) {
           );
         }
 
-        // Auto-reply helper only while within free allowance and not yet unlocked
+        // Auto-reply helper ONLY for buyer messages while within free allowance and not yet unlocked
         let autoReply: PlatformMessageRecord | undefined;
-        if (usage.used < CHAT_FREE_MESSAGES && !isUnlocked) {
+        const convListing = conv.listingId
+          ? db.listings.find(l => l.id === conv.listingId)
+          : undefined;
+        const senderIsSeller = Boolean(
+          (convListing && auth.user.id === convListing.sellerId) ||
+            (conv.participant2Id === auth.user.id && conv.participant2Role === 'SELLER')
+        );
+        if (!senderIsSeller && usage.used < CHAT_FREE_MESSAGES && !isUnlocked) {
           const partner =
             conv.participant1Id === recipientId ? conv.participant1Name : conv.participant2Name;
           const partnerUser = db.users.find(u => u.id === recipientId);
@@ -726,7 +933,13 @@ export async function POST(request: Request) {
             conversationId,
             senderId: recipientId,
             senderName: partnerUser?.fullName || partner,
-            content: buildAutoReply(conv, msg.content, msg.offerAmount),
+            content: buildAutoReply(
+              conv,
+              convListing,
+              msg.content,
+              msg.offerAmount,
+              body.questionKey ? String(body.questionKey) : undefined
+            ),
             isAutoReply: true,
             isRead: true,
             createdAt: new Date(Date.now() + 500).toISOString(),
