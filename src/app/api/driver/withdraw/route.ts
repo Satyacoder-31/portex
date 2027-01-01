@@ -183,37 +183,104 @@ export async function PATCH(request: Request) {
 
     if (action === 'cancelTrip') {
       const deliveryId = String(body.deliveryId || '');
-      const reason = String(body.reason || 'Driver operational unavailability');
+      const reason = String(body.reason || '').trim();
       if (!deliveryId) {
         return NextResponse.json({ success: false, error: 'deliveryId is required.' }, { status: 400 });
       }
+      if (!reason) {
+        return NextResponse.json({ success: false, error: 'Cancellation reason is required.' }, { status: 400 });
+      }
 
-      const res = mutatePlatformDb<{ ok: boolean; error?: string; customerId?: string }>(db => {
+      const res = mutatePlatformDb<{
+        ok: boolean;
+        status?: number;
+        error?: string;
+        customerId?: string;
+        trackingNumber?: string;
+      }>(db => {
         const del = db.deliveries.find(d => d.id === deliveryId);
-        if (!del) return { ok: false, error: 'Delivery not found.' };
+        if (!del) return { ok: false, status: 404, error: 'Delivery not found.' };
         if (del.driverId !== auth.user.id && auth.user.role !== 'ADMIN') {
-          return { ok: false, error: 'Not assigned to this delivery.' };
+          return { ok: false, status: 403, error: 'Not assigned to this delivery.' };
         }
-        if (['ITEM_PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(del.status)) {
-          return { ok: false, error: 'Cannot cancel after pickup OTP verification. Report an emergency/SOS instead.' };
+        if (del.status === 'DELIVERED' || del.status === 'CANCELLED') {
+          return {
+            ok: false,
+            status: 409,
+            error: `Cannot cancel a ${del.status === 'DELIVERED' ? 'completed' : 'cancelled'} delivery.`,
+          };
+        }
+        if (
+          [
+            'PICKUP_OTP_VERIFIED',
+            'ITEM_PICKED_UP',
+            'IN_TRANSIT',
+            'REACHED_DESTINATION',
+            'NEAR_DESTINATION',
+            'OUT_FOR_DELIVERY',
+            'DELIVERY_OTP_VERIFIED',
+          ].includes(del.status)
+        ) {
+          return {
+            ok: false,
+            status: 400,
+            error: 'Cannot cancel after pickup OTP verification. Report an emergency/SOS instead.',
+          };
+        }
+
+        const prevDriverId = del.driverId;
+        const prevDriverName = del.driverName || auth.user.fullName;
+        if (prevDriverId) {
+          const acceptedOffer = db.dispatchOffers.find(
+            o => o.deliveryId === del.id && o.driverId === prevDriverId && o.status === 'ACCEPTED'
+          );
+          if (acceptedOffer) {
+            acceptedOffer.status = 'REJECTED';
+            acceptedOffer.respondedAt = nowIso;
+          } else {
+            db.dispatchOffers.unshift({
+              id: `off_dcan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              deliveryId: del.id,
+              driverId: prevDriverId,
+              driverName: prevDriverName,
+              status: 'REJECTED',
+              distanceKm: 0,
+              offeredFare: del.pricing.driverEarning,
+              expiresAt: nowIso,
+              respondedAt: nowIso,
+              createdAt: nowIso,
+            });
+          }
         }
 
         del.driverId = undefined;
         del.driverName = undefined;
         del.driverPhone = undefined;
+        del.driverAvatar = undefined;
+        del.driverVehicleId = undefined;
+        del.driverVehicleModel = undefined;
         del.driverVehicleNo = undefined;
+        del.driverRating = undefined;
+        del.driverLat = undefined;
+        del.driverLng = undefined;
+        del.driverHeading = undefined;
+        del.driverSpeedKmph = undefined;
+        del.cancellationReason = reason;
+        del.cancelledByRole = auth.user.role;
         del.status = 'SEARCHING_FOR_DRIVER';
         del.updatedAt = nowIso;
         del.timeline.push({
           stage: 'SEARCHING_FOR_DRIVER',
           timestamp: nowIso,
-          label: `Driver Cancelled (${reason}) • Re-broadcasting nearby fleet`,
+          label: `Driver Cancelled (${prevDriverName}: ${reason}) • Re-broadcasting nearby fleet`,
           completed: true,
         });
-        return { ok: true, customerId: del.customerId };
+        return { ok: true, customerId: del.customerId, trackingNumber: del.trackingNumber };
       });
 
-      if (!res.ok) return NextResponse.json({ success: false, error: res.error }, { status: 400 });
+      if (!res.ok) {
+        return NextResponse.json({ success: false, error: res.error }, { status: res.status || 400 });
+      }
 
       // Re-dispatch immediately to other online drivers
       dispatchDeliveryToDrivers(deliveryId);
@@ -226,6 +293,20 @@ export async function PATCH(request: Request) {
           type: 'DELIVERY',
           actionUrl: `/tracking/${deliveryId}`,
           channels: ['IN_APP', 'SMS'],
+        });
+        sendPlatformNotification({
+          userId: 'usr_admin_01',
+          title: `Driver Cancelled #${res.trackingNumber || deliveryId}`,
+          message: `${auth.user.fullName} cancelled: ${reason}. Returned to driver matching.`,
+          type: 'DISPATCH',
+          actionUrl: '/admin?tab=deliveries',
+          channels: ['IN_APP'],
+        });
+        publishRealtimeEvent({
+          type: 'delivery:update',
+          entityId: deliveryId,
+          targetUserId: res.customerId,
+          payload: { deliveryId, status: 'SEARCHING_FOR_DRIVER', cancellationReason: reason },
         });
       }
 

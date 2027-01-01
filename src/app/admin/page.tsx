@@ -46,6 +46,12 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
+import { getTabSessionToken } from '@/lib/client/tabSession';
+import {
+  getDeliveryStatusBadgeClasses,
+  getDeliveryStatusLabel,
+  isTerminalDeliveryStatus,
+} from '@/lib/utils/deliveryStatus';
 import AdminLiveDispatchMap from '@/components/admin/AdminLiveDispatchMap';
 import VehicleIllustration from '@/components/delivery/VehicleIllustration';
 
@@ -143,6 +149,33 @@ export default function AdminPage() {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  // Real-time SSE + periodic refresh so Admin Console receives every new delivery, acceptance, cancellation & completion
+  useEffect(() => {
+    if (typeof window === 'undefined' || authError) return;
+    let sse: EventSource | null = null;
+    try {
+      const token = getTabSessionToken();
+      const url = token
+        ? `/api/realtime/stream?token=${encodeURIComponent(token)}`
+        : '/api/realtime/stream';
+      sse = new EventSource(url);
+      const refresh = () => {
+        if (!document.hidden) loadAdminData();
+      };
+      sse.addEventListener('delivery:update', refresh);
+      sse.addEventListener('dispatch:offer', refresh);
+      sse.addEventListener('driver:duty', refresh);
+    } catch {}
+    const pollId = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadAdminData();
+    }, 10000);
+    return () => {
+      clearInterval(pollId);
+      sse?.close();
+    };
+  }, [loadAdminData, authError]);
 
   // Pull the newest KYC submissions whenever an Operations desk is opened,
   // so accounts registered after page load still appear without a manual refresh.
@@ -1825,13 +1858,20 @@ export default function AdminPage() {
           </div>
 
           <div className="space-y-3">
-            {filteredDeliveries.map(del => (
+            {filteredDeliveries.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-white dark:bg-[#12213A] border border-dashed border-[#E3E8F0] dark:border-zinc-700 text-center text-[#526075] dark:text-zinc-400">
+                No delivery requests match the selected filter.
+              </div>
+            ) : filteredDeliveries.map(del => {
+              const isTerminal = isTerminalDeliveryStatus(del.status);
+              const isCompleted = del.status === 'DELIVERED';
+              return (
               <div key={del.id} className="p-4 rounded-2xl bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-zinc-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono font-black text-[#0645A5] dark:text-[#4C8DF6]">#{del.trackingNumber}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-teal-700 dark:text-emerald-300 font-bold text-[10px]">
-                      {del.status}
+                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${getDeliveryStatusBadgeClasses(del.status)}`}>
+                      {isCompleted ? 'COMPLETED' : getDeliveryStatusLabel(del.status)}
                     </span>
                     <span className="text-[#526075] dark:text-zinc-400">{del.vehicleName} &bull; {del.distanceKm} km &bull; ₹{del.pricing?.totalAmount}</span>
                   </div>
@@ -1840,66 +1880,113 @@ export default function AdminPage() {
                   </p>
                   <p className="text-[#526075] dark:text-zinc-400">
                     Driver: <strong className="text-[#172033] dark:text-white">{del.driverName || 'UNASSIGNED'}</strong>
+                    {del.cancellationReason ? ` • Cancel reason: ${del.cancellationReason}` : ''}
                     {del.proofOfDelivery?.receiverName ? ` • POD: ${del.proofOfDelivery.receiverName}` : ''}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <select
-                    value={assignDriverMap[del.id] || ''}
-                    onChange={e => setAssignDriverMap(p => ({ ...p, [del.id]: e.target.value }))}
-                    className="px-2.5 py-1.5 rounded-xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 text-[#172033] dark:text-white"
-                  >
-                    <option value="">Assign Driver...</option>
-                    {(data.drivers || []).map((drv: any) => (
-                      <option key={drv.userId} value={drv.userId}>
-                        {drv.fullName} ({drv.vehicleType})
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const dId = assignDriverMap[del.id];
-                      if (!dId) return;
-                      await fetch('/api/deliveries', {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: del.id, driverId: dId }),
-                      });
-                      showToast('Driver assigned manually!');
-                      loadAdminData();
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#0755C9] hover:bg-[#0645A5] text-white font-bold cursor-pointer"
-                  >
-                    Assign
-                  </button>
+                  {!isTerminal && (
+                    <>
+                      <select
+                        value={assignDriverMap[del.id] || ''}
+                        onChange={e => setAssignDriverMap(p => ({ ...p, [del.id]: e.target.value }))}
+                        className="px-2.5 py-1.5 rounded-xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 text-[#172033] dark:text-white"
+                      >
+                        <option value="">Assign Driver...</option>
+                        {(data.drivers || []).map((drv: any) => (
+                          <option key={drv.userId} value={drv.userId}>
+                            {drv.fullName} ({drv.vehicleType})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const dId = assignDriverMap[del.id];
+                          if (!dId) {
+                            showToast('Select a driver first.');
+                            return;
+                          }
+                          const res = await fetch('/api/deliveries', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: del.id, driverId: dId }),
+                          });
+                          const d = await res.json().catch(() => ({}));
+                          if (!res.ok || !d.success) {
+                            showToast(d.error || 'Could not assign driver.');
+                            return;
+                          }
+                          showToast('Driver assigned manually!');
+                          loadAdminData();
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#0755C9] hover:bg-[#0645A5] text-white font-bold cursor-pointer"
+                      >
+                        Assign
+                      </button>
+                      <select
+                        value=""
+                        onChange={async e => {
+                          const nextStatus = e.target.value;
+                          if (!nextStatus) return;
+                          const res = await fetch('/api/deliveries', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: del.id, status: nextStatus }),
+                          });
+                          const d = await res.json().catch(() => ({}));
+                          if (!res.ok || !d.success) {
+                            showToast(d.error || 'Status update failed.');
+                            return;
+                          }
+                          showToast(`Status updated to ${getDeliveryStatusLabel(nextStatus)}.`);
+                          loadAdminData();
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 text-[#172033] dark:text-white"
+                      >
+                        <option value="">Update Status...</option>
+                        <option value="SEARCHING_FOR_DRIVER">Searching for Driver</option>
+                        <option value="DRIVER_ASSIGNED">Driver Assigned</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="DRIVER_ARRIVED_PICKUP">Reached Pickup</option>
+                        <option value="IN_TRANSIT">In Transit</option>
+                        <option value="REACHED_DESTINATION">Reached Destination</option>
+                      </select>
+                    </>
+                  )}
                   <Link
                     href={`/tracking/${del.id}`}
-                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-[#172033] dark:text-white font-bold"
+                    className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold"
                   >
-                    Track / POD
+                    {isCompleted ? 'View POD' : 'Track / POD'}
                   </Link>
-                  {del.status !== 'CANCELLED' && del.status !== 'DELIVERED' && (
+                  {!isTerminal && (
                     <button
                       type="button"
                       onClick={async () => {
-                        await fetch('/api/deliveries', {
+                        const res = await fetch('/api/deliveries', {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({ id: del.id, action: 'cancel', reason: 'Admin cancellation' }),
                         });
+                        const d = await res.json().catch(() => ({}));
+                        if (!res.ok || !d.success) {
+                          showToast(d.error || 'Could not cancel booking.');
+                          return;
+                        }
                         showToast('Booking cancelled by Admin.');
                         loadAdminData();
                       }}
                       className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold cursor-pointer"
                     >
-                      Cancel
+                      Cancel / Reject
                     </button>
                   )}
                 </div>
               </div>
-            ))}
+            );
+            })}
           </div>
         </div>
       )}

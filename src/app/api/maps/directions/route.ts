@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getOlaAccessToken, getOlaCredentials } from '@/lib/server/olaMapsClient';
+import { getOlaAccessToken, getOlaAppOrigin, getOlaCredentials } from '@/lib/server/olaMapsClient';
 
 export const dynamic = 'force-dynamic';
-
-const { apiKey: OLA_MAPS_API_KEY } = getOlaCredentials();
 
 export interface RouteDirectionStep {
   instruction: string;
@@ -14,8 +12,8 @@ export interface RouteDirectionStep {
   location: [number, number]; // [lng, lat]
 }
 
-async function getOlaBearerToken(): Promise<string | null> {
-  return getOlaAccessToken();
+async function getOlaBearerToken(forceRefresh = false): Promise<string | null> {
+  return getOlaAccessToken({ forceRefresh });
 }
 
 /**
@@ -147,27 +145,36 @@ async function geocodeAddress(
   const isLucknow = address.toLowerCase().includes('lucknow');
   const query = isLucknow ? address : `${address}, Lucknow, Uttar Pradesh`;
 
-  try {
-    const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
-    let olaGeoUrl = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(query)}`;
-    if (bearerToken) {
-      headers['Authorization'] = `Bearer ${bearerToken}`;
-    } else {
-      olaGeoUrl += `&api_key=${OLA_MAPS_API_KEY}`;
-    }
-    const olaRes = await fetch(olaGeoUrl, { headers, cache: 'no-store' });
-    if (olaRes.ok) {
-      const data = await olaRes.json();
-      const results = Array.isArray(data?.geocodingResults) ? data.geocodingResults : [];
-      for (const r of results) {
-        const loc = r?.geometry?.location;
-        if (loc?.lat && loc?.lng && isWithinLocalRadius(Number(loc.lng), Number(loc.lat), anchorLng, anchorLat)) {
-          return [Number(loc.lng), Number(loc.lat)];
-        }
+  const { apiKey } = getOlaCredentials();
+  const appOrigin = getOlaAppOrigin();
+
+  if (bearerToken || apiKey) {
+    try {
+      const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
+      let olaGeoUrl = `https://api.olamaps.io/places/v1/geocode?address=${encodeURIComponent(query)}`;
+      if (bearerToken) {
+        headers['Authorization'] = `Bearer ${bearerToken}`;
+      } else {
+        olaGeoUrl += `&api_key=${encodeURIComponent(apiKey)}`;
+        headers['Origin'] = appOrigin;
+        headers['Referer'] = `${appOrigin}/`;
       }
+      const olaRes = await fetch(olaGeoUrl, { headers, cache: 'no-store' });
+      if (olaRes.ok) {
+        const data = await olaRes.json();
+        const results = Array.isArray(data?.geocodingResults) ? data.geocodingResults : [];
+        for (const r of results) {
+          const loc = r?.geometry?.location;
+          if (loc?.lat && loc?.lng && isWithinLocalRadius(Number(loc.lng), Number(loc.lat), anchorLng, anchorLat)) {
+            return [Number(loc.lng), Number(loc.lat)];
+          }
+        }
+      } else if (olaRes.status === 401) {
+        globalThis.__olaTokenCache = undefined;
+      }
+    } catch {
+      // fallback below
     }
-  } catch {
-    // fallback below
   }
 
   try {
@@ -265,23 +272,38 @@ export async function POST(request: Request) {
       }
     }
 
-    // 1. Call Ola Maps Routing & Directions API (OAuth Bearer preferred, API Key fallback)
+    // 1. Call Ola Maps Routing & Directions API (fresh credentials per request; retry on 401 before API key fallback)
+    const { apiKey: currentApiKey } = getOlaCredentials();
+    const appOrigin = getOlaAppOrigin();
     let olaMapsStatus = 0;
-    const authModes: Array<{ useBearer: boolean }> = bearerToken
-      ? [{ useBearer: true }, { useBearer: false }]
-      : [{ useBearer: false }];
+    const authModes: Array<{ useBearer: boolean; refresh?: boolean }> = [];
+    if (bearerToken) {
+      authModes.push({ useBearer: true });
+      authModes.push({ useBearer: true, refresh: true });
+    }
+    if (currentApiKey) {
+      authModes.push({ useBearer: false });
+    }
 
     for (const mode of authModes) {
       try {
+        let activeToken = bearerToken;
+        if (mode.useBearer && mode.refresh) {
+          if (olaMapsStatus !== 401) continue;
+          activeToken = await getOlaBearerToken(true);
+          if (!activeToken || activeToken === bearerToken) continue;
+        }
         const headers: Record<string, string> = { 'X-Request-Id': crypto.randomUUID() };
         let olaUrl = `https://api.olamaps.io/routing/v1/directions?origin=${originLat},${originLng}&destination=${destLat},${destLng}&steps=true&overview=full&alternatives=true`;
 
-        if (mode.useBearer && bearerToken) {
-          headers['Authorization'] = `Bearer ${bearerToken}`;
+        if (mode.useBearer && activeToken) {
+          headers['Authorization'] = `Bearer ${activeToken}`;
+        } else if (currentApiKey) {
+          olaUrl += `&api_key=${encodeURIComponent(currentApiKey)}`;
+          headers['Referer'] = `${appOrigin}/`;
+          headers['Origin'] = appOrigin;
         } else {
-          olaUrl += `&api_key=${OLA_MAPS_API_KEY}`;
-          headers['Referer'] = 'https://portex-theta.vercel.app/';
-          headers['Origin'] = 'https://portex-theta.vercel.app';
+          continue;
         }
 
         const olaRes = await fetch(olaUrl, {
@@ -290,6 +312,9 @@ export async function POST(request: Request) {
           cache: 'no-store',
         });
         olaMapsStatus = olaRes.status;
+        if (olaRes.status === 401 && mode.useBearer) {
+          globalThis.__olaTokenCache = undefined;
+        }
 
         if (olaRes.ok) {
           const olaData = await olaRes.json();

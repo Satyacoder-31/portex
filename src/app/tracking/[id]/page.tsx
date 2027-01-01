@@ -21,15 +21,23 @@ import { usePortex } from '@/lib/store/portexStore';
 import LiveMap from '@/components/common/LiveMap';
 import InvoiceModal from '@/components/common/InvoiceModal';
 import OlaMapsNavigation from '@/components/delivery/OlaMapsNavigation';
+import {
+  canCustomerCancelDelivery,
+  getDeliveryStatusBadgeClasses,
+  getDeliveryStatusLabel,
+  isTerminalDeliveryStatus,
+} from '@/lib/utils/deliveryStatus';
 
 export default function TrackingDetailPage() {
   const params = useParams();
   const router = useRouter();
   const trackingId = params?.id as string;
 
-  const { deliveries, showToast } = usePortex();
+  const { showToast } = usePortex();
 
   const [serverDelivery, setServerDelivery] = useState<any>(null);
+  const [accessError, setAccessError] = useState<'UNAUTH' | 'FORBIDDEN' | 'NOT_FOUND' | null>(null);
+  const [loading, setLoading] = useState(true);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [mapMode, setMapMode] = useState<'ola' | 'classic'>('ola');
   const [ratingVal, setRatingVal] = useState(5);
@@ -40,13 +48,31 @@ export default function TrackingDetailPage() {
   const loadDelivery = useCallback(async () => {
     try {
       const res = await fetch(`/api/deliveries/${encodeURIComponent(trackingId)}`, { cache: 'no-store' });
+      if (res.status === 401) {
+        setAccessError('UNAUTH');
+        setServerDelivery(null);
+        return;
+      }
+      if (res.status === 403) {
+        setAccessError('FORBIDDEN');
+        setServerDelivery(null);
+        return;
+      }
+      if (res.status === 404) {
+        setAccessError('NOT_FOUND');
+        setServerDelivery(null);
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.delivery) {
+          setAccessError(null);
           setServerDelivery(data.delivery);
         }
       }
-    } catch {}
+    } catch {} finally {
+      setLoading(false);
+    }
   }, [trackingId]);
 
   useEffect(() => {
@@ -82,17 +108,39 @@ export default function TrackingDetailPage() {
     };
   }, [trackingId, loadDelivery]);
 
-  const fallbackLocal = deliveries.find(d => d.id === trackingId || d.trackingNumber === trackingId);
-  const cachedSnapshot = (() => {
-    if (typeof window === 'undefined') return null;
-    try {
-      const raw = localStorage.getItem(`portex_booking_cache_${trackingId}`);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  })();
-  const booking = serverDelivery || fallbackLocal || cachedSnapshot;
+  const booking = serverDelivery;
+
+  if (loading && !booking && !accessError) {
+    return (
+      <div className="max-w-4xl mx-auto py-16 text-center text-xs text-slate-500">
+        Loading delivery status...
+      </div>
+    );
+  }
+
+  if (accessError === 'UNAUTH') {
+    return (
+      <div className="max-w-4xl mx-auto py-16 text-center space-y-4">
+        <h2 className="text-xl font-bold text-[#172033] dark:text-white">Sign in required to view this delivery</h2>
+        <p className="text-xs text-slate-500">Tracking details are restricted to the booking customer, assigned driver, or admin.</p>
+        <Link href={`/login?next=${encodeURIComponent(`/tracking/${trackingId}`)}`} className="inline-block px-4 py-2 bg-[#0755C9] text-white rounded-xl text-xs font-black">
+          Sign In
+        </Link>
+      </div>
+    );
+  }
+
+  if (accessError === 'FORBIDDEN') {
+    return (
+      <div className="max-w-4xl mx-auto py-16 text-center space-y-4">
+        <h2 className="text-xl font-bold text-[#172033] dark:text-white">Access Denied</h2>
+        <p className="text-xs text-slate-500">You do not have permission to view another account&apos;s delivery booking.</p>
+        <Link href="/tracking" className="inline-block px-4 py-2 bg-[#0755C9] text-white rounded-xl text-xs font-black">
+          Back to My Deliveries
+        </Link>
+      </div>
+    );
+  }
 
   if (!booking) {
     return (
@@ -186,18 +234,10 @@ export default function TrackingDetailPage() {
   const pickupOtpCode = booking.pickupOtp || booking.pickup?.otp || booking.otps?.pickup?.code;
   const deliveryOtpCode = booking.deliveryOtp || booking.drop?.otp || booking.otps?.delivery?.code;
   const isSearchingDriver =
-    !booking.driverName ||
+    !booking.driverName &&
+    !isTerminalDeliveryStatus(booking.status) &&
     ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER', 'AWAITING_PAYMENT'].includes(booking.status);
-  const canCancelBooking = ![
-    'ITEM_PICKED_UP',
-    'IN_TRANSIT',
-    'REACHED_DESTINATION',
-    'NEAR_DESTINATION',
-    'OUT_FOR_DELIVERY',
-    'DELIVERY_OTP_VERIFIED',
-    'DELIVERED',
-    'CANCELLED',
-  ].includes(booking.status);
+  const canCancelBooking = canCustomerCancelDelivery(booking.status);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-6">
@@ -215,8 +255,8 @@ export default function TrackingDetailPage() {
               <h1 className="font-extrabold text-lg sm:text-xl text-[#172033] dark:text-white">
                 Trip #{booking.trackingNumber}
               </h1>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                {String(booking.status).replace(/_/g, ' ')}
+              <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${getDeliveryStatusBadgeClasses(booking.status)}`}>
+                {getDeliveryStatusLabel(booking.status)}
               </span>
               {typeof booking.driverSpeedKmph === 'number' && booking.status === 'IN_TRANSIT' && (
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#0755C9]/15 text-[#0645A5] dark:text-[#4C8DF6] border border-[#0755C9]/30">

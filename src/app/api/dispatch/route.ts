@@ -75,9 +75,13 @@ export async function GET(request: Request) {
   // All unclaimed claimable bookings across the fleet (for "All Fleet" view when Online)
   const allFleetRadarJobs = claimableDeliveries.map(d => sanitizeDeliveryForViewer(d, auth.user));
 
-  // Fleet-wide live active/linked deliveries for visibility (strictly sanitized)
+  // Restrict fleetDeliveries for DRIVER strictly to their own assigned/booked deliveries
   const fleetDeliveries = db.deliveries
-    .filter(d => !['DRAFT', 'CANCELLED'].includes(d.status))
+    .filter(d => {
+      if (['DRAFT', 'CANCELLED'].includes(d.status)) return false;
+      if (auth.user.role === 'ADMIN') return true;
+      return d.driverId === auth.user.id || d.customerId === auth.user.id;
+    })
     .map(d => sanitizeDeliveryForViewer(d, auth.user));
 
   const driverPayouts = db.payouts.filter(

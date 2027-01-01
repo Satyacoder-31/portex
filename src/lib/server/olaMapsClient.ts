@@ -62,15 +62,28 @@ export function getOlaCredentials() {
   return { apiKey, clientId, clientSecret };
 }
 
+export function getOlaAppOrigin(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.APP_URL ||
+    'https://portex-live.portex-in.workers.dev';
+  return raw.replace(/\/+$/, '');
+}
+
 /**
  * Retrieves and caches an OAuth 2.0 Bearer Token using client_id & client_secret.
  */
-export async function getOlaAccessToken(): Promise<string | null> {
+export async function getOlaAccessToken(options?: { forceRefresh?: boolean }): Promise<string | null> {
   if (
+    !options?.forceRefresh &&
     globalThis.__olaTokenCache &&
     Date.now() < globalThis.__olaTokenCache.expiresAt - TOKEN_BUFFER_MS
   ) {
     return globalThis.__olaTokenCache.token;
+  }
+
+  if (options?.forceRefresh) {
+    globalThis.__olaTokenCache = undefined;
   }
 
   const { clientId, clientSecret } = getOlaCredentials();
@@ -145,13 +158,16 @@ export async function olaFetch<T = any>(
   }
 
   const start = Date.now();
-  const token = await getOlaAccessToken();
+  let token = await getOlaAccessToken();
   const { apiKey } = getOlaCredentials();
+  const appOrigin = getOlaAppOrigin();
+  let forceApiKeyFallback = false;
+  let authRetried = false;
 
   let lastStatus = 0;
   let lastError = 'Request failed';
 
-  for (let attempt = 0; attempt <= retries; attempt++) {
+  for (let attempt = 0; attempt <= retries + 1; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
 
@@ -161,12 +177,17 @@ export async function olaFetch<T = any>(
       };
 
       let url = `${OLA_API_BASE}${pathWithQuery.startsWith('/') ? '' : '/'}${pathWithQuery}`;
-      if (token) {
+      if (token && !forceApiKeyFallback) {
         headers['Authorization'] = `Bearer ${token}`;
       } else if (apiKey) {
         url += `${url.includes('?') ? '&' : '?'}api_key=${encodeURIComponent(apiKey)}`;
-        headers['Origin'] = 'https://portex-theta.vercel.app';
-        headers['Referer'] = 'https://portex-theta.vercel.app/';
+        headers['Origin'] = appOrigin;
+        headers['Referer'] = `${appOrigin}/`;
+      } else {
+        clearTimeout(timer);
+        lastStatus = 401;
+        lastError = 'Ola Maps credentials are not configured.';
+        break;
       }
 
       if (body !== undefined) {
@@ -184,9 +205,21 @@ export async function olaFetch<T = any>(
       clearTimeout(timer);
       lastStatus = res.status;
 
-      // Clear token cache on 401 so next retry mints a fresh token
-      if (res.status === 401) {
+      // On 401, clear cached token and retry once with fresh token, then fall back to api_key
+      if (res.status === 401 && !authRetried) {
+        authRetried = true;
         globalThis.__olaTokenCache = undefined;
+        if (token && !forceApiKeyFallback) {
+          const freshToken = await getOlaAccessToken({ forceRefresh: true });
+          if (freshToken && freshToken !== token) {
+            token = freshToken;
+            continue;
+          }
+          if (apiKey) {
+            forceApiKeyFallback = true;
+            continue;
+          }
+        }
       }
 
       // Retry on 429 or 5xx

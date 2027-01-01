@@ -2866,3 +2866,442 @@ test('Global payment method selection: strictly COD and Online Payment across or
   assert.equal(legacyOrder.status, 201);
   assert.equal((await legacyOrder.json()).order.paymentMethod, 'ONLINE_PAYMENT');
 });
+
+test('Delivery, Driver & Admin E2E: strict isolation, cancel-with-reason, atomic dispatch, OTP completion, immutability & session persistence', async () => {
+  const { GET: deliveriesGet, POST: deliveriesPost, PATCH: deliveriesPatch } = await import('@/app/api/deliveries/route');
+  const { GET: deliveryByIdGet } = await import('@/app/api/deliveries/[id]/route');
+  const { GET: dispatchGet, POST: dispatchPost } = await import('@/app/api/dispatch/route');
+  const { GET: adminOverviewGet } = await import('@/app/api/admin/overview/route');
+  const { PATCH: telemetryPatch } = await import('@/app/api/deliveries/[id]/telemetry/route');
+  const { POST: otpPost } = await import('@/app/api/deliveries/[id]/otp/route');
+  const { PATCH: withdrawPatch } = await import('@/app/api/driver/withdraw/route');
+  const { getDeliveryStatusLabel } = await import('@/lib/utils/deliveryStatus');
+
+  const nowIso = new Date().toISOString();
+  const suffix = Date.now().toString(36);
+
+  // Set up 2 distinct customers, 1 admin, 2 compatible TWO_WHEELER drivers, and 1 incompatible EICHER_14FT driver
+  const ids = {
+    custA: `usr_e2e_custa_${suffix}`,
+    custB: `usr_e2e_custb_${suffix}`,
+    drv1: `usr_e2e_drv1_${suffix}`,
+    drv2: `usr_e2e_drv2_${suffix}`,
+    drvTruck: `usr_e2e_drvt_${suffix}`,
+  };
+
+  mutatePlatformDb(db => {
+    const mkUser = (id: string, name: string, role: 'BUYER' | 'DRIVER') => ({
+      id,
+      email: `${id}@portex.test`,
+      phone: `+91 98${Math.floor(10000000 + Math.random() * 89999999)}`,
+      fullName: name,
+      passwordHash: db.users[0].passwordHash,
+      avatarUrl: '',
+      role,
+      enabledRoles: [role],
+      city: 'Lucknow',
+      isVerified: true,
+      phoneVerified: true,
+      emailVerified: true,
+      tokenVersion: 1,
+      twoFactorEnabled: false,
+      walletBalance: 500,
+      loyaltyPoints: 0,
+      referralCode: `REF_${id.slice(-6)}`,
+      isSuspended: false,
+      notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+      createdAt: nowIso,
+    });
+    const mkDriver = (userId: string, name: string, vType: 'TWO_WHEELER' | 'EICHER_14FT', payloadKg: number, reg: string) => ({
+      id: `drv_${userId}`,
+      userId,
+      fullName: name,
+      phone: `+91 97${Math.floor(10000000 + Math.random() * 89999999)}`,
+      email: `${userId}@portex.test`,
+      avatarUrl: '',
+      isOnline: true,
+      isOnDuty: true,
+      currentLat: 26.847,
+      currentLng: 80.947,
+      currentHeading: 0,
+      currentSpeedKmph: 0,
+      rating: 4.9,
+      totalTrips: 5,
+      kycStatus: 'APPROVED' as const,
+      vehicleType: vType,
+      vehicleModel: vType === 'TWO_WHEELER' ? 'Hero Cargo EV' : 'Eicher Pro 14ft',
+      vehicleRegNumber: reg,
+      maxPayloadKg: payloadKg,
+      activeVehicleId: `veh_${userId}`,
+      vehicles: [
+        {
+          id: `veh_${userId}`,
+          driverId: userId,
+          vehicleType: vType,
+          vehicleModel: vType === 'TWO_WHEELER' ? 'Hero Cargo EV' : 'Eicher Pro 14ft',
+          regNumber: reg,
+          maxPayloadKg: payloadKg,
+          maxLengthCm: vType === 'TWO_WHEELER' ? 60 : 420,
+          maxWidthCm: vType === 'TWO_WHEELER' ? 50 : 200,
+          maxHeightCm: vType === 'TWO_WHEELER' ? 50 : 200,
+          dimensionsLabel: vType === 'TWO_WHEELER' ? '60x50x50 cm' : '14ft Container',
+          vehiclePhotos: [],
+          rcNumber: `RC_${reg}`,
+          insuranceNumber: 'INS_OK',
+          fitnessCertNo: 'FIT_OK',
+          pollutionCertNo: 'PUC_OK',
+          kycStatus: 'APPROVED' as const,
+          isActive: true,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+      ],
+      aadhaarMasked: 'XXXX-XXXX-1234',
+      panNumber: 'ABCDE1234F',
+      drivingLicense: 'UP32-TEST-DL',
+      rcNumber: `RC_${reg}`,
+      insuranceNumber: 'INS_OK',
+      fitnessCertNo: 'FIT_OK',
+      pollutionCertNo: 'PUC_OK',
+      bankAccountNo: '1234567890',
+      bankIfsc: 'SBIN0001234',
+      emergencyContact: '+91 90000 00001',
+      preferredArea: 'Lucknow',
+      totalEarnings: 0,
+      incentivesEarned: 0,
+      commissionPaid: 0,
+      updatedAt: nowIso,
+    });
+
+    db.users.push(
+      mkUser(ids.custA, 'Customer Alpha', 'BUYER'),
+      mkUser(ids.custB, 'Customer Beta', 'BUYER'),
+      mkUser(ids.drv1, 'Driver One Bike', 'DRIVER'),
+      mkUser(ids.drv2, 'Driver Two Bike', 'DRIVER'),
+      mkUser(ids.drvTruck, 'Driver Three Truck', 'DRIVER')
+    );
+    db.drivers.push(
+      mkDriver(ids.drv1, 'Driver One Bike', 'TWO_WHEELER', 20, `UP32B1${suffix.slice(-3).toUpperCase()}`),
+      mkDriver(ids.drv2, 'Driver Two Bike', 'TWO_WHEELER', 20, `UP32B2${suffix.slice(-3).toUpperCase()}`),
+      mkDriver(ids.drvTruck, 'Driver Three Truck', 'EICHER_14FT', 3500, `UP32T1${suffix.slice(-3).toUpperCase()}`)
+    );
+  });
+
+  const dbNow = readPlatformDb();
+  const admin = dbNow.users.find(u => u.role === 'ADMIN')!;
+  const custA = dbNow.users.find(u => u.id === ids.custA)!;
+  const custB = dbNow.users.find(u => u.id === ids.custB)!;
+  const drv1 = dbNow.users.find(u => u.id === ids.drv1)!;
+  const drv2 = dbNow.users.find(u => u.id === ids.drv2)!;
+  const drvTruck = dbNow.users.find(u => u.id === ids.drvTruck)!;
+
+  const h = (user: typeof admin) => ({
+    'Content-Type': 'application/json',
+    cookie: `portex_session=${createSessionForUser(user).signedToken}`,
+  });
+
+  // 1. Unauthenticated requests MUST be rejected with 401
+  const unauthList = await deliveriesGet(new Request('http://localhost/api/deliveries'));
+  assert.equal(unauthList.status, 401, 'Unauthenticated GET /api/deliveries must return 401');
+
+  // 2. Customer A creates a TWO_WHEELER COD delivery; Customer B creates a separate delivery
+  const createARes = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers: h(custA),
+      body: JSON.stringify({
+        pickup: { address: 'Hazratganj, Lucknow', lat: 26.8467, lng: 80.9462 },
+        drop: { address: 'Aliganj, Lucknow', lat: 26.8854, lng: 80.9452 },
+        vehicleType: 'TWO_WHEELER',
+        weightKg: 3,
+        packageType: 'Alpha Urgent Parcel',
+        paymentMethod: 'CASH_ON_DELIVERY',
+      }),
+    })
+  );
+  assert.equal(createARes.status, 201);
+  const delA = (await createARes.json()).booking;
+  const pickupOtpA = delA.pickupOtp;
+  const deliveryOtpA = delA.deliveryOtp;
+  assert.ok(pickupOtpA && deliveryOtpA && pickupOtpA !== deliveryOtpA);
+
+  const createBRes = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers: h(custB),
+      body: JSON.stringify({
+        pickup: { address: 'Gomti Nagar, Lucknow', lat: 26.8505, lng: 81.0065 },
+        drop: { address: 'Indira Nagar, Lucknow', lat: 26.882, lng: 80.992 },
+        vehicleType: 'TWO_WHEELER',
+        weightKg: 2,
+        packageType: 'Beta Private Parcel',
+        paymentMethod: 'CASH_ON_DELIVERY',
+      }),
+    })
+  );
+  assert.equal(createBRes.status, 201);
+  const delB = (await createBRes.json()).booking;
+
+  // Unauthenticated single-record GET must return 401
+  const unauthSingle = await deliveryByIdGet(
+    new Request(`http://localhost/api/deliveries/${delA.id}`),
+    { params: Promise.resolve({ id: delA.id }) }
+  );
+  assert.equal(unauthSingle.status, 401);
+
+  // 3. Strict customer isolation
+  const listA = await (await deliveriesGet(new Request('http://localhost/api/deliveries', { headers: h(custA) }))).json();
+  const listB = await (await deliveriesGet(new Request('http://localhost/api/deliveries', { headers: h(custB) }))).json();
+  assert.equal(listA.deliveries.some((d: any) => d.id === delA.id), true);
+  assert.equal(listA.deliveries.some((d: any) => d.id === delB.id), false, 'Customer A must never see Customer B order');
+  assert.equal(listB.deliveries.some((d: any) => d.id === delB.id), true);
+  assert.equal(listB.deliveries.some((d: any) => d.id === delA.id), false, 'Customer B must never see Customer A order');
+
+  const crossRead = await deliveryByIdGet(
+    new Request(`http://localhost/api/deliveries/${delB.id}`, { headers: h(custA) }),
+    { params: Promise.resolve({ id: delB.id }) }
+  );
+  assert.equal(crossRead.status, 403, 'Customer A reading Customer B delivery must get 403');
+
+  // 4. Admin console sees BOTH new deliveries; compatible bike drivers see delA; incompatible truck driver does NOT
+  const adminOv = await (await adminOverviewGet(new Request('http://localhost/api/admin/overview', { headers: h(admin) }))).json();
+  assert.equal(adminOv.deliveries.some((d: any) => d.id === delA.id), true);
+  assert.equal(adminOv.deliveries.some((d: any) => d.id === delB.id), true);
+
+  const drv1Radar = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(drv1) }))).json();
+  assert.equal(drv1Radar.openRadarJobs.some((d: any) => d.id === delA.id), true);
+  // Drivers must NEVER see OTP codes in radar responses
+  const delAOnRadar = drv1Radar.openRadarJobs.find((d: any) => d.id === delA.id);
+  assert.equal(delAOnRadar.pickupOtp, undefined);
+  assert.equal(delAOnRadar.deliveryOtp, undefined);
+
+  const truckRadar = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(drvTruck) }))).json();
+  assert.equal(truckRadar.openRadarJobs.some((d: any) => d.id === delA.id), false, 'Incompatible truck driver must not receive 2W job');
+
+  // 5. Driver 1 accepts delA -> removed from Driver 2's radar & Driver 2 gets 409 on claim attempt
+  const accept1 = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(drv1),
+      body: JSON.stringify({ action: 'respond', deliveryId: delA.id, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(accept1.status, 200);
+
+  const drv2AfterClaim = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(drv2) }))).json();
+  assert.equal(drv2AfterClaim.openRadarJobs.some((d: any) => d.id === delA.id), false, 'Claimed job must vanish from Driver 2 radar');
+  assert.equal(drv2AfterClaim.fleetDeliveries.some((d: any) => d.id === delA.id), false, 'Driver 2 fleetDeliveries must not expose Driver 1 private trip');
+
+  const accept2 = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(drv2),
+      body: JSON.stringify({ action: 'respond', deliveryId: delA.id, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(accept2.status, 409);
+
+  // 6. Driver 1 cancels with empty reason -> 400 on both endpoints
+  const cancelEmpty1 = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(drv1),
+      body: JSON.stringify({ id: delA.id, action: 'cancel', reason: '   ' }),
+    })
+  );
+  assert.equal(cancelEmpty1.status, 400);
+
+  const cancelEmpty2 = await withdrawPatch(
+    new Request('http://localhost/api/driver/withdraw', {
+      method: 'PATCH',
+      headers: h(drv1),
+      body: JSON.stringify({ action: 'cancelTrip', deliveryId: delA.id, reason: '' }),
+    })
+  );
+  assert.equal(cancelEmpty2.status, 400);
+
+  // Driver 1 cancels with valid reason -> released, returned to SEARCHING_FOR_DRIVER, Driver 1 excluded, Driver 2 sees it
+  const cancelValid = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(drv1),
+      body: JSON.stringify({ id: delA.id, action: 'cancel', reason: 'Flat tire near Hazratganj' }),
+    })
+  );
+  assert.equal(cancelValid.status, 200);
+  const cancelledJson = await cancelValid.json();
+  assert.equal(cancelledJson.delivery.status, 'SEARCHING_FOR_DRIVER');
+  assert.equal(cancelledJson.delivery.driverId, undefined);
+  assert.equal(cancelledJson.delivery.cancellationReason, 'Flat tire near Hazratganj');
+
+  const drv1AfterCancel = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(drv1) }))).json();
+  assert.equal(drv1AfterCancel.openRadarJobs.some((d: any) => d.id === delA.id), false, 'Cancelling driver should not be re-offered same trip');
+
+  const drv2AfterCancel = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(drv2) }))).json();
+  assert.equal(drv2AfterCancel.openRadarJobs.some((d: any) => d.id === delA.id), true, 'Released trip must return to Driver 2 radar');
+
+  // 7. Driver 2 accepts and completes full OTP lifecycle
+  const drv2Claim = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(drv2),
+      body: JSON.stringify({ action: 'respond', deliveryId: delA.id, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(drv2Claim.status, 200);
+
+  const pickupVerify = await otpPost(
+    new Request(`http://localhost/api/deliveries/${delA.id}/otp`, {
+      method: 'POST',
+      headers: h(drv2),
+      body: JSON.stringify({ otpType: 'PICKUP', otp: pickupOtpA }),
+    }),
+    { params: Promise.resolve({ id: delA.id }) }
+  );
+  assert.equal(pickupVerify.status, 200);
+
+  // Driver 2 cannot cancel after pickup OTP verification
+  const cancelAfterPickup = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(drv2),
+      body: JSON.stringify({ id: delA.id, action: 'cancel', reason: 'Too late' }),
+    })
+  );
+  assert.equal(cancelAfterPickup.status, 400);
+
+  const inTransitRes = await telemetryPatch(
+    new Request(`http://localhost/api/deliveries/${delA.id}/telemetry`, {
+      method: 'PATCH',
+      headers: h(drv2),
+      body: JSON.stringify({ stage: 'IN_TRANSIT', note: 'Heading to Aliganj' }),
+    }),
+    { params: Promise.resolve({ id: delA.id }) }
+  );
+  assert.equal(inTransitRes.status, 200);
+
+  const dropVerify = await otpPost(
+    new Request(`http://localhost/api/deliveries/${delA.id}/otp`, {
+      method: 'POST',
+      headers: h(drv2),
+      body: JSON.stringify({ otpType: 'DELIVERY', otp: deliveryOtpA, receiverName: 'Alpha Receiver' }),
+    }),
+    { params: Promise.resolve({ id: delA.id }) }
+  );
+  assert.equal(dropVerify.status, 200);
+  const completedData = await dropVerify.json();
+  assert.equal(completedData.delivery.status, 'DELIVERED');
+  assert.equal(getDeliveryStatusLabel(completedData.delivery.status), 'Completed');
+
+  // 8. Terminal-state immutability: completed delivery cannot be cancelled or reverted even by Admin
+  const cancelCompleted = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: delA.id, action: 'cancel', reason: 'Oops' }),
+    })
+  );
+  assert.equal(cancelCompleted.status, 409);
+
+  const revertCompleted = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: delA.id, status: 'IN_TRANSIT' }),
+    })
+  );
+  assert.equal(revertCompleted.status, 409);
+
+  const claimCompleted = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(drv1),
+      body: JSON.stringify({ action: 'respond', deliveryId: delA.id, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(claimCompleted.status, 409);
+
+  // Customer B cancels delB -> Admin cannot revert CANCELLED back to active
+  const custBCancel = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(custB),
+      body: JSON.stringify({ id: delB.id, action: 'cancel', reason: 'Changed mind' }),
+    })
+  );
+  assert.equal(custBCancel.status, 200);
+
+  const revertCancelled = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: delB.id, status: 'DRIVER_ASSIGNED' }),
+    })
+  );
+  assert.equal(revertCancelled.status, 409);
+
+  // 9. Persistence across logout + re-login
+  revokeUserSessions(custA.id, true);
+  const custAReLogin = readPlatformDb().users.find(u => u.id === ids.custA)!;
+  const freshCustAGet = await deliveryByIdGet(
+    new Request(`http://localhost/api/deliveries/${delA.id}`, { headers: h(custAReLogin) }),
+    { params: Promise.resolve({ id: delA.id }) }
+  );
+  assert.equal(freshCustAGet.status, 200);
+  const persistedDelA = (await freshCustAGet.json()).delivery;
+  assert.equal(persistedDelA.status, 'DELIVERED');
+  assert.equal(persistedDelA.cancellationReason, 'Flat tire near Hazratganj');
+  assert.equal(persistedDelA.proofOfDelivery?.receiverName, 'Alpha Receiver');
+});
+
+test('Ola Maps client retries with fresh token on 401 and avoids dead Vercel origin', async () => {
+  const { olaFetch, getOlaAppOrigin } = await import('@/lib/server/olaMapsClient');
+  const origin = getOlaAppOrigin();
+  assert.equal(origin.includes('vercel.app'), false, 'Origin must not point to dead vercel deployment');
+
+  const prevClientId = process.env.OLA_MAPS_CLIENT_ID;
+  const prevClientSecret = process.env.OLA_MAPS_CLIENT_SECRET;
+  const prevApiKey = process.env.OLA_MAPS_API_KEY;
+  const origFetch = globalThis.fetch;
+
+  process.env.OLA_MAPS_CLIENT_ID = 'test-client-id';
+  process.env.OLA_MAPS_CLIENT_SECRET = 'test-client-secret';
+  process.env.OLA_MAPS_API_KEY = 'test-api-key';
+  globalThis.__olaTokenCache = { token: 'stale-token', expiresAt: Date.now() + 300_000 };
+
+  const seenAuthHeaders: string[] = [];
+  let tokenMintCount = 0;
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('openid-connect/token')) {
+      tokenMintCount += 1;
+      return new Response(JSON.stringify({ access_token: 'fresh-token', expires_in: 300 }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    const authHdr = (init?.headers as Record<string, string> | undefined)?.['Authorization'] || '';
+    seenAuthHeaders.push(authHdr);
+    if (authHdr === 'Bearer stale-token') {
+      return new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 });
+    }
+    return new Response(JSON.stringify({ status: 'ok', routes: [] }), { status: 200 });
+  }) as typeof fetch;
+
+  try {
+    const res = await olaFetch('/routing/v1/directions?origin=26.84,80.94&destination=26.88,80.95', { method: 'POST' });
+    assert.equal(res.ok, true);
+    assert.equal(tokenMintCount, 1, 'Should mint a fresh token after 401');
+    assert.deepEqual(seenAuthHeaders, ['Bearer stale-token', 'Bearer fresh-token']);
+  } finally {
+    globalThis.fetch = origFetch;
+    globalThis.__olaTokenCache = undefined;
+    if (prevClientId === undefined) delete process.env.OLA_MAPS_CLIENT_ID;
+    else process.env.OLA_MAPS_CLIENT_ID = prevClientId;
+    if (prevClientSecret === undefined) delete process.env.OLA_MAPS_CLIENT_SECRET;
+    else process.env.OLA_MAPS_CLIENT_SECRET = prevClientSecret;
+    if (prevApiKey === undefined) delete process.env.OLA_MAPS_API_KEY;
+    else process.env.OLA_MAPS_API_KEY = prevApiKey;
+  }
+});

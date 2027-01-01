@@ -231,7 +231,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
   const [businessProfileState, setBusinessProfileState] = useState<BusinessProfileSummary | null>(null);
   const [listings, setListings] = useState<Listing[]>(INITIAL_LISTINGS);
   const [favorites, setFavorites] = useState<string[]>(['lst-101']);
-  const [deliveries, setDeliveries] = useState<DeliveryBooking[]>(INITIAL_DELIVERIES);
+  const [deliveries, setDeliveries] = useState<DeliveryBooking[]>([]);
   const [conversations, setConversations] = useState<ChatConversation[]>(INITIAL_CONVERSATIONS);
   const [messages, setMessages] = useState<Record<string, ChatMessage[]>>(INITIAL_MESSAGES);
   const [businessProfile, setBusinessProfile] = useState<BusinessProfile>(INITIAL_BUSINESS_PROFILE);
@@ -473,68 +473,67 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             if (dRes.ok && !cancelled) {
               const dData = await dRes.json();
               if (Array.isArray(dData?.deliveries)) {
-                setDeliveries(prev => {
-                  const seen = new Set(dData.deliveries.map((d: any) => d.id));
-                  const localOnly = prev.filter(p => !seen.has(p.id));
-                  const mappedServer: DeliveryBooking[] = dData.deliveries.map((d: any) => ({
-                    id: d.id,
-                    trackingNumber: d.trackingNumber,
-                    listingId: d.linkedOrderId,
-                    listingTitle: d.packageType,
-                    customerId: d.customerId,
-                    customerName: d.customerName || 'Customer',
-                    customerPhone: d.customerPhone || '',
-                    driverId: d.driverId,
-                    driverName: d.driverName,
-                    driverPhone: d.driverPhone,
-                    driverVehiclePlate: d.driverVehicleNo,
-                    vehicleType: d.vehicleType,
-                    vehicleName: d.vehicleName || String(d.vehicleType || '').replace(/_/g, ' '),
-                    status: d.status,
-                    pickup: {
-                      address: d.pickup?.address || '',
-                      city: d.pickup?.city || 'Lucknow',
-                      contactName: d.pickup?.contactName || d.customerName || '',
-                      contactPhone: d.pickup?.contactPhone || d.customerPhone || '',
-                      lat: Number(d.pickup?.lat) || 26.8467,
-                      lng: Number(d.pickup?.lng) || 80.9462,
-                      otp: d.pickupOtp || d.otps?.pickup?.code || '',
-                    },
-                    drop: {
-                      address: d.drop?.address || '',
-                      city: d.drop?.city || 'Lucknow',
-                      contactName: d.drop?.contactName || '',
-                      contactPhone: d.drop?.contactPhone || '',
-                      lat: Number(d.drop?.lat) || 26.8567,
-                      lng: Number(d.drop?.lng) || 80.9562,
-                      otp: d.deliveryOtp || d.otps?.delivery?.code || '',
-                    },
-                    packageType: d.packageType || 'Parcel',
-                    packageWeightKg: Number(d.packageWeightKg) || 1,
-                    dimensions: d.dimensions || '30x30x30 cm',
-                    distanceKm: Number(d.distanceKm) || 0,
-                    durationMins: Number(d.durationMins) || 20,
-                    pricing: {
-                      baseFare: Number(d.pricing?.baseFare) || 0,
-                      distanceFare: Number(d.pricing?.distanceFare) || 0,
-                      weightSurcharge: Number(d.pricing?.weightSurcharge) || 0,
-                      gstAmount: Number(d.pricing?.gstAmount) || 0,
-                      discount: Number(d.pricing?.discount) || 0,
-                      totalAmount: Number(d.pricing?.totalAmount) || 0,
-                    },
-                    paymentMethod: d.paymentMethod || 'ONLINE_UPI',
-                    paymentStatus: d.paymentStatus || 'PAID',
-                    createdAt: d.createdAt || new Date().toISOString(),
-                    timeline: (d.timeline || []).map((t: any, idx: number, arr: any[]) => ({
-                      stage: t.stage,
-                      title: t.label || String(t.stage || '').replace(/_/g, ' '),
-                      time: t.timestamp || '',
-                      completed: Boolean(t.completed),
-                      active: idx === arr.length - 1,
-                    })),
-                  }));
-                  return [...mappedServer, ...localOnly];
-                });
+                const mappedServer: DeliveryBooking[] = dData.deliveries.map((d: any) => ({
+                  id: d.id,
+                  trackingNumber: d.trackingNumber,
+                  listingId: d.linkedOrderId,
+                  listingTitle: d.packageType,
+                  customerId: d.customerId,
+                  customerName: d.customerName || 'Customer',
+                  customerPhone: d.customerPhone || '',
+                  driverId: d.driverId,
+                  driverName: d.driverName,
+                  driverPhone: d.driverPhone,
+                  driverVehiclePlate: d.driverVehicleNo,
+                  vehicleType: d.vehicleType,
+                  vehicleName: d.vehicleName || String(d.vehicleType || '').replace(/_/g, ' '),
+                  status: d.status,
+                  pickup: {
+                    address: d.pickup?.address || '',
+                    city: d.pickup?.city || 'Lucknow',
+                    contactName: d.pickup?.contactName || d.customerName || '',
+                    contactPhone: d.pickup?.contactPhone || d.customerPhone || '',
+                    lat: Number(d.pickup?.lat) || 26.8467,
+                    lng: Number(d.pickup?.lng) || 80.9462,
+                    otp: d.pickupOtp || d.otps?.pickup?.code || '',
+                  },
+                  drop: {
+                    address: d.drop?.address || '',
+                    city: d.drop?.city || 'Lucknow',
+                    contactName: d.drop?.contactName || '',
+                    contactPhone: d.drop?.contactPhone || '',
+                    lat: Number(d.drop?.lat) || 26.8567,
+                    lng: Number(d.drop?.lng) || 80.9562,
+                    otp: d.deliveryOtp || d.otps?.delivery?.code || '',
+                  },
+                  packageType: d.packageType || 'Parcel',
+                  packageWeightKg: Number(d.packageWeightKg) || 1,
+                  dimensions: d.dimensions || '30x30x30 cm',
+                  distanceKm: Number(d.distanceKm) || 0,
+                  durationMins: Number(d.durationMins) || 20,
+                  pricing: {
+                    baseFare: Number(d.pricing?.baseFare) || 0,
+                    distanceFare: Number(d.pricing?.distanceFare) || 0,
+                    weightSurcharge: Number(d.pricing?.weightSurcharge) || 0,
+                    gstAmount: Number(d.pricing?.gstAmount) || 0,
+                    discount: Number(d.pricing?.discount) || 0,
+                    totalAmount: Number(d.pricing?.totalAmount) || 0,
+                  },
+                  paymentMethod: d.paymentMethod || 'ONLINE_PAYMENT',
+                  paymentStatus: d.paymentStatus || 'PAID',
+                  createdAt: d.createdAt || new Date().toISOString(),
+                  timeline: (d.timeline || []).map((t: any, idx: number, arr: any[]) => ({
+                    stage: t.stage,
+                    title: t.label || String(t.stage || '').replace(/_/g, ' '),
+                    time: t.timestamp || '',
+                    completed: Boolean(t.completed),
+                    active: idx === arr.length - 1,
+                  })),
+                }));
+                setDeliveries(mappedServer);
+                try {
+                  localStorage.removeItem('portex_deliveries');
+                } catch {}
               }
             }
           } catch {
@@ -549,9 +548,11 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
           setBuyerProfile(null);
           setSellerProfile(null);
           setBusinessProfileState(null);
+          setDeliveries([]);
           try {
             localStorage.setItem('portex-is-logged-in', 'false');
             localStorage.removeItem('portex-current-user');
+            localStorage.removeItem('portex_deliveries');
           } catch { }
         }
       } catch {
@@ -576,36 +577,12 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         if (!type) return;
 
         if (type === 'NEW_DISPATCH_REQUEST') {
-          if (payload?.booking) {
-            setDeliveries(prev => {
-              if (prev.some(d => d.id === payload.booking.id)) return prev;
-              return [payload.booking, ...prev];
-            });
-          }
-          if (payload?.job) {
-            setIncomingJob(payload.job);
-          }
+          void syncFromServer();
         } else if (type === 'DELIVERY_ACCEPTED') {
-          setDeliveries(prev =>
-            prev.map(d => {
-              if (d.id !== payload.deliveryId) return d;
-              return {
-                ...d,
-                status: 'DRIVER_ASSIGNED' as const,
-                driverName: payload.driverName || d.driverName,
-                driverPhone: payload.driverPhone || d.driverPhone,
-                driverVehiclePlate: payload.driverPlate || d.driverVehiclePlate,
-                driverVehicleModel: payload.driverModel || d.driverVehicleModel,
-              };
-            })
-          );
           setIncomingJob(null);
+          void syncFromServer();
         } else if (type === 'STAGE_UPDATED') {
-          if (payload?.id && payload?.stage) {
-            setDeliveries(prev =>
-              prev.map(d => (d.id === payload.id ? { ...d, status: payload.stage } : d))
-            );
-          }
+          void syncFromServer();
         } else if (type === 'LISTINGS_UPDATED') {
           if (payload?.listings) {
             setListings(dedupeListingsById(payload.listings));
@@ -737,6 +714,10 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
 
     setIsAuthModalOpen(false);
     setIsGoogleChooserOpen(false);
+    setDeliveries([]);
+    try {
+      localStorage.removeItem('portex_deliveries');
+    } catch {}
     showToast(`Welcome back, ${user.name}! Logged in successfully.`);
     void syncFromServer();
   };
@@ -836,6 +817,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('portex-is-logged-in', 'false');
       localStorage.removeItem('portex-current-user');
+      localStorage.removeItem('portex_deliveries');
     } catch {
       // ignore
     }
@@ -845,6 +827,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     setBuyerProfile(null);
     setSellerProfile(null);
     setEnabledRoles([]);
+    setDeliveries([]);
+    setIncomingJob(null);
     showToast('Logged out. You have signed out successfully.');
 
     try {
@@ -1013,68 +997,67 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
             if (dRes.ok && !cancelled) {
               const dData = await dRes.json();
               if (Array.isArray(dData?.deliveries)) {
-                setDeliveries(prev => {
-                  const seen = new Set(dData.deliveries.map((d: any) => d.id));
-                  const localOnly = prev.filter(p => !seen.has(p.id));
-                  const mappedServer: DeliveryBooking[] = dData.deliveries.map((d: any) => ({
-                    id: d.id,
-                    trackingNumber: d.trackingNumber,
-                    listingId: d.linkedOrderId,
-                    listingTitle: d.packageType,
-                    customerId: d.customerId,
-                    customerName: d.customerName || 'Customer',
-                    customerPhone: d.customerPhone || '',
-                    driverId: d.driverId,
-                    driverName: d.driverName,
-                    driverPhone: d.driverPhone,
-                    driverVehiclePlate: d.driverVehicleNo,
-                    vehicleType: d.vehicleType,
-                    vehicleName: d.vehicleName || String(d.vehicleType || '').replace(/_/g, ' '),
-                    status: d.status,
-                    pickup: {
-                      address: d.pickup?.address || '',
-                      city: d.pickup?.city || 'Lucknow',
-                      contactName: d.pickup?.contactName || d.customerName || '',
-                      contactPhone: d.pickup?.contactPhone || d.customerPhone || '',
-                      lat: Number(d.pickup?.lat) || 26.8467,
-                      lng: Number(d.pickup?.lng) || 80.9462,
-                      otp: d.pickupOtp || d.otps?.pickup?.code || '',
-                    },
-                    drop: {
-                      address: d.drop?.address || '',
-                      city: d.drop?.city || 'Lucknow',
-                      contactName: d.drop?.contactName || '',
-                      contactPhone: d.drop?.contactPhone || '',
-                      lat: Number(d.drop?.lat) || 26.8567,
-                      lng: Number(d.drop?.lng) || 80.9562,
-                      otp: d.deliveryOtp || d.otps?.delivery?.code || '',
-                    },
-                    packageType: d.packageType || 'Parcel',
-                    packageWeightKg: Number(d.packageWeightKg) || 1,
-                    dimensions: d.dimensions || '30x30x30 cm',
-                    distanceKm: Number(d.distanceKm) || 0,
-                    durationMins: Number(d.durationMins) || 20,
-                    pricing: {
-                      baseFare: Number(d.pricing?.baseFare) || 0,
-                      distanceFare: Number(d.pricing?.distanceFare) || 0,
-                      weightSurcharge: Number(d.pricing?.weightSurcharge) || 0,
-                      gstAmount: Number(d.pricing?.gstAmount) || 0,
-                      discount: Number(d.pricing?.discount) || 0,
-                      totalAmount: Number(d.pricing?.totalAmount) || 0,
-                    },
-                    paymentMethod: d.paymentMethod || 'ONLINE_UPI',
-                    paymentStatus: d.paymentStatus || 'PAID',
-                    createdAt: d.createdAt || new Date().toISOString(),
-                    timeline: (d.timeline || []).map((t: any, idx: number, arr: any[]) => ({
-                      stage: t.stage,
-                      title: t.label || String(t.stage || '').replace(/_/g, ' '),
-                      time: t.timestamp || '',
-                      completed: Boolean(t.completed),
-                      active: idx === arr.length - 1,
-                    })),
-                  }));
-                  return [...mappedServer, ...localOnly];
-                });
+                const mappedServer: DeliveryBooking[] = dData.deliveries.map((d: any) => ({
+                  id: d.id,
+                  trackingNumber: d.trackingNumber,
+                  listingId: d.linkedOrderId,
+                  listingTitle: d.packageType,
+                  customerId: d.customerId,
+                  customerName: d.customerName || 'Customer',
+                  customerPhone: d.customerPhone || '',
+                  driverId: d.driverId,
+                  driverName: d.driverName,
+                  driverPhone: d.driverPhone,
+                  driverVehiclePlate: d.driverVehicleNo,
+                  vehicleType: d.vehicleType,
+                  vehicleName: d.vehicleName || String(d.vehicleType || '').replace(/_/g, ' '),
+                  status: d.status,
+                  pickup: {
+                    address: d.pickup?.address || '',
+                    city: d.pickup?.city || 'Lucknow',
+                    contactName: d.pickup?.contactName || d.customerName || '',
+                    contactPhone: d.pickup?.contactPhone || d.customerPhone || '',
+                    lat: Number(d.pickup?.lat) || 26.8467,
+                    lng: Number(d.pickup?.lng) || 80.9462,
+                    otp: d.pickupOtp || d.otps?.pickup?.code || '',
+                  },
+                  drop: {
+                    address: d.drop?.address || '',
+                    city: d.drop?.city || 'Lucknow',
+                    contactName: d.drop?.contactName || '',
+                    contactPhone: d.drop?.contactPhone || '',
+                    lat: Number(d.drop?.lat) || 26.8567,
+                    lng: Number(d.drop?.lng) || 80.9562,
+                    otp: d.deliveryOtp || d.otps?.delivery?.code || '',
+                  },
+                  packageType: d.packageType || 'Parcel',
+                  packageWeightKg: Number(d.packageWeightKg) || 1,
+                  dimensions: d.dimensions || '30x30x30 cm',
+                  distanceKm: Number(d.distanceKm) || 0,
+                  durationMins: Number(d.durationMins) || 20,
+                  pricing: {
+                    baseFare: Number(d.pricing?.baseFare) || 0,
+                    distanceFare: Number(d.pricing?.distanceFare) || 0,
+                    weightSurcharge: Number(d.pricing?.weightSurcharge) || 0,
+                    gstAmount: Number(d.pricing?.gstAmount) || 0,
+                    discount: Number(d.pricing?.discount) || 0,
+                    totalAmount: Number(d.pricing?.totalAmount) || 0,
+                  },
+                  paymentMethod: d.paymentMethod || 'ONLINE_PAYMENT',
+                  paymentStatus: d.paymentStatus || 'PAID',
+                  createdAt: d.createdAt || new Date().toISOString(),
+                  timeline: (d.timeline || []).map((t: any, idx: number, arr: any[]) => ({
+                    stage: t.stage,
+                    title: t.label || String(t.stage || '').replace(/_/g, ' '),
+                    time: t.timestamp || '',
+                    completed: Boolean(t.completed),
+                    active: idx === arr.length - 1,
+                  })),
+                }));
+                setDeliveries(mappedServer);
+                try {
+                  localStorage.removeItem('portex_deliveries');
+                } catch {}
               }
             }
           } catch {
@@ -1162,19 +1145,18 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
       }
 
       const delRes = await fetch('/api/deliveries', { cache: 'no-store' });
-      if (delRes.ok) {
+      if (delRes.status === 401) {
+        setDeliveries([]);
+        try {
+          localStorage.removeItem('portex_deliveries');
+        } catch {}
+      } else if (delRes.ok) {
         const delData = await delRes.json();
-        if (delData.success && Array.isArray(delData.deliveries) && delData.deliveries.length > 0) {
-          setDeliveries(prev => {
-            const serverDeliveries: DeliveryBooking[] = delData.deliveries;
-            const serverIds = new Set(serverDeliveries.map(d => d.id));
-            const localOnly = prev.filter(d => !serverIds.has(d.id));
-            const merged = [...localOnly, ...serverDeliveries];
-            try {
-              localStorage.setItem('portex_deliveries', JSON.stringify(merged));
-            } catch { }
-            return merged;
-          });
+        if (delData.success && Array.isArray(delData.deliveries)) {
+          setDeliveries(delData.deliveries);
+          try {
+            localStorage.removeItem('portex_deliveries');
+          } catch {}
         }
       }
     } catch {
@@ -1191,8 +1173,8 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
         setListings(dedupeListingsById(parsed));
       }
 
-      const savedDeliveries = localStorage.getItem('portex_deliveries');
-      if (savedDeliveries) setDeliveries(JSON.parse(savedDeliveries));
+      // Always clear stale local delivery cache; deliveries come strictly from server API scoped to viewer
+      localStorage.removeItem('portex_deliveries');
 
       const savedProfile = localStorage.getItem('portex_business_profile');
       if (savedProfile) setBusinessProfile(JSON.parse(savedProfile));
@@ -1314,11 +1296,10 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Sync back to localStorage
+  // Sync back to localStorage (never persist private deliveries in shared localStorage)
   useEffect(() => {
     try {
       localStorage.setItem('portex_listings', JSON.stringify(listings));
-      localStorage.setItem('portex_deliveries', JSON.stringify(deliveries));
       localStorage.setItem('portex_business_profile', JSON.stringify(businessProfile));
       localStorage.setItem('portex_favorites', JSON.stringify(favorites));
       localStorage.setItem('portex_conversations', JSON.stringify(conversations));
@@ -1326,7 +1307,7 @@ export function PortexProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore quota errors
     }
-  }, [listings, deliveries, businessProfile, favorites, conversations, messages]);
+  }, [listings, businessProfile, favorites, conversations, messages]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);

@@ -45,6 +45,11 @@ import AccountHubPanel from '@/components/dashboard/AccountHubPanel';
 import { DeliveryBooking, UserRole, DeliveryVehicleType } from '@/types';
 import confetti from 'canvas-confetti';
 import { compressImageFile } from '@/lib/utils/imageUpload';
+import {
+  canCustomerCancelDelivery,
+  getDeliveryStatusBadgeClasses,
+  getDeliveryStatusLabel,
+} from '@/lib/utils/deliveryStatus';
 
 const PRESET_AVATARS = [
   { label: 'Professional', url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80' },
@@ -2025,19 +2030,16 @@ function DashboardContent() {
           </div>
 
           <div className="space-y-3">
-            {deliveries.map(del => {
+            {deliveries.length === 0 ? (
+              <div className="p-8 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-[#E3E8F0] dark:border-slate-700 text-center space-y-2 text-xs">
+                <Truck className="w-8 h-8 text-slate-400 mx-auto" />
+                <p className="font-bold text-[#172033] dark:text-white">No deliveries found for your account</p>
+                <p className="text-slate-500">Your cargo bookings and marketplace deliveries will appear here automatically.</p>
+              </div>
+            ) : deliveries.map(del => {
               const isDelivered = del.status === 'DELIVERED';
               const isCancelled = del.status === 'CANCELLED';
-              const canCancel = ![
-                'ITEM_PICKED_UP',
-                'IN_TRANSIT',
-                'REACHED_DESTINATION',
-                'NEAR_DESTINATION',
-                'OUT_FOR_DELIVERY',
-                'DELIVERY_OTP_VERIFIED',
-                'DELIVERED',
-                'CANCELLED',
-              ].includes(del.status);
+              const canCancel = canCustomerCancelDelivery(del.status);
               return (
                 <div
                   key={del.id}
@@ -2047,14 +2049,9 @@ function DashboardContent() {
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{del.trackingNumber}</span>
                       <span
-                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${isCancelled
-                          ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                          : isDelivered
-                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-[#0755C9]/10 text-[#0755C9] border border-[#0755C9]/20'
-                          }`}
+                        className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase ${getDeliveryStatusBadgeClasses(del.status)}`}
                       >
-                        {isDelivered ? '✓ Delivered & Closed' : del.status.replace(/_/g, ' ')}
+                        {isDelivered ? 'COMPLETED' : getDeliveryStatusLabel(del.status)}
                       </span>
                     </div>
                     <h4 className="font-bold text-[#172033] dark:text-white text-xs">

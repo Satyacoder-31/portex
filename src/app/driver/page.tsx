@@ -38,16 +38,29 @@ import RealMapCanvas from '@/components/delivery/RealMapCanvas';
 import ProofOfDeliveryModal from '@/components/delivery/ProofOfDeliveryModal';
 import VehicleIllustration from '@/components/delivery/VehicleIllustration';
 import { isVehicleMatched, getVehicleDisplayName } from '@/lib/data/mockData';
+import {
+  canDriverCancelDelivery,
+  getDeliveryStatusLabel,
+  isTerminalDeliveryStatus,
+} from '@/lib/utils/deliveryStatus';
 
 function buildPreviewCoordinates(job: any): {
   coordinates: [number, number][];
   origin: [number, number];
   destination: [number, number];
-} {
-  const originLat = Number(job?.pickup?.lat) || 26.8467;
-  const originLng = Number(job?.pickup?.lng) || 80.9462;
-  const destLat = Number(job?.drop?.lat) || 26.8854;
-  const destLng = Number(job?.drop?.lng) || 80.9852;
+} | null {
+  const originLat = Number(job?.pickup?.lat);
+  const originLng = Number(job?.pickup?.lng);
+  const destLat = Number(job?.drop?.lat);
+  const destLng = Number(job?.drop?.lng);
+  if (
+    !Number.isFinite(originLat) ||
+    !Number.isFinite(originLng) ||
+    !Number.isFinite(destLat) ||
+    !Number.isFinite(destLng)
+  ) {
+    return null;
+  }
   const midLng1 = originLng + (destLng - originLng) * 0.33;
   const midLat1 = originLat + (destLat - originLat) * 0.42;
   const midLng2 = originLng + (destLng - originLng) * 0.68;
@@ -105,7 +118,7 @@ export default function DriverDashboardPage() {
   const [sosModalOpen, setSosModalOpen] = useState(false);
   const [sosSeverity, setSosSeverity] = useState<'EMERGENCY' | 'BREAKDOWN' | 'ACCIDENT' | 'CUSTOMER_UNREACHABLE'>('BREAKDOWN');
   const [sosNote, setSosNote] = useState('');
-  const [cancelReason, setCancelReason] = useState('Traffic blockade / vehicle delay');
+  const [cancelReason, setCancelReason] = useState('');
   const [resAddress, setResAddress] = useState('');
   const [serverDeliveries, setServerDeliveries] = useState<any[]>([]);
   const [podModalOpen, setPodModalOpen] = useState(false);
@@ -243,7 +256,7 @@ export default function DriverDashboardPage() {
     };
   }, [loadDriverWorkspace]);
 
-  const effectiveDeliveries = hasLoadedWorkspaceRef.current || serverDeliveries.length > 0 ? serverDeliveries : deliveries;
+  const effectiveDeliveries = serverDeliveries;
   const completedDeliveries = effectiveDeliveries.filter(d => d.status === 'DELIVERED');
 
   const driverProfile = {
@@ -292,9 +305,9 @@ export default function DriverDashboardPage() {
   const activeTrip =
     effectiveDeliveries.find(
       d =>
-        (d.driverId === driverProfile.id ||
-          d.driverName === driverProfile.name) &&
-        !['DELIVERED', 'CANCELLED', 'DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
+        d.driverId === driverProfile.id &&
+        !isTerminalDeliveryStatus(d.status) &&
+        !['DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
     ) || null;
 
   const effectiveDriverCoords: [number, number] | null =
@@ -874,13 +887,18 @@ export default function DriverDashboardPage() {
           selectedMapJob && dashboardRouteInfo?.jobId === selectedMapJob.id
             ? dashboardRouteInfo
             : null;
+        const previewCoords = buildPreviewCoordinates(selectedMapJob);
         const mapData = activeDashRoute
           ? {
               coordinates: activeDashRoute.coordinates,
               origin: activeDashRoute.origin,
               destination: activeDashRoute.destination,
             }
-          : buildPreviewCoordinates(selectedMapJob);
+          : previewCoords || {
+              coordinates: [] as [number, number][],
+              origin: undefined as any,
+              destination: undefined as any,
+            };
         const directPickupDistanceKm =
           effectiveDriverCoords &&
           selectedMapJob?.pickup?.lat &&
@@ -1418,18 +1436,18 @@ export default function DriverDashboardPage() {
                                       type="button"
                                       disabled={Boolean(processingJobId)}
                                       onClick={() => handleAcceptJob(job.id, offerId)}
-                                      className="px-3.5 py-1.5 rounded-full bg-[#0755C9] hover:bg-[#0645A5] disabled:opacity-60 text-white font-bold text-[11px] cursor-pointer"
+                                      className="px-4 py-1.5 rounded-full bg-[#16A36A] hover:bg-emerald-500 disabled:opacity-60 text-[#172033] font-black text-[11px] uppercase tracking-wide cursor-pointer shadow-sm"
                                     >
-                                      {isBusy ? 'Claiming...' : 'Accept'}
+                                      {isBusy ? 'Claiming...' : 'ACCEPT'}
                                     </button>
                                   ) : matchingApprovedVehicle ? (
                                     <button
                                       type="button"
                                       disabled={Boolean(processingJobId)}
                                       onClick={() => handleAcceptJob(job.id, offerId, matchingApprovedVehicle.id)}
-                                      className="px-3 py-1.5 rounded-full bg-[#0755C9] hover:bg-[#0645A5] disabled:opacity-60 text-white font-bold text-[11px] cursor-pointer"
+                                      className="px-3.5 py-1.5 rounded-full bg-[#0755C9] hover:bg-[#0645A5] disabled:opacity-60 text-white font-black text-[11px] uppercase tracking-wide cursor-pointer"
                                     >
-                                      {isBusy ? 'Claiming...' : 'Switch & Accept'}
+                                      {isBusy ? 'Claiming...' : 'SWITCH & ACCEPT'}
                                     </button>
                                   ) : (
                                     <span className="px-2.5 py-1 rounded-full bg-[#1A2D4D] text-[#B7C2D0] text-[10px] font-bold">
@@ -1497,7 +1515,7 @@ export default function DriverDashboardPage() {
                         {activeTrip.packageType}
                       </h3>
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 font-bold border border-emerald-500/30">
-                        {activeTrip.status.replace(/_/g, ' ')}
+                        {getDeliveryStatusLabel(activeTrip.status)}
                       </span>
                     </div>
                     <p className="text-xs text-[#526075] dark:text-slate-400 font-mono mt-0.5">
@@ -1548,24 +1566,30 @@ export default function DriverDashboardPage() {
                     <span className="font-black text-rose-300 flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4" /> Trip Emergency / Incident / Pre-Pickup Cancel
                     </span>
-                    {!['ITEM_PICKED_UP', 'IN_TRANSIT', 'DELIVERED'].includes(activeTrip.status) && (
-                      <div className="flex items-center gap-2">
+                    {canDriverCancelDelivery(activeTrip.status) && (
+                      <div className="flex items-center gap-2 flex-wrap">
                         <input
                           value={cancelReason}
                           onChange={e => setCancelReason(e.target.value)}
-                          placeholder="Reason to release trip..."
-                          className="px-2.5 py-1 rounded-lg bg-[#F7F9FC] dark:bg-zinc-950 border border-[#E3E8F0] dark:border-slate-700 text-[#172033] dark:text-white"
+                          required
+                          placeholder="Required cancellation reason..."
+                          className="px-2.5 py-1.5 rounded-lg bg-[#F7F9FC] dark:bg-zinc-950 border border-[#E3E8F0] dark:border-slate-700 text-[#172033] dark:text-white min-w-[210px]"
                         />
                         <button
                           type="button"
                           onClick={async () => {
+                            const reasonText = cancelReason.trim();
+                            if (!reasonText) {
+                              showToast('Please enter a cancellation reason before releasing this ride.');
+                              return;
+                            }
                             const res = await fetch('/api/driver/withdraw', {
                               method: 'PATCH',
                               headers: { 'Content-Type': 'application/json' },
                               body: JSON.stringify({
                                 action: 'cancelTrip',
                                 deliveryId: activeTrip.id,
-                                reason: cancelReason,
+                                reason: reasonText,
                               }),
                             });
                             const d = await res.json();
@@ -1573,13 +1597,14 @@ export default function DriverDashboardPage() {
                               showToast(d.error || 'Could not cancel');
                               return;
                             }
+                            setCancelReason('');
                             showToast('Trip released and re-broadcasted to nearby fleet!');
                             setSosModalOpen(false);
-                            loadDriverWorkspace();
+                            loadDriverWorkspace({ silent: true, force: true });
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-[#0755C9] text-white font-black cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black cursor-pointer"
                         >
-                          Cancel Pre-Pickup
+                          Cancel Ride
                         </button>
                       </div>
                     )}
@@ -1769,7 +1794,7 @@ export default function DriverDashboardPage() {
                         {del.trackingNumber}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-teal-600 dark:text-emerald-400 font-black text-[10px] uppercase border border-emerald-500/30">
-                        ✓ DELIVERED &amp; OTP VERIFIED
+                        COMPLETED
                       </span>
                     </div>
 

@@ -1,39 +1,54 @@
 import { NextResponse } from 'next/server';
-import { getAuthContext, requireUser } from '@/lib/server/authService';
+import { requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import { normalizePaymentMethod } from '@/lib/utils/payment';
 import { createUnifiedDeliveryBooking } from '@/lib/server/deliveryService';
-import { findEligibleVehicleForDriver } from '@/lib/server/dispatchEngine';
-import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
+import { dispatchDeliveryToDrivers, findEligibleVehicleForDriver } from '@/lib/server/dispatchEngine';
+import { sendPlatformNotification } from '@/lib/server/notificationService';
+import { flushPlatformDbToCloud, mutatePlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { PlatformDeliveryRecord } from '@/lib/server/platformTypes';
 import { publishRealtimeEvent } from '@/lib/server/realtimeHub';
 import { checkRateLimit } from '@/lib/server/rateLimit';
+import { CLAIMABLE_DELIVERY_STATUSES, isTerminalDeliveryStatus } from '@/lib/utils/deliveryStatus';
 import type { DeliveryVehicleType } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const auth = await requireUser(request);
+  if (!auth.ok) return auth.response;
+
   const db = await syncPlatformDbFromCloud();
-  const auth = await getAuthContext(request);
-  const viewer = auth?.user || null;
+  const viewer = auth.user;
 
   let list = db.deliveries;
-  if (viewer && viewer.role === 'DRIVER') {
+  if (viewer.role === 'DRIVER') {
     const drv = db.drivers.find(d => d.userId === viewer.id);
+    const nowMs = Date.now();
+    const canSeeOpenJobs = Boolean(drv && drv.kycStatus === 'APPROVED' && drv.isOnline && drv.isOnDuty);
+    const excludedDeliveryIds = new Set(
+      db.dispatchOffers
+        .filter(
+          o =>
+            o.driverId === viewer.id &&
+            (o.status === 'REJECTED' ||
+              o.status === 'EXPIRED' ||
+              (o.status === 'OFFERED' && new Date(o.expiresAt).getTime() <= nowMs))
+        )
+        .map(o => o.deliveryId)
+    );
     list = db.deliveries.filter(
       d =>
         d.driverId === viewer.id ||
         d.customerId === viewer.id ||
-        (drv &&
-          drv.kycStatus === 'APPROVED' &&
-          ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status) &&
-          Boolean(findEligibleVehicleForDriver(drv, d)))
+        (canSeeOpenJobs &&
+          !d.driverId &&
+          !excludedDeliveryIds.has(d.id) &&
+          CLAIMABLE_DELIVERY_STATUSES.has(d.status) &&
+          Boolean(findEligibleVehicleForDriver(drv!, d)))
     );
-  } else if (viewer && viewer.role !== 'ADMIN') {
+  } else if (viewer.role !== 'ADMIN') {
     list = db.deliveries.filter(d => d.customerId === viewer.id);
-  } else if (!viewer) {
-    // Public fallback lists only sample status/id summary without OTPs
-    list = db.deliveries.slice(0, 10);
   }
 
   return NextResponse.json({
@@ -143,7 +158,14 @@ export async function PATCH(request: Request) {
 
     const nowIso = new Date().toISOString();
 
-    const updated = mutatePlatformDb<{ ok: boolean; error?: string; status?: number; delivery?: PlatformDeliveryRecord }>(db => {
+    const updated = mutatePlatformDb<{
+      ok: boolean;
+      error?: string;
+      status?: number;
+      delivery?: PlatformDeliveryRecord;
+      driverCancelled?: boolean;
+      releasedReason?: string;
+    }>(db => {
       const del = db.deliveries.find(d => d.id === id || d.trackingNumber === id);
       if (!del) return { ok: false, status: 404, error: 'Booking not found.' };
 
@@ -156,21 +178,108 @@ export async function PATCH(request: Request) {
       }
 
       if (action === 'cancel') {
-        if (!isCustomer && !isAdmin) {
-          return { ok: false, status: 403, error: 'Only customer or admin can cancel.' };
+        if (del.status === 'DELIVERED') {
+          return {
+            ok: false,
+            status: 409,
+            error: 'Completed deliveries cannot be cancelled.',
+          };
         }
-        if (['ITEM_PICKED_UP', 'IN_TRANSIT', 'REACHED_DESTINATION', 'NEAR_DESTINATION', 'OUT_FOR_DELIVERY', 'DELIVERY_OTP_VERIFIED', 'DELIVERED'].includes(del.status) && !isAdmin) {
+        if (del.status === 'CANCELLED') {
+          return { ok: false, status: 409, error: 'Delivery is already cancelled.' };
+        }
+
+        const nonCancellableStages = [
+          'PICKUP_OTP_VERIFIED',
+          'ITEM_PICKED_UP',
+          'IN_TRANSIT',
+          'REACHED_DESTINATION',
+          'NEAR_DESTINATION',
+          'OUT_FOR_DELIVERY',
+          'DELIVERY_OTP_VERIFIED',
+          'DELIVERED',
+        ];
+
+        // Assigned driver cancellation: requires reason, releases driver & returns ride to matching
+        if (isDriver && !isAdmin && !isCustomer) {
+          const cleanReason = String(reason || '').trim();
+          if (!cleanReason) {
+            return {
+              ok: false,
+              status: 400,
+              error: 'A cancellation reason is required to cancel an assigned ride.',
+            };
+          }
+          if (nonCancellableStages.includes(del.status)) {
+            return {
+              ok: false,
+              status: 400,
+              error: 'Cannot cancel after pickup OTP verification. Report an SOS / issue instead.',
+            };
+          }
+
+          const cancellingDriverId = del.driverId;
+          const cancellingDriverName = del.driverName || auth.user.fullName;
+
+          // Record REJECTED offer so cancelling driver is not re-offered the same booking
+          const existingOffer = db.dispatchOffers.find(
+            o => o.deliveryId === del.id && o.driverId === cancellingDriverId && o.status === 'ACCEPTED'
+          );
+          if (existingOffer) {
+            existingOffer.status = 'REJECTED';
+            existingOffer.respondedAt = nowIso;
+          } else if (cancellingDriverId) {
+            db.dispatchOffers.unshift({
+              id: `off_dcan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              deliveryId: del.id,
+              driverId: cancellingDriverId,
+              driverName: cancellingDriverName,
+              status: 'REJECTED',
+              distanceKm: 0,
+              offeredFare: del.pricing.driverEarning,
+              expiresAt: nowIso,
+              respondedAt: nowIso,
+              createdAt: nowIso,
+            });
+          }
+
+          del.driverId = undefined;
+          del.driverName = undefined;
+          del.driverPhone = undefined;
+          del.driverAvatar = undefined;
+          del.driverVehicleId = undefined;
+          del.driverVehicleModel = undefined;
+          del.driverVehicleNo = undefined;
+          del.driverRating = undefined;
+          del.driverLat = undefined;
+          del.driverLng = undefined;
+          del.driverHeading = undefined;
+          del.driverSpeedKmph = undefined;
+          del.cancellationReason = cleanReason;
+          del.cancelledByRole = 'DRIVER';
+          del.status = 'SEARCHING_FOR_DRIVER';
+          del.updatedAt = nowIso;
+          del.timeline.push({
+            stage: 'SEARCHING_FOR_DRIVER',
+            timestamp: nowIso,
+            label: `Driver Cancelled (${cancellingDriverName}: ${cleanReason}) • Searching for Driver`,
+            completed: true,
+          });
+          return { ok: true, delivery: del, driverCancelled: true, releasedReason: cleanReason };
+        }
+
+        if (!isCustomer && !isAdmin) {
+          return { ok: false, status: 403, error: 'Only customer, assigned driver, or admin can cancel.' };
+        }
+        if (nonCancellableStages.includes(del.status) && !isAdmin) {
           return {
             ok: false,
             status: 400,
             error: 'Cannot cancel after item is picked up. Raise a dispute instead.',
           };
         }
-        if (del.status === 'CANCELLED') {
-          return { ok: true, delivery: del };
-        }
         const elapsedMins = (Date.now() - new Date(del.createdAt).getTime()) / 60000;
-        const driverAssignedAlready = ['DRIVER_ASSIGNED', 'DRIVER_ARRIVING_PICKUP', 'DRIVER_ARRIVED_PICKUP'].includes(del.status);
+        const driverAssignedAlready = ['DRIVER_ASSIGNED', 'ACCEPTED', 'DRIVER_ARRIVING_PICKUP', 'DRIVER_ARRIVED_PICKUP'].includes(del.status);
         const cancelFee =
           !isAdmin && driverAssignedAlready && elapsedMins > (db.settings.freeCancelWindowMinutes || 5)
             ? db.settings.cancellationFeeAmount || 50
@@ -178,7 +287,7 @@ export async function PATCH(request: Request) {
 
         del.status = 'CANCELLED';
         del.cancellationFee = cancelFee;
-        del.cancellationReason = reason ? String(reason) : undefined;
+        del.cancellationReason = reason ? String(reason).trim() : undefined;
         del.cancelledByRole = auth.user.role;
         del.updatedAt = nowIso;
         if (cancelFee > 0) {
@@ -190,11 +299,11 @@ export async function PATCH(request: Request) {
         del.timeline.push({
           stage: 'CANCELLED',
           timestamp: nowIso,
-          label: `Booking Cancelled${cancelFee > 0 ? ` (Fee ₹${cancelFee})` : ''}${reason ? `: ${reason}` : ''}`,
+          label: `Booking Cancelled${cancelFee > 0 ? ` (Fee ₹${cancelFee})` : ''}${del.cancellationReason ? `: ${del.cancellationReason}` : ''}`,
           completed: true,
         });
         for (const o of db.dispatchOffers) {
-          if (o.deliveryId === id && o.status === 'OFFERED') o.status = 'EXPIRED';
+          if (o.deliveryId === del.id && o.status === 'OFFERED') o.status = 'EXPIRED';
         }
         return { ok: true, delivery: del };
       }
@@ -212,25 +321,50 @@ export async function PATCH(request: Request) {
       }
 
       if (isAdmin) {
+        if (isTerminalDeliveryStatus(del.status)) {
+          return {
+            ok: false,
+            status: 409,
+            error: `Cannot modify a ${del.status === 'DELIVERED' ? 'completed' : 'cancelled'} delivery.`,
+          };
+        }
         if (vehicleType) del.vehicleType = vehicleType;
         if (driverId) {
           const drv = db.drivers.find(d => d.userId === driverId || d.id === driverId);
-          if (drv) {
-            del.driverId = drv.userId;
-            del.driverName = drv.fullName;
-            del.driverPhone = drv.phone;
-            del.driverVehicleNo = drv.vehicleRegNumber;
-            del.status = 'DRIVER_ASSIGNED';
-            del.timeline.push({
-              stage: 'DRIVER_ASSIGNED',
-              timestamp: nowIso,
-              label: `Manually Assigned by Admin (${drv.fullName})`,
-              completed: true,
-            });
+          if (!drv) {
+            return { ok: false, status: 404, error: 'Driver not found.' };
+          }
+          del.driverId = drv.userId;
+          del.driverName = drv.fullName;
+          del.driverPhone = drv.phone;
+          del.driverVehicleNo = drv.vehicleRegNumber;
+          del.driverVehicleModel = drv.vehicleModel;
+          if (Number.isFinite(drv.currentLat) && Number.isFinite(drv.currentLng)) {
+            del.driverLat = drv.currentLat;
+            del.driverLng = drv.currentLng;
+          }
+          del.status = 'DRIVER_ASSIGNED';
+          del.timeline.push({
+            stage: 'DRIVER_ASSIGNED',
+            timestamp: nowIso,
+            label: `Manually Assigned by Admin (${drv.fullName})`,
+            completed: true,
+          });
+          for (const o of db.dispatchOffers) {
+            if (o.deliveryId === del.id && o.status === 'OFFERED') {
+              o.status = o.driverId === drv.userId ? 'ACCEPTED' : 'CANCELLED_TAKEN';
+              o.respondedAt = nowIso;
+            }
           }
         }
         if (body.status) {
           del.status = body.status;
+          del.timeline.push({
+            stage: body.status,
+            timestamp: nowIso,
+            label: `Status updated by Admin to ${String(body.status).replace(/_/g, ' ')}`,
+            completed: true,
+          });
         }
         del.updatedAt = nowIso;
         db.adminLogs.unshift({
@@ -250,6 +384,26 @@ export async function PATCH(request: Request) {
 
     if (!updated.ok || !updated.delivery) {
       return NextResponse.json({ success: false, error: updated.error }, { status: updated.status || 400 });
+    }
+
+    if (updated.driverCancelled) {
+      dispatchDeliveryToDrivers(updated.delivery.id);
+      sendPlatformNotification({
+        userId: updated.delivery.customerId,
+        title: `Re-assigning Driver — #${updated.delivery.trackingNumber}`,
+        message: `Assigned driver cancelled (${updated.releasedReason}). Finding another compatible driver.`,
+        type: 'DELIVERY',
+        actionUrl: `/tracking/${updated.delivery.id}`,
+        channels: ['IN_APP', 'SMS', 'PUSH'],
+      });
+      sendPlatformNotification({
+        userId: 'usr_admin_01',
+        title: `Driver Cancelled #${updated.delivery.trackingNumber}`,
+        message: `${auth.user.fullName} cancelled: ${updated.releasedReason}. Returned to Searching for Driver.`,
+        type: 'DISPATCH',
+        actionUrl: '/admin?tab=deliveries',
+        channels: ['IN_APP'],
+      });
     }
 
     await flushPlatformDbToCloud();

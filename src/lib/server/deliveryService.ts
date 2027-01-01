@@ -340,6 +340,12 @@ export async function createUnifiedDeliveryBooking(input: CreateUnifiedDeliveryI
   });
 
   const latest = readPlatformDb().deliveries.find(d => d.id === deliveryId) || newBooking;
+  publishRealtimeEvent({
+    type: 'delivery:update',
+    entityId: latest.id,
+    targetUserId: latest.customerId,
+    payload: sanitizeDeliveryForViewer(latest, input.customer),
+  });
   return { ok: true, status: 201, delivery: latest, paymentOrder };
 }
 

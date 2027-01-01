@@ -272,11 +272,22 @@ export function respondToDeliveryOffer(params: {
       return { success: false, status: 404, error: 'Delivery booking not found.' };
     }
 
+    if (del.status === 'DELIVERED' || del.status === 'CANCELLED') {
+      return {
+        success: false,
+        status: 409,
+        error: `Cannot ${decision.toLowerCase()} a ${del.status === 'DELIVERED' ? 'completed' : 'cancelled'} delivery.`,
+      };
+    }
+
     const offer = offerId
       ? db.dispatchOffers.find(o => o.id === offerId && o.driverId === driverUserId)
       : db.dispatchOffers.find(o => o.deliveryId === deliveryId && o.driverId === driverUserId && o.status === 'OFFERED');
 
     if (decision === 'REJECT') {
+      if (del.driverId && del.driverId !== driverUserId) {
+        return { success: false, status: 409, error: 'Delivery is already assigned to another driver.' };
+      }
       if (offer) {
         offer.status = 'REJECTED';
         offer.respondedAt = nowIso;
@@ -358,8 +369,10 @@ export function respondToDeliveryOffer(params: {
     del.driverVehicleModel = eligibleVehicle.vehicleModel;
     del.driverVehicleNo = eligibleVehicle.regNumber;
     del.driverRating = driver.rating;
-    del.driverLat = driver.currentLat;
-    del.driverLng = driver.currentLng;
+    if (Number.isFinite(driver.currentLat) && Number.isFinite(driver.currentLng)) {
+      del.driverLat = driver.currentLat;
+      del.driverLng = driver.currentLng;
+    }
     del.driverHeading = driver.currentHeading;
     del.driverSpeedKmph = driver.currentSpeedKmph;
     del.status = 'DRIVER_ASSIGNED';
