@@ -11,6 +11,7 @@ import {
 } from '@/lib/server/paymentService';
 import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
 import type { OrderFulfillmentMode, PlatformOrderRecord } from '@/lib/server/platformTypes';
+import { normalizePaymentMethod } from '@/lib/utils/payment';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +50,17 @@ export async function POST(request: Request) {
     const dropAddress = String(body.dropAddress || '').trim();
     const dropLat = Number(body.dropLat) || 26.8854;
     const dropLng = Number(body.dropLng) || 80.9452;
-    const paymentMethod = String(body.paymentMethod || 'RAZORPAY_UPI');
+    const rawPaymentMethod = body.paymentMethod ? String(body.paymentMethod) : 'ONLINE_PAYMENT';
+    const paymentMethod = normalizePaymentMethod(rawPaymentMethod);
+    if (!paymentMethod) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Invalid payment method. Choose either Cash on Delivery (COD) or Online Payment.',
+        },
+        { status: 400 }
+      );
+    }
 
     if (!listingId) {
       return NextResponse.json({ success: false, error: 'listingId is required.' }, { status: 400 });

@@ -52,7 +52,7 @@ export interface MarketplaceUserProfile {
   sellerPickupPincode?: string;
   buyerDeliveryAddress?: string;
   deliveryPincode?: string;
-  preferredPayment?: 'UPI' | 'COD' | 'CARD' | 'NETBANKING';
+  preferredPayment?: 'ONLINE' | 'COD' | 'UPI' | 'CARD' | 'NETBANKING';
   kycVerified?: boolean;
 }
 
@@ -66,7 +66,7 @@ export interface BuyerProfile {
   city?: string;
   state?: string;
   pincode?: string;
-  preferredPayment?: 'UPI' | 'COD' | 'CARD' | 'NETBANKING';
+  preferredPayment?: 'ONLINE' | 'COD' | 'UPI' | 'CARD' | 'NETBANKING';
   savedProductIds?: string[];
   createdAt?: string;
   updatedAt?: string;
@@ -256,7 +256,7 @@ export interface DeliveryBooking {
     discount: number;
     totalAmount: number;
   };
-  paymentMethod: 'ONLINE_UPI' | 'CARD' | 'NETBANKING' | 'WALLET' | 'CASH_ON_DELIVERY';
+  paymentMethod: 'ONLINE_PAYMENT' | 'ONLINE_UPI' | 'CARD' | 'NETBANKING' | 'WALLET' | 'CASH_ON_DELIVERY';
   paymentStatus: 'PAID' | 'PENDING' | 'REFUNDED';
   timeline: {
     stage: DeliveryStatusStage;

@@ -115,7 +115,7 @@ export default function AuthModal({
   const [bankIfsc, setBankIfsc] = useState('');
   const [buyerDeliveryAddress, setBuyerDeliveryAddress] = useState('');
   const [deliveryPincode, setDeliveryPincode] = useState('226010');
-  const [preferredPayment, setPreferredPayment] = useState<'UPI' | 'COD' | 'CARD' | 'NETBANKING'>('UPI');
+  const [preferredPayment, setPreferredPayment] = useState<'ONLINE' | 'COD'>('ONLINE');
   const [kycVerified, setKycVerified] = useState(true);
 
   if (!showModal) return null;
@@ -998,10 +998,8 @@ export default function AuthModal({
                         onChange={e => setPreferredPayment(e.target.value as any)}
                         className="w-full px-3 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[#172033] dark:text-white"
                       >
-                        <option value="UPI">UPI (Google Pay, PhonePe, Paytm)</option>
-                        <option value="COD">Cash on Delivery (Doorstep inspection)</option>
-                        <option value="CARD">Credit / Debit Card</option>
-                        <option value="NETBANKING">Net Banking</option>
+                        <option value="COD">Cash on Delivery (COD)</option>
+                        <option value="ONLINE">Online Payment</option>
                       </select>
                     </div>
 

@@ -220,7 +220,7 @@ export default function DeliverPage() {
   const [quoting, setQuoting] = useState(false);
 
   // Payment & Checkout State
-  const [paymentMethod, setPaymentMethod] = useState<'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'CASH_ON_DELIVERY'>('RAZORPAY_UPI');
+  const [paymentMethod, setPaymentMethod] = useState<'ONLINE_PAYMENT' | 'CASH_ON_DELIVERY'>('ONLINE_PAYMENT');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [serverAuthed, setServerAuthed] = useState(false);
   const [paymentModalData, setPaymentModalData] = useState<{
@@ -1748,13 +1748,11 @@ export default function DeliverPage() {
                   </label>
                   <select
                     value={paymentMethod}
-                    onChange={e => setPaymentMethod(e.target.value as any)}
+                    onChange={e => setPaymentMethod(e.target.value as 'ONLINE_PAYMENT' | 'CASH_ON_DELIVERY')}
                     className="w-full px-2.5 py-1.5 rounded-xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 text-xs font-extrabold text-[#172033] dark:text-white cursor-pointer"
                   >
-                    <option value="RAZORPAY_UPI">Razorpay UPI</option>
-                    <option value="CASH_ON_DELIVERY">Cash / Pay on Delivery</option>
-                    <option value="RAZORPAY_CARD">Debit / Credit Card</option>
-                    <option value="RAZORPAY_NETBANKING">NetBanking</option>
+                    <option value="CASH_ON_DELIVERY">Cash on Delivery (COD)</option>
+                    <option value="ONLINE_PAYMENT">Online Payment</option>
                   </select>
                 </div>
 

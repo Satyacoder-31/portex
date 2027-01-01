@@ -126,7 +126,7 @@ function DashboardContent() {
       const res = await fetch('/api/subscriptions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planCode, paymentMethod: 'UPI' }),
+        body: JSON.stringify({ planCode, paymentMethod: 'ONLINE_PAYMENT' }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -214,8 +214,8 @@ function DashboardContent() {
   const [buyerPhotoUrl, setBuyerPhotoUrl] = useState(buyerProfile?.profilePhotoUrl ?? currentUser.avatar ?? '');
   const [buyerStateName, setBuyerStateName] = useState(buyerProfile?.state || 'Uttar Pradesh');
   const [buyerPincode, setBuyerPincode] = useState(buyerProfile?.pincode || '226010');
-  const [buyerPrefPayment, setBuyerPrefPayment] = useState<'UPI' | 'COD' | 'CARD' | 'NETBANKING'>(
-    buyerProfile?.preferredPayment || 'UPI'
+  const [buyerPrefPayment, setBuyerPrefPayment] = useState<'ONLINE' | 'COD'>(
+    buyerProfile?.preferredPayment === 'COD' ? 'COD' : 'ONLINE'
   );
   const [savingBuyerProfile, setSavingBuyerProfile] = useState(false);
 
@@ -382,7 +382,9 @@ function DashboardContent() {
       setBuyerPhotoUrl(buyerProfile.profilePhotoUrl ?? '');
       if (buyerProfile.state) setBuyerStateName(buyerProfile.state);
       if (buyerProfile.pincode) setBuyerPincode(buyerProfile.pincode);
-      if (buyerProfile.preferredPayment) setBuyerPrefPayment(buyerProfile.preferredPayment);
+      if (buyerProfile.preferredPayment) {
+        setBuyerPrefPayment(buyerProfile.preferredPayment === 'COD' ? 'COD' : 'ONLINE');
+      }
     }
     const sp = sellerData?.sellerProfile || ctxSellerProfile;
     if (sp) {

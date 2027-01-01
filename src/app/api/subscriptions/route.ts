@@ -3,6 +3,7 @@ import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sendPlatformNotification } from '@/lib/server/notificationService';
 import { captureAndReconcilePayment, createPaymentOrder } from '@/lib/server/paymentService';
 import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
+import { normalizePaymentMethod } from '@/lib/utils/payment';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
         entityType: 'SUBSCRIPTION',
         entityId: subId,
         amountInr: plan.priceMonthly,
-        method: String(body.paymentMethod || 'UPI'),
+        method: normalizePaymentMethod(body.paymentMethod ? String(body.paymentMethod) : 'ONLINE_PAYMENT') || 'ONLINE_PAYMENT',
       });
       if (body.confirmSandboxImmediate !== false) {
         captureAndReconcilePayment({

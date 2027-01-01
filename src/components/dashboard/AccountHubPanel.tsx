@@ -40,7 +40,7 @@ export default function AccountHubPanel() {
   const [addrTag, setAddrTag] = useState('Home');
   const [addrCity, setAddrCity] = useState('Lucknow');
   const [addrPin, setAddrPin] = useState('226010');
-  const [pmType, setPmType] = useState<'UPI' | 'CARD' | 'NETBANKING'>('UPI');
+  const [pmType, setPmType] = useState<'ONLINE'>('ONLINE');
   const [pmLabel, setPmLabel] = useState('');
   const [pmMasked, setPmMasked] = useState('');
   const [tktSubject, setTktSubject] = useState('');
@@ -400,12 +400,10 @@ export default function AccountHubPanel() {
           <form onSubmit={handleAddPaymentMethod} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
             <select
               value={pmType}
-              onChange={e => setPmType(e.target.value as any)}
+              onChange={e => setPmType(e.target.value as 'ONLINE')}
               className="px-3 py-2 rounded-xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700"
             >
-              <option value="UPI">UPI ID</option>
-              <option value="CARD">Card Token</option>
-              <option value="NETBANKING">NetBanking</option>
+              <option value="ONLINE">Online Payment</option>
             </select>
             <input
               type="text"

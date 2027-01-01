@@ -51,7 +51,7 @@ export interface SavedAddressRecord {
 export interface SavedPaymentMethodRecord {
   id: string;
   userId: string;
-  type: 'UPI' | 'CARD' | 'NETBANKING';
+  type: 'ONLINE' | 'UPI' | 'CARD' | 'NETBANKING';
   label: string;
   maskedValue: string;
   providerTokenRef: string;
@@ -68,7 +68,7 @@ export interface BuyerProfileRecord {
   city?: string;
   state?: string;
   pincode?: string;
-  preferredPayment?: 'UPI' | 'COD' | 'CARD' | 'NETBANKING';
+  preferredPayment?: 'ONLINE' | 'COD' | 'UPI' | 'CARD' | 'NETBANKING';
   savedProductIds?: string[];
   createdAt: string;
   updatedAt: string;

@@ -50,8 +50,8 @@ export default function RequestDeliveryModal({
   const [selectedVehicleType, setSelectedVehicleType] = useState<DeliveryVehicleType>(
     listing.recommendedVehicle || 'TWO_WHEELER'
   );
-  const [paymentMethod, setPaymentMethod] = useState<'ONLINE_UPI' | 'CASH_ON_DELIVERY' | 'CARD' | 'NETBANKING' | 'WALLET'>(
-    codOnly ? 'CASH_ON_DELIVERY' : 'ONLINE_UPI'
+  const [paymentMethod, setPaymentMethod] = useState<'CASH_ON_DELIVERY' | 'ONLINE_PAYMENT'>(
+    codOnly ? 'CASH_ON_DELIVERY' : 'ONLINE_PAYMENT'
   );
   const [dropAddress, setDropAddress] = useState('E-3/776, Sector-I Aliganj, Lucknow, UP 226024');
   const [dropLat, setDropLat] = useState(26.8854);
@@ -273,10 +273,7 @@ export default function RequestDeliveryModal({
               ? appliedPromoCode
               : undefined,
           specialInstructions,
-          paymentMethod:
-            codOnly || paymentMethod === 'CASH_ON_DELIVERY'
-              ? 'CASH_ON_DELIVERY'
-              : `RAZORPAY_${paymentMethod}`,
+          paymentMethod: codOnly ? 'CASH_ON_DELIVERY' : paymentMethod,
           confirmSandboxImmediate: true,
         }),
       });
@@ -562,29 +559,36 @@ export default function RequestDeliveryModal({
                 </span>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 {[
-                  { id: 'ONLINE_UPI', name: 'Instant UPI / QR', sub: 'PhonePe, GPay, Paytm', icon: QrCode },
-                  { id: 'CASH_ON_DELIVERY', name: 'Pay on Handover', sub: 'Cash / UPI on Drop', icon: Banknote },
-                  { id: 'CARD', name: 'Debit / Credit Card', sub: 'Visa, Mastercard, RuPay', icon: CreditCard },
-                  { id: 'NETBANKING', name: 'Net Banking', sub: 'All Indian Banks', icon: ShieldCheck },
-                  { id: 'WALLET', name: 'Portex Wallet', sub: 'Escrow Protected', icon: Package },
+                  {
+                    id: 'CASH_ON_DELIVERY' as const,
+                    name: 'Cash on Delivery (COD)',
+                    sub: 'Pay when the goods are delivered',
+                    icon: Banknote,
+                  },
+                  {
+                    id: 'ONLINE_PAYMENT' as const,
+                    name: 'Online Payment',
+                    sub: 'Secure digital payment via payment gateway',
+                    icon: CreditCard,
+                  },
                 ].map(pm => (
                   <button
                     key={pm.id}
                     type="button"
-                    onClick={() => setPaymentMethod(pm.id as any)}
-                    className={`p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                    onClick={() => setPaymentMethod(pm.id)}
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
                       paymentMethod === pm.id
-                        ? 'border-sky-400 bg-[#0755C9]/15 text-[#0645A5] dark:text-[#4C8DF6] font-bold ring-1 ring-sky-400'
-                        : 'border-[#E3E8F0] dark:border-zinc-800 bg-[#F7F9FC] dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300'
+                        ? 'border-[#0755C9] bg-[#EEF5FF] dark:bg-[#0755C9]/15 text-[#0645A5] dark:text-[#4C8DF6] font-bold ring-1 ring-[#0755C9]'
+                        : 'border-[#E3E8F0] dark:border-zinc-800 bg-[#F7F9FC] dark:bg-zinc-950/60 text-slate-700 dark:text-zinc-300 hover:border-[#0755C9]/50'
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 font-bold text-xs">
-                      <pm.icon className="w-3.5 h-3.5 flex-shrink-0 text-[#0645A5] dark:text-[#4C8DF6]" />
+                    <div className="flex items-center gap-2 font-bold text-xs">
+                      <pm.icon className="w-4 h-4 flex-shrink-0 text-[#0755C9] dark:text-[#4C8DF6]" />
                       <span>{pm.name}</span>
                     </div>
-                    <div className="text-[10px] text-[#526075] dark:text-zinc-400 mt-0.5 truncate">{pm.sub}</div>
+                    <div className="text-[10px] text-[#526075] dark:text-zinc-400 mt-1">{pm.sub}</div>
                   </button>
                 ))}
               </div>

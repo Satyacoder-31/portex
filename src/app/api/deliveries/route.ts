@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthContext, requireUser } from '@/lib/server/authService';
 import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
+import { normalizePaymentMethod } from '@/lib/utils/payment';
 import { createUnifiedDeliveryBooking } from '@/lib/server/deliveryService';
 import { findEligibleVehicleForDriver } from '@/lib/server/dispatchEngine';
 import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformDbFromCloud } from '@/lib/server/platformStore';
@@ -62,6 +63,18 @@ export async function POST(request: Request) {
     const vehicleType = (body.vehicleType || undefined) as DeliveryVehicleType | undefined;
     const weightKg = Math.max(0.5, Number(body.packageWeightKg || body.weightKg) || 10);
 
+    const rawPaymentMethod = body.paymentMethod ? String(body.paymentMethod) : 'ONLINE_PAYMENT';
+    const paymentMethod = normalizePaymentMethod(rawPaymentMethod);
+    if (!paymentMethod) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Invalid payment method. Choose either Cash on Delivery (COD) or Online Payment.',
+        },
+        { status: 400 }
+      );
+    }
+
     const unified = await createUnifiedDeliveryBooking({
       customer: auth.user,
       pickup: {
@@ -94,7 +107,7 @@ export async function POST(request: Request) {
       needLoadingHelper: Boolean(body.needLoadingHelper),
       scheduledFor: body.scheduledFor ? String(body.scheduledFor) : undefined,
       promoCode: body.promoCode ? String(body.promoCode) : undefined,
-      paymentMethod: String(body.paymentMethod || 'RAZORPAY_UPI'),
+      paymentMethod,
     });
 
     if (!unified.ok || !unified.delivery) {

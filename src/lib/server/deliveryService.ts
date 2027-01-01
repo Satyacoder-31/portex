@@ -1,5 +1,6 @@
 import type { DeliveryVehicleType } from '@/types';
 import { generateNumericOtp, sha256 } from './cryptoUtils';
+import { normalizeCheckoutPaymentMethod } from '@/lib/utils/payment';
 import { sanitizeDeliveryForViewer } from './deliverySecurity';
 import {
   dispatchDeliveryToDrivers,
@@ -163,8 +164,12 @@ export async function createUnifiedDeliveryBooking(input: CreateUnifiedDeliveryI
     ? `PRTX-${Math.floor(10000 + Math.random() * 90000)}-MKT`
     : `PRTX-${Math.floor(10000 + Math.random() * 90000)}-LKO`;
 
+  const resolvedPaymentMethod =
+    normalizeCheckoutPaymentMethod(input.paymentMethod || 'ONLINE_PAYMENT', {
+      allowEnterpriseCredit: true,
+    }) || 'ONLINE_PAYMENT';
   const isCashOrImmediate =
-    input.forceImmediatePaid || input.paymentMethod === 'CASH_ON_DELIVERY';
+    input.forceImmediatePaid || resolvedPaymentMethod === 'CASH_ON_DELIVERY';
   const initialStatus: ExtendedDeliveryStage = isCashOrImmediate
     ? isScheduledFuture
       ? 'CONFIRMED'
@@ -264,7 +269,7 @@ export async function createUnifiedDeliveryBooking(input: CreateUnifiedDeliveryI
     pricingVersion: quote.pricingVersion,
     pricing: chosenQuote.pricing,
     promoCode: chosenQuote.pricing.promoDiscount > 0 ? quote.appliedPromoCode : undefined,
-    paymentMethod: String(input.paymentMethod || 'RAZORPAY_UPI'),
+    paymentMethod: resolvedPaymentMethod,
     paymentStatus: input.forceImmediatePaid ? 'PAID' : 'PENDING',
     dispatchRadiusKm: 12,
     dispatchAttempts: 0,

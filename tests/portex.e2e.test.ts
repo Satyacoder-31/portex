@@ -2770,3 +2770,99 @@ test('Product-aware Auto-Reply: distinct grounded answers for all 6 categories, 
   assert.match(rInspectNoDel.content, /Aliganj, Lucknow/);
   assert.match(rInspectNoDel.content, /needs to be confirmed/i);
 });
+
+test('Global payment method selection: strictly COD and Online Payment across orders and deliveries APIs', async () => {
+  const { POST: ordersPost } = await import('@/app/api/orders/route');
+  const { POST: deliveriesPost } = await import('@/app/api/deliveries/route');
+  const { PORTEX_PAYMENT_OPTIONS, normalizePaymentMethod } = await import('@/lib/utils/payment');
+
+  assert.equal(PORTEX_PAYMENT_OPTIONS.length, 2);
+  assert.deepEqual(
+    PORTEX_PAYMENT_OPTIONS.map(o => o.id),
+    ['CASH_ON_DELIVERY', 'ONLINE_PAYMENT']
+  );
+  assert.equal(normalizePaymentMethod('RAZORPAY_UPI'), 'ONLINE_PAYMENT');
+  assert.equal(normalizePaymentMethod('NETBANKING'), 'ONLINE_PAYMENT');
+  assert.equal(normalizePaymentMethod('WALLET'), 'ONLINE_PAYMENT');
+  assert.equal(normalizePaymentMethod('COD'), 'CASH_ON_DELIVERY');
+  assert.equal(normalizePaymentMethod('INVALID_METHOD'), null);
+
+  const db = readPlatformDb();
+  const buyer = db.users.find(u => u.id === 'usr_buyer_99')!;
+  const listing = db.listings.find(l => l.status === 'ACTIVE' && l.sellerId !== buyer.id)!;
+  const { signedToken: buyerToken } = createSessionForUser(buyer);
+  const headers = { 'Content-Type': 'application/json', cookie: `portex_session=${buyerToken}` };
+
+  // Invalid payment method rejected on both APIs
+  const badOrder = await ordersPost(
+    new Request('http://localhost/api/orders', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        listingId: listing.id,
+        fulfillmentMode: 'SELF_PICKUP',
+        paymentMethod: 'CRYPTO_TOKEN',
+      }),
+    })
+  );
+  assert.equal(badOrder.status, 400);
+
+  const badDelivery = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        pickup: { address: 'Hazratganj, Lucknow', lat: 26.8467, lng: 80.9462 },
+        drop: { address: 'Aliganj, Lucknow', lat: 26.8854, lng: 80.9452 },
+        paymentMethod: 'CRYPTO_TOKEN',
+      }),
+    })
+  );
+  assert.equal(badDelivery.status, 400);
+
+  // Delivery with ONLINE_PAYMENT and CASH_ON_DELIVERY both succeed with canonical values
+  const onlineDel = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        pickup: { address: 'Hazratganj, Lucknow', lat: 26.8467, lng: 80.9462 },
+        drop: { address: 'Aliganj, Lucknow', lat: 26.8854, lng: 80.9452 },
+        paymentMethod: 'ONLINE_PAYMENT',
+        weightKg: 5,
+      }),
+    })
+  );
+  assert.equal(onlineDel.status, 201);
+  assert.equal((await onlineDel.json()).booking.paymentMethod, 'ONLINE_PAYMENT');
+
+  const codDel = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        pickup: { address: 'Hazratganj, Lucknow', lat: 26.8467, lng: 80.9462 },
+        drop: { address: 'Aliganj, Lucknow', lat: 26.8854, lng: 80.9452 },
+        paymentMethod: 'CASH_ON_DELIVERY',
+        weightKg: 5,
+      }),
+    })
+  );
+  assert.equal(codDel.status, 201);
+  assert.equal((await codDel.json()).booking.paymentMethod, 'CASH_ON_DELIVERY');
+
+  // Legacy alias normalizes cleanly to canonical ONLINE_PAYMENT
+  const legacyOrder = await ordersPost(
+    new Request('http://localhost/api/orders', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        listingId: listing.id,
+        fulfillmentMode: 'SELF_PICKUP',
+        paymentMethod: 'RAZORPAY_UPI',
+      }),
+    })
+  );
+  assert.equal(legacyOrder.status, 201);
+  assert.equal((await legacyOrder.json()).order.paymentMethod, 'ONLINE_PAYMENT');
+});

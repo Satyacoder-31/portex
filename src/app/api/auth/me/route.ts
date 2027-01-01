@@ -753,7 +753,7 @@ export async function POST(request: Request) {
         const rec = {
           id: `pm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           userId: auth.user.id,
-          type: (body.type || 'UPI') as 'UPI' | 'CARD' | 'NETBANKING',
+          type: (body.type || 'ONLINE') as 'ONLINE' | 'UPI' | 'CARD' | 'NETBANKING',
           label: String(body.label || 'Saved Method'),
           maskedValue: String(body.maskedValue || '****'),
           providerTokenRef: `tok_${Date.now()}`,
