@@ -22,13 +22,13 @@ export default function HelpCenterPage() {
       ]}
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-bold">
-        <Link href="/deliver" className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 hover:border-sky-400 text-[#E05A00] dark:text-[#FF8A2B]">
+        <Link href="/deliver" className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-800 hover:border-sky-400 text-[#0645A5] dark:text-[#4C8DF6]">
           Book a PORTEX Cargo Vehicle &rarr;
         </Link>
-        <Link href="/tracking" className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 hover:border-sky-400 text-teal-700 dark:text-emerald-300">
+        <Link href="/tracking" className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-800 hover:border-sky-400 text-teal-700 dark:text-emerald-300">
           Track Live Deliveries &rarr;
         </Link>
-        <Link href="/faq" className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-zinc-900 border border-[#E8E3DC] dark:border-zinc-800 hover:border-sky-400 text-[#E05A00] dark:text-blue-300">
+        <Link href="/faq" className="p-4 rounded-2xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-800 hover:border-sky-400 text-[#0645A5] dark:text-blue-300">
           Read Frequently Asked Questions &rarr;
         </Link>
       </div>

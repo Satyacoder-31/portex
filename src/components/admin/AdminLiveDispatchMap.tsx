@@ -127,7 +127,7 @@ export default function AdminLiveDispatchMap({
       el.className = `px-2 py-1 rounded-full text-[10px] font-black shadow-lg border cursor-pointer ${
         del.driverId
           ? 'bg-blue-500 text-white border-white'
-          : 'bg-gradient-to-r from-[#FF6B00] to-[#E05A00] text-white border-black animate-pulse'
+          : 'bg-gradient-to-r from-[#0755C9] to-[#0645A5] text-white border-black animate-pulse'
       }`;
       el.textContent = `📦 ${del.trackingNumber}`;
       el.onclick = () => setSelectedDelivery(del);
@@ -164,7 +164,7 @@ export default function AdminLiveDispatchMap({
           <Truck className="w-4 h-4" /> Manual Fleet Assignment
         </h3>
         {selectedDelivery ? (
-          <div className="p-3.5 rounded-2xl bg-zinc-900 border border-[#FF6B00]/40 space-y-2.5">
+          <div className="p-3.5 rounded-2xl bg-zinc-900 border border-[#0755C9]/40 space-y-2.5">
             <div className="font-mono font-bold text-white">{selectedDelivery.trackingNumber}</div>
             <div className="text-[11px] text-zinc-400">
               {selectedDelivery.pickup?.address} &rarr; {selectedDelivery.drop?.address}

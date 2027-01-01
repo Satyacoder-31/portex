@@ -29,8 +29,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FAF8F5' },
-    { media: '(prefers-color-scheme: dark)', color: '#0F1F3D' },
+    { media: '(prefers-color-scheme: light)', color: '#F7F9FC' },
+    { media: '(prefers-color-scheme: dark)', color: '#172033' },
   ],
 };
 
@@ -73,7 +73,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#0F1F3D] dark:bg-[#0F1F3D] dark:text-white selection:bg-[#FF6B00] selection:text-white transition-colors duration-200 overflow-x-hidden w-full max-w-full">
+      <body className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#172033] dark:bg-[#172033] dark:text-white selection:bg-[#0755C9] selection:text-white transition-colors duration-200 overflow-x-hidden w-full max-w-full">
         <PortexProvider>
           <Navbar />
           <main className="flex-1 pb-24 md:pb-0 overflow-x-hidden w-full max-w-full">{children}</main>
