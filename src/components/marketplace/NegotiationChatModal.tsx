@@ -202,7 +202,7 @@ export default function NegotiationChatModal({
   const [quotingDelivery, setQuotingDelivery] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const initializedRef = useRef(false);
+  const loadedKeyRef = useRef<string | null>(null);
 
   const scrollToBottom = useCallback(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -232,19 +232,27 @@ export default function NegotiationChatModal({
 
   useEffect(() => {
     if (!open) {
-      initializedRef.current = false;
+      loadedKeyRef.current = null;
+      setConv(null);
+      setMessages([]);
+      setInput('');
+      setOfferValue('');
       setActiveTab('CHAT');
       setShowOfferInput(false);
       setError(null);
       setErrorCode(null);
       return;
     }
-    if (initializedRef.current) return;
-    initializedRef.current = true;
+
+    const loadKey = conversationId ? `conv:${conversationId}` : listing ? `listing:${listing.id}` : 'none';
+    if (loadedKeyRef.current === loadKey) return;
+    loadedKeyRef.current = loadKey;
 
     let cancelled = false;
     (async () => {
       setLoading(true);
+      setConv(null);
+      setMessages([]);
       setError(null);
       setErrorCode(null);
       try {
@@ -254,7 +262,7 @@ export default function NegotiationChatModal({
         }
         if (!listing) return;
         if (currentUser?.id && currentUser.id === listing.sellerId) {
-          setError('This is your own listing. Open Negotiations to reply to buyers.');
+          // Sellers must not initiate negotiations from their own listing
           return;
         }
 
@@ -276,6 +284,7 @@ export default function NegotiationChatModal({
         const data = await res.json();
         if (!res.ok || !data.success) {
           setError(data.error || 'Could not open negotiation.');
+          setErrorCode(data.code || null);
           return;
         }
         if (!cancelled) {
@@ -297,12 +306,28 @@ export default function NegotiationChatModal({
     };
   }, [open, conversationId, listing, currentUser?.id, loadThread, applyNegMeta, scrollToBottom]);
 
+  // Real-time sync: SSE event stream + crisp 2.5s polling fallback for buyer & seller parity
   useEffect(() => {
     if (!open || !conv?.id) return;
+    const activeId = conv.id;
     const timer = setInterval(() => {
-      loadThread(conv.id, true).catch(() => {});
-    }, 5000);
-    return () => clearInterval(timer);
+      loadThread(activeId, true).catch(() => {});
+    }, 2500);
+
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource('/api/realtime/stream');
+      es.addEventListener('chat:message', () => {
+        loadThread(activeId, true).catch(() => {});
+      });
+    } catch {
+      // Fallback polling remains active
+    }
+
+    return () => {
+      clearInterval(timer);
+      if (es) es.close();
+    };
   }, [open, conv?.id, loadThread]);
 
   // Quote PORTEX delivery fee when Summary tab is active with PORTEX Cargo Delivery selected
@@ -357,6 +382,8 @@ export default function NegotiationChatModal({
     listing?.sellerId ||
     (conv?.participant2Role === 'SELLER' ? conv.participant2Id : undefined);
   const isSeller = Boolean(currentUser?.id && sellerId && currentUser.id === sellerId);
+  const hasActiveConversation = Boolean(conv?.id);
+  const isOwnListingNoConv = !hasActiveConversation && Boolean(listing && currentUser?.id && currentUser.id === listing.sellerId);
   const originalPrice = conv?.listingSummary?.price || conv?.listingPrice || listing?.price || 0;
   const agreedPrice = conv?.agreedPrice;
   const isPriceLocked = Boolean(agreedPrice && agreedPrice > 0);
@@ -366,6 +393,7 @@ export default function NegotiationChatModal({
   const offerHistory = useMemo(() => conv?.offerHistory || [], [conv?.offerHistory]);
   const activityLog = useMemo(() => [...(conv?.activityLog || [])].reverse(), [conv?.activityLog]);
   const paywallActive = !unlocked && freeLeft <= 0;
+  const composerDisabled = !hasActiveConversation || paywallActive || sending;
 
   const latestPartnerPendingOffer = useMemo(() => {
     for (let i = offerHistory.length - 1; i >= 0; i--) {
@@ -433,8 +461,15 @@ export default function NegotiationChatModal({
       }
 
       setMessages(prev => {
-        const next = [...prev, data.message];
-        if (data.autoReply) next.push(data.autoReply);
+        const seen = new Set(prev.map(m => m.id));
+        const next = [...prev];
+        if (data.message && !seen.has(data.message.id)) {
+          next.push(data.message);
+          seen.add(data.message.id);
+        }
+        if (data.autoReply && !seen.has(data.autoReply.id)) {
+          next.push(data.autoReply);
+        }
         return next;
       });
       if (typeof data.walletBalance === 'number') setWallet(data.walletBalance);
@@ -780,7 +815,27 @@ export default function NegotiationChatModal({
               </div>
             )}
 
-            {!loading && messages.length === 0 && (
+            {!loading && isOwnListingNoConv && (
+              <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-3">
+                <Sparkles className="w-7 h-7 text-[#0755C9]" />
+                <p className="text-sm font-black text-[#172033] dark:text-white">
+                  No active buyer negotiation on this listing
+                </p>
+                <p className="text-[11px] text-[#526075] dark:text-slate-400 max-w-xs">
+                  Sellers cannot start a negotiation on their own product listing. Open your negotiation inbox to view and reply to buyer inquiries.
+                </p>
+                <Link
+                  href="/negotiations"
+                  onClick={onClose}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0755C9] hover:bg-[#0645A5] text-white text-xs font-black shadow-sm transition-colors"
+                >
+                  Open Negotiations
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
+
+            {!loading && !isOwnListingNoConv && messages.length === 0 && (
               <div className="h-full flex flex-col items-center justify-center text-center px-6 gap-2">
                 <Sparkles className="w-7 h-7 text-[#0755C9]" />
                 <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -1300,7 +1355,7 @@ export default function NegotiationChatModal({
                 </div>
                 <button
                   type="submit"
-                  disabled={sending || !Number(offerValue) || paywallActive}
+                  disabled={composerDisabled || !Number(offerValue)}
                   className="px-4 py-2 rounded-xl bg-[#0755C9] hover:bg-[#0645A5] text-white text-xs font-black shrink-0 disabled:opacity-50 cursor-pointer"
                 >
                   {isCounterMode ? 'Send Counter' : 'Submit Offer'}
@@ -1378,7 +1433,7 @@ export default function NegotiationChatModal({
                         <button
                           key={opt}
                           type="button"
-                          disabled={sending || paywallActive || alreadySent}
+                          disabled={composerDisabled || alreadySent}
                           onClick={() => void handleBuyerOption(opt, 'QUESTION')}
                           className="px-2.5 py-1.5 rounded-xl bg-[#EEF5FF] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 hover:border-[#0755C9] text-[11px] font-bold text-slate-800 dark:text-slate-100 cursor-pointer disabled:opacity-45"
                         >
@@ -1391,7 +1446,7 @@ export default function NegotiationChatModal({
                     {!isPriceLocked && (
                       <button
                         type="button"
-                        disabled={sending || paywallActive}
+                        disabled={composerDisabled}
                         onClick={() => openOfferBox(false)}
                         className="px-3 py-1.5 rounded-xl bg-[#0755C9] hover:bg-[#0645A5] text-white text-[11px] font-black flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
@@ -1445,11 +1500,11 @@ export default function NegotiationChatModal({
                 {!isPriceLocked && (
                   <button
                     type="button"
-                    disabled={paywallActive}
+                    disabled={composerDisabled}
                     onClick={() => openOfferBox(true)}
                     className={`p-2.5 rounded-xl border text-xs font-bold shrink-0 cursor-pointer transition-colors disabled:opacity-50 ${
                       showOfferInput
-                        ? 'bg-[#0755C9]/15 border-[#0755C9]/50 text-[#D97706] dark:text-[#4C8DF6]'
+                        ? 'bg-[#0755C9]/15 border-[#0755C9]/50 text-[#0645A5] dark:text-[#4C8DF6]'
                         : 'bg-[#EEF5FF] dark:bg-zinc-900 border-[#E3E8F0] dark:border-zinc-700 text-[#526075] dark:text-slate-300 hover:border-[#0755C9]/50'
                     }`}
                     title="Send counteroffer"
@@ -1461,9 +1516,11 @@ export default function NegotiationChatModal({
                 <input
                   value={input}
                   onChange={e => setInput(e.target.value)}
-                  disabled={paywallActive}
+                  disabled={composerDisabled}
                   placeholder={
-                    paywallActive
+                    !hasActiveConversation
+                      ? 'No active buyer negotiation yet…'
+                      : paywallActive
                       ? `Unlock chat (one-time ₹${CHAT_UNLOCK_FEE}) to reply…`
                       : 'Reply with a custom message to the buyer…'
                   }
@@ -1471,7 +1528,7 @@ export default function NegotiationChatModal({
                 />
                 <button
                   type="submit"
-                  disabled={sending || !input.trim() || paywallActive}
+                  disabled={composerDisabled || !input.trim()}
                   className="p-2.5 rounded-xl bg-gradient-to-r from-[#0755C9] to-[#0645A5] text-white disabled:opacity-50 cursor-pointer"
                   aria-label="Send seller message"
                 >

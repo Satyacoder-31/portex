@@ -210,12 +210,16 @@ export async function GET(request: Request) {
   const isAdmin = auth.user.role === 'ADMIN';
 
   const conversations = db.conversations
-    .filter(
-      c =>
-        isAdmin ||
-        c.participant1Id === auth.user.id ||
-        c.participant2Id === auth.user.id
-    )
+    .filter(c => {
+      if (isAdmin) return true;
+      if (c.participant1Id === auth.user.id || c.participant2Id === auth.user.id) return true;
+      if (c.listingId) {
+        const lst = db.listings.find(l => l.id === c.listingId);
+        if (lst?.sellerId === auth.user.id) return true;
+      }
+      return false;
+    })
+    .sort((a, b) => Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || ''))
     .map(c => {
       const otherId = c.participant1Id === auth.user.id ? c.participant2Id : c.participant1Id;
       const otherUser = db.users.find(u => u.id === otherId);
@@ -263,8 +267,25 @@ export async function POST(request: Request) {
     const nowIso = new Date().toISOString();
 
     if (body.action === 'createOrGet') {
-      const contactId = String(body.contactId || 'usr_seller_02');
-      const existingCheck = readPlatformDb().conversations.find(
+      const snapDb = readPlatformDb();
+      const targetListing = body.listingId
+        ? snapDb.listings.find(l => l.id === String(body.listingId))
+        : undefined;
+      const contactId = targetListing?.sellerId || String(body.contactId || 'usr_seller_02');
+
+      // Block sellers from initiating negotiations on their own product listing
+      if (auth.user.id === contactId || (targetListing && auth.user.id === targetListing.sellerId)) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'SELLER_SELF_NEGOTIATION',
+            error: 'Sellers cannot initiate negotiations on their own listing. Open Negotiations to reply to buyers.',
+          },
+          { status: 403 }
+        );
+      }
+
+      const existingCheck = snapDb.conversations.find(
         c =>
           ((c.participant1Id === auth.user.id && c.participant2Id === contactId) ||
             (c.participant2Id === auth.user.id && c.participant1Id === contactId)) &&
@@ -359,6 +380,24 @@ export async function POST(request: Request) {
         db.messages[convId] = msgs;
       });
       await flushPlatformDbToCloud();
+
+      // Immediately notify seller & emit realtime event so conversation appears in seller inbox
+      publishRealtimeEvent({
+        type: 'chat:message',
+        targetUserId: contactId,
+        entityId: convId,
+        payload: { conversationId: convId, kind: 'conversation:created' },
+      });
+      sendPlatformNotification({
+        userId: contactId,
+        title: `New negotiation from ${auth.user.fullName}`,
+        message: conv.listingTitle
+          ? `${auth.user.fullName} started a negotiation for "${conv.listingTitle}".`
+          : `${auth.user.fullName} started a new negotiation.`,
+        type: 'CHAT',
+        actionUrl: conv.listingId ? '/negotiations' : '/chat',
+        channels: ['IN_APP'],
+      });
 
       const fresh = readPlatformDb();
       return NextResponse.json(
@@ -738,7 +777,9 @@ export async function POST(request: Request) {
           title: `New message from ${auth.user.fullName}`,
           message: res.msg.content.slice(0, 120),
           type: 'CHAT',
-          actionUrl: '/chat',
+          actionUrl: readPlatformDb().conversations.find(c => c.id === conversationId)?.listingId
+            ? '/negotiations'
+            : '/chat',
           channels: ['IN_APP'],
         });
       }
@@ -856,6 +897,17 @@ export async function POST(request: Request) {
 
       if (!res.ok) return NextResponse.json({ success: false, error: res.error }, { status: res.status });
       await flushPlatformDbToCloud();
+      const targetConv = readPlatformDb().conversations.find(c => c.id === conversationId);
+      if (targetConv) {
+        const partnerId =
+          targetConv.participant1Id === auth.user.id ? targetConv.participant2Id : targetConv.participant1Id;
+        publishRealtimeEvent({
+          type: 'chat:message',
+          targetUserId: partnerId,
+          entityId: conversationId,
+          payload: { conversationId, messageId, kind: 'offer:updated', agreedPrice: res.agreedPrice },
+        });
+      }
       return NextResponse.json({
         success: true,
         agreedPrice: res.agreedPrice,
@@ -913,6 +965,17 @@ export async function POST(request: Request) {
 
       if (!res.ok) return NextResponse.json({ success: false, error: res.error }, { status: res.status });
       await flushPlatformDbToCloud();
+      const extConv = readPlatformDb().conversations.find(c => c.id === conversationId);
+      if (extConv) {
+        const partnerId =
+          extConv.participant1Id === auth.user.id ? extConv.participant2Id : extConv.participant1Id;
+        publishRealtimeEvent({
+          type: 'chat:message',
+          targetUserId: partnerId,
+          entityId: conversationId,
+          payload: { conversationId, messageId, kind: 'offer:extended', offerExpiresAt: res.offerExpiresAt },
+        });
+      }
       return NextResponse.json({
         success: true,
         offerExpiresAt: res.offerExpiresAt,

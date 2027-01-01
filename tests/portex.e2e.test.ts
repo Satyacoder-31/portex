@@ -2373,3 +2373,201 @@ test('Smart Negotiation System: 5 free + ₹50 one-time unlock, anti-spam, 24h e
   assert.equal(limited.status, 429);
   assert.equal((await limited.json()).code, 'RATE_LIMITED');
 });
+
+test('Seller Negotiation Workflow: blocks self-initiation, syncs buyer thread to seller inbox, supports counter/accept/reject, preserves 5 free + ₹50 unlock per side', async () => {
+  const { GET: chatGet, POST: chatPost } = await import('@/app/api/chat/route');
+  const nowIso = new Date().toISOString();
+  const ts = Date.now();
+  const listingId = `lst_selneg_${ts}`;
+
+  const db0 = readPlatformDb();
+  const buyer = db0.users.find(u => u.id === 'usr_buyer_99')!;
+  const seller = db0.users.find(u => u.id === 'usr_seller_02')!;
+  const { signedToken: buyerToken } = createSessionForUser(buyer);
+  const { signedToken: sellerToken } = createSessionForUser(seller);
+  const buyerHeaders = { 'Content-Type': 'application/json', cookie: `portex_session=${buyerToken}` };
+  const sellerHeaders = { 'Content-Type': 'application/json', cookie: `portex_session=${sellerToken}` };
+
+  mutatePlatformDb(db => {
+    const s = db.users.find(u => u.id === seller.id)!;
+    s.walletBalance = 120;
+    db.listings.unshift({
+      id: listingId,
+      sellerId: seller.id,
+      sellerName: seller.fullName,
+      sellerAvatar: seller.avatarUrl,
+      sellerPhone: seller.phone,
+      sellerIsVerified: true,
+      sellerRating: 4.9,
+      title: `Seller Workflow Test Watch ${ts}`,
+      description: 'Test listing for seller negotiation workflow',
+      category: 'fashion',
+      condition: 'LIKE_NEW',
+      price: 5000,
+      images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80'],
+      weightKg: 1,
+      dimensions: '15 x 15 x 10 cm',
+      recommendedVehicle: 'TWO_WHEELER',
+      location: {
+        address: 'Gomti Nagar, Lucknow',
+        city: 'Lucknow',
+        state: 'UP',
+        pincode: '226010',
+        lat: 26.8467,
+        lng: 80.9462,
+      },
+      status: 'ACTIVE',
+      verificationStatus: 'APPROVED',
+      eligibleForDelivery: true,
+      isFeatured: false,
+      likes: 0,
+      views: 1,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+  });
+
+  // 1. Seller MUST NOT initiate negotiation on their own listing
+  const selfAttempt = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({
+        action: 'createOrGet',
+        contactId: seller.id,
+        listingId,
+        listingTitle: `Seller Workflow Test Watch ${ts}`,
+        listingPrice: 5000,
+      }),
+    })
+  );
+  assert.equal(selfAttempt.status, 403);
+  assert.equal((await selfAttempt.json()).code, 'SELLER_SELF_NEGOTIATION');
+  assert.equal(
+    readPlatformDb().conversations.some(c => c.listingId === listingId),
+    false,
+    'No conversation should be created when seller tries to self-initiate'
+  );
+
+  // 2. Buyer initiates negotiation -> appears immediately in seller inbox (canonical sellerId enforced)
+  const buyerOpen = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({
+        action: 'createOrGet',
+        contactId: 'spoofed_other_user',
+        listingId,
+        listingTitle: `Seller Workflow Test Watch ${ts}`,
+        listingPrice: 5000,
+      }),
+    })
+  );
+  assert.equal(buyerOpen.status, 201);
+  const convId = (await buyerOpen.json()).conversation.id as string;
+
+  const sellerInbox1 = await (await chatGet(new Request('http://localhost/api/chat', { headers: sellerHeaders }))).json();
+  const foundConv = sellerInbox1.conversations.find((c: any) => c.id === convId);
+  assert.ok(foundConv, 'Buyer-initiated negotiation must appear in seller inbox immediately');
+  assert.equal(foundConv.participant2Id, seller.id, 'Canonical listing sellerId must be enforced');
+  assert.equal(sellerInbox1.negotiations[convId].left, 5, 'Seller gets independent 5 free messages');
+
+  // 3. Buyer sends offer -> seller sees it, replies with custom msg, sends counteroffer, rejects buyer offer
+  const buyerOfferRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: buyerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Offer ₹3,800', offerAmount: 3800 }),
+    })
+  );
+  assert.equal(buyerOfferRes.status, 201);
+  const buyerOfferId = (await buyerOfferRes.json()).message.id as string;
+
+  const sellerReply = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'Original box and bill are included.' }),
+    })
+  );
+  assert.equal(sellerReply.status, 201);
+
+  const sellerReject = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'respondOffer', conversationId: convId, messageId: buyerOfferId, status: 'DECLINED' }),
+    })
+  );
+  assert.equal(sellerReject.status, 200);
+
+  const sellerCounter = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({
+        action: 'sendMessage',
+        conversationId: convId,
+        content: 'Counteroffer ₹4,400',
+        offerAmount: 4400,
+        isCounterOffer: true,
+      }),
+    })
+  );
+  assert.equal(sellerCounter.status, 201);
+
+  // Sync check: buyer immediately sees seller reply, declined offer, and counteroffer
+  const buyerSync = await (await chatGet(new Request('http://localhost/api/chat', { headers: buyerHeaders }))).json();
+  const syncedMsgs = buyerSync.messages[convId] as any[];
+  assert.ok(syncedMsgs.some(m => m.content === 'Original box and bill are included.'));
+  assert.equal(syncedMsgs.find(m => m.id === buyerOfferId).offerStatus, 'DECLINED');
+  assert.ok(syncedMsgs.some(m => m.offerAmount === 4400 && m.messageCategory === 'COUNTER'));
+
+  // 4. Seller sends 3 more custom messages (total 5 sent) -> 6th hits ₹50 one-time unlock
+  for (const txt of ['Pickup available today.', 'No scratches on dial.', 'Firm around ₹4,400.']) {
+    const r = await chatPost(
+      new Request('http://localhost/api/chat', {
+        method: 'POST',
+        headers: sellerHeaders,
+        body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: txt }),
+      })
+    );
+    assert.equal(r.status, 201);
+  }
+  mutatePlatformDb(db => {
+    const oldIso = new Date(Date.now() - 30_000).toISOString();
+    (db.messages[convId] || []).forEach(m => {
+      m.createdAt = oldIso;
+    });
+  });
+
+  const sellerPaywall = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'One more note.' }),
+    })
+  );
+  assert.equal(sellerPaywall.status, 402);
+  assert.equal((await sellerPaywall.json()).code, 'UNLOCK_REQUIRED');
+
+  const sellerUnlock = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'unlockNegotiation', conversationId: convId }),
+    })
+  );
+  assert.equal(sellerUnlock.status, 200);
+  assert.equal((await sellerUnlock.json()).walletBalance, 70);
+
+  const sellerAfterUnlock = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: sellerHeaders,
+      body: JSON.stringify({ action: 'sendMessage', conversationId: convId, content: 'One more note.' }),
+    })
+  );
+  assert.equal(sellerAfterUnlock.status, 201);
+  assert.equal((await sellerAfterUnlock.json()).walletBalance, 70);
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MessageSquare, Wallet, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
 import NegotiationChatModal from '@/components/marketplace/NegotiationChatModal';
@@ -15,6 +15,7 @@ type Conv = {
   listingId?: string;
   listingTitle?: string;
   listingPrice?: number;
+  listingSummary?: { sellerId?: string } | null;
   lastMessage: string;
   updatedAt: string;
 };
@@ -28,47 +29,71 @@ export default function NegotiationsPage() {
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [meId, setMeId] = useState<string | null>(null);
 
+  const loadInbox = useCallback(async (quiet = false) => {
+    try {
+      const chatRes = await fetch('/api/chat', { cache: 'no-store' });
+      if (chatRes.status === 401) {
+        setError('Please sign in to see your negotiations.');
+        return;
+      }
+      const data = await chatRes.json();
+      if (!chatRes.ok || !data.success) {
+        if (!quiet) setError(data.error || 'Could not load negotiations.');
+        return;
+      }
+      setError(null);
+      setConversations(
+        [...(data.conversations || [])].sort(
+          (a: Conv, b: Conv) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        )
+      );
+      setWallet(data.walletBalance || 0);
+      setFreeLeft(
+        Object.fromEntries(
+          Object.entries(data.negotiations || {}).map(([id, meta]: [string, any]) => [
+            id,
+            { left: meta.left ?? CHAT_FREE_MESSAGES, unlocked: Boolean(meta.unlocked) },
+          ])
+        )
+      );
+    } catch {
+      if (!quiet) setError('Network error while loading negotiations.');
+    } finally {
+      if (!quiet) setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     (async () => {
-      try {
-        const [chatRes, meRes] = await Promise.all([
-          fetch('/api/chat', { cache: 'no-store' }),
-          fetch('/api/auth/me', { cache: 'no-store' }),
-        ]);
-        if (chatRes.status === 401) {
-          setError('Please sign in to see your negotiations.');
-          return;
-        }
-        const data = await chatRes.json();
-        if (!chatRes.ok || !data.success) {
-          setError(data.error || 'Could not load negotiations.');
-          return;
-        }
-        setConversations(
-          [...(data.conversations || [])].sort(
-            (a: Conv, b: Conv) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-          )
-        );
-        setWallet(data.walletBalance || 0);
-        setFreeLeft(
-          Object.fromEntries(
-            Object.entries(data.negotiations || {}).map(([id, meta]: [string, any]) => [
-              id,
-              { left: meta.left ?? CHAT_FREE_MESSAGES, unlocked: Boolean(meta.unlocked) },
-            ])
-          )
-        );
-        if (meRes.ok) {
-          const me = await meRes.json();
-          setMeId(me.user?.id || null);
-        }
-      } catch {
-        setError('Network error while loading negotiations.');
-      } finally {
-        setLoading(false);
+      const [, meRes] = await Promise.all([
+        loadInbox(false),
+        fetch('/api/auth/me', { cache: 'no-store' }).catch(() => null),
+      ]);
+      if (meRes && meRes.ok) {
+        const me = await meRes.json();
+        setMeId(me.user?.id || null);
       }
     })();
-  }, []);
+
+    const timer = setInterval(() => {
+      loadInbox(true).catch(() => {});
+    }, 2500);
+
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource('/api/realtime/stream');
+      es.addEventListener('chat:message', () => {
+        loadInbox(true).catch(() => {});
+      });
+    } catch {
+      // Fallback polling remains active
+    }
+
+    return () => {
+      clearInterval(timer);
+      if (es) es.close();
+    };
+  }, [loadInbox]);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
@@ -121,7 +146,9 @@ export default function NegotiationsPage() {
       ) : (
         <div className="space-y-2.5">
           {conversations.map(conv => {
-            const isSeller = meId && conv.participant2Id === meId;
+            const isSeller = Boolean(
+              meId && (conv.listingSummary?.sellerId === meId || conv.participant2Id === meId)
+            );
             const partnerName = isSeller ? conv.participant1Name : conv.participant2Name;
             const meta = freeLeft[conv.id] || { left: CHAT_FREE_MESSAGES, unlocked: false };
             const left = meta.left;
@@ -177,7 +204,10 @@ export default function NegotiationsPage() {
       <NegotiationChatModal
         open={Boolean(activeConvId)}
         conversationId={activeConvId}
-        onClose={() => setActiveConvId(null)}
+        onClose={() => {
+          setActiveConvId(null);
+          void loadInbox(true);
+        }}
       />
     </div>
   );
