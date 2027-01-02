@@ -420,22 +420,22 @@ export function DriverHomeView() {
 
             {activeTrip ? (
               /* Active Trip In Progress Card */
-              <div className="p-5 bg-gradient-to-br from-emerald-950/40 via-slate-900 to-slate-950 rounded-3xl border-2 border-emerald-500/50 shadow-xl space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-emerald-500/20">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black">
+              <div className="p-5 bg-gradient-to-br from-emerald-950 via-[#0F1B2D] to-[#0B1220] text-white rounded-3xl border-2 border-emerald-500/50 shadow-xl space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-emerald-400/25">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 shrink-0 rounded-2xl bg-emerald-400 text-[#0B1220] flex items-center justify-center font-black">
                       <Truck className="w-5 h-5" />
                     </div>
-                    <div>
-                      <h3 className="font-black text-sm text-[#172033] dark:text-white">
+                    <div className="min-w-0">
+                      <h3 className="font-black text-sm text-white truncate">
                         Active Trip: #{activeTrip.trackingNumber}
                       </h3>
-                      <p className="text-[11px] text-teal-600 dark:text-emerald-400">
+                      <p className="text-[11px] font-medium text-emerald-300 truncate">
                         {activeTrip.packageType} &bull; {activeTrip.vehicleName}
                       </p>
                     </div>
                   </div>
-                  <span className="text-sm font-black text-teal-600 dark:text-emerald-400 bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-500/30">
+                  <span className="shrink-0 text-sm font-black text-emerald-200 bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-400/40 whitespace-nowrap">
                     ₹{(activeTrip.pricing?.totalAmount || 350).toLocaleString('en-IN')} FARE
                   </span>
                 </div>
@@ -443,65 +443,65 @@ export function DriverHomeView() {
                 {/* Route Path */}
                 <div className="space-y-2 text-xs bg-[#F7F9FC] dark:bg-zinc-950/60 p-3.5 rounded-2xl border border-[#E3E8F0] dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0" />
-                    <span className="font-bold text-[#526075] dark:text-slate-400">Pickup:</span>
-                    <span className="text-[#172033] dark:text-white truncate font-medium">{activeTrip.pickup.address}</span>
+                    <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                    <span className="font-bold text-slate-600 dark:text-slate-300">Pickup:</span>
+                    <span className="text-[#172033] dark:text-white truncate font-semibold">{activeTrip.pickup.address}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-blue-400 flex-shrink-0" />
-                    <span className="font-bold text-[#526075] dark:text-slate-400">Drop:</span>
-                    <span className="text-[#172033] dark:text-white truncate font-medium">{activeTrip.drop.address}</span>
+                    <div className="w-2.5 h-2.5 rounded-full bg-blue-500 flex-shrink-0" />
+                    <span className="font-bold text-slate-600 dark:text-slate-300">Drop:</span>
+                    <span className="text-[#172033] dark:text-white truncate font-semibold">{activeTrip.drop.address}</span>
                   </div>
                 </div>
 
                 {/* OTP Exchange Action */}
                 {activeTrip.status !== 'ITEM_PICKED_UP' && activeTrip.status !== 'IN_TRANSIT' && activeTrip.status !== 'DELIVERED' ? (
-                  <div className="p-4 bg-[#0755C9]/10 rounded-2xl border border-[#0755C9]/30 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0645A5] dark:text-[#4C8DF6]">
+                  <div className="p-4 bg-[#0755C9]/20 rounded-2xl border border-sky-400/35 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-sky-200">
                         Step 1: Pick Up Cargo from Sender
                       </span>
-                      <span className="text-[10px] text-[#526075] dark:text-slate-400">Sender: {activeTrip.pickup.contactName}</span>
+                      <span className="text-[11px] font-medium text-slate-200">Sender: {activeTrip.pickup.contactName}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <input
                         type="text"
                         maxLength={4}
                         placeholder="4-digit Pickup OTP"
                         value={pickupOtpInput}
                         onChange={(e) => setPickupOtpInput(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-[#172033] dark:text-white text-center focus:border-sky-400 outline-none"
+                        className="flex-1 px-3 py-2 bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-[#172033] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-center focus:border-sky-400 outline-none"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyPickup}
-                        className="py-2 px-4 bg-gradient-to-r from-[#0755C9] to-[#0645A5] hover:from-[#0645A5] hover:to-[#053887] text-white font-black text-xs rounded-xl shadow-md cursor-pointer"
+                        className="py-2 px-4 bg-gradient-to-r from-[#0755C9] to-[#0645A5] hover:from-[#0645A5] hover:to-[#053887] text-white font-black text-xs rounded-xl shadow-md cursor-pointer whitespace-nowrap"
                       >
                         Verify Pickup OTP
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 bg-emerald-500/10 rounded-2xl border border-emerald-500/30 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-teal-700 dark:text-emerald-300">
+                  <div className="p-4 bg-emerald-500/15 rounded-2xl border border-emerald-400/35 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-emerald-200">
                         Step 2: Deliver Cargo to Buyer
                       </span>
-                      <span className="text-[10px] text-[#526075] dark:text-slate-400">Buyer: {activeTrip.drop.contactName}</span>
+                      <span className="text-[11px] font-medium text-slate-200">Buyer: {activeTrip.drop.contactName}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                       <input
                         type="text"
                         maxLength={4}
                         placeholder="4-digit Delivery OTP"
                         value={dropOtpInput}
                         onChange={(e) => setDropOtpInput(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-[#172033] dark:text-white text-center focus:border-emerald-400 outline-none"
+                        className="flex-1 px-3 py-2 bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-[#172033] dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 text-center focus:border-emerald-400 outline-none"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyDrop}
-                        className="py-2 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md cursor-pointer"
+                        className="py-2 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 text-slate-950 font-black text-xs rounded-xl shadow-md cursor-pointer whitespace-nowrap"
                       >
                         Verify Delivery OTP &amp; Complete
                       </button>
@@ -512,13 +512,13 @@ export function DriverHomeView() {
                 <div className="flex items-center gap-2 pt-1">
                   <Link
                     href={`/tracking/${activeTrip.id}`}
-                    className="flex-1 py-2.5 text-center bg-[#0755C9] hover:bg-[#0645A5] text-white rounded-xl text-xs font-bold shadow-md"
+                    className="flex-1 py-2.5 text-center bg-[#0755C9] hover:bg-[#0645A5] text-white rounded-xl text-xs font-bold shadow-md whitespace-nowrap"
                   >
                     Open Live GPS Tracking &rarr;
                   </Link>
                   <a
                     href={`tel:${activeTrip.pickup.contactPhone}`}
-                    className="py-2.5 px-3 bg-[#EEF5FF] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1"
+                    className="py-2.5 px-4 bg-white/15 hover:bg-white/25 text-white border border-white/25 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>Call</span>
@@ -540,10 +540,10 @@ export function DriverHomeView() {
                         </div>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-black text-[#172033] dark:text-white">
+                            <span className="text-xs font-black text-white">
                               {job.packageType}
                             </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0755C9]/20 text-[#0645A5] dark:text-[#4C8DF6] border border-[#0755C9]/30">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-300/35">
                               {job.vehicleType === 'TWO_WHEELER'
                                 ? '🏍️ 2-Wheeler'
                                 : job.vehicleType === 'THREE_WHEELER_AUTO'
@@ -551,15 +551,15 @@ export function DriverHomeView() {
                                 : '🚚 Tata Ace'}
                             </span>
                           </div>
-                          <span className="text-[11px] text-[#526075] dark:text-slate-400">Shipper: {job.customerName} &bull; {job.packageWeightKg} kg</span>
+                          <span className="text-[11px] text-slate-200">Shipper: {job.customerName} &bull; {job.packageWeightKg} kg</span>
                         </div>
                       </div>
 
                       <div className="text-left sm:text-right">
-                        <span className="text-sm font-black text-teal-600 dark:text-emerald-400 block">
+                        <span className="text-sm font-black text-emerald-300 block">
                           ₹{(job.pricing?.totalAmount || job.fare?.total || 350).toLocaleString('en-IN')} FARE
                         </span>
-                        <span className="text-[10px] text-[#526075] dark:text-slate-400">{job.distanceKm} km &bull; Doorstep</span>
+                        <span className="text-[10px] text-slate-200">{job.distanceKm} km &bull; Doorstep</span>
                       </div>
                     </div>
 
@@ -898,21 +898,21 @@ export function EnterpriseHomeView() {
       <div className="p-6 bg-gradient-to-r from-[#172033] via-[#12213A] to-[#1A2D4D] text-white rounded-3xl border border-emerald-500/30 shadow-2xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl bg-emerald-600 text-slate-950 font-black text-2xl flex items-center justify-center shadow-lg">
-              <Truck className="w-6 h-6 sm:w-8 sm:h-8 text-[#172033] dark:text-white" />
+            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl bg-emerald-600 text-white font-black text-2xl flex items-center justify-center shadow-lg">
+              <Truck className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-black">Sharma Electronics &amp; Logistics Hub</h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-600 dark:text-emerald-400 border border-emerald-500/30">
+                <h1 className="text-xl font-black text-white">Sharma Electronics &amp; Logistics Hub</h1>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">
                   GST Verified B2B Shipper
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-sky-200 border border-sky-300/35">
                   GSTR-2B Ready
                 </span>
               </div>
-              <p className="text-xs text-[#526075] dark:text-slate-400 mt-0.5">
-                GSTIN: <span className="font-mono text-teal-600 dark:text-emerald-400 font-bold">09AAECS1429B1Z2</span> &bull; Transport Nagar Central Hub
+              <p className="text-xs text-slate-200 mt-0.5">
+                GSTIN: <span className="font-mono text-emerald-300 font-bold">09AAECS1429B1Z2</span> &bull; Transport Nagar Central Hub
               </p>
             </div>
           </div>
@@ -928,7 +928,7 @@ export function EnterpriseHomeView() {
 
             <Link
               href="/dashboard?tab=invoices"
-              className="py-3 px-4 bg-white/10 hover:bg-white/20 text-[#172033] dark:text-white font-bold text-xs rounded-xl border border-white/15 transition-colors"
+              className="py-3 px-4 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/20 transition-colors"
             >
               GST Tax Invoices
             </Link>
@@ -936,28 +936,28 @@ export function EnterpriseHomeView() {
         </div>
 
         {/* Enterprise Operations KPIs */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
-          <div className="p-3 bg-white/5 rounded-2xl border border-white/10">
-            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase block">Active Commercial Trips</span>
-            <div className="text-lg font-black text-teal-600 dark:text-emerald-400 mt-0.5">2 Trucks on Route</div>
-            <span className="text-[10px] text-[#526075] dark:text-slate-400 font-semibold">1 Tata Ace, 1 Eicher</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/15">
+          <div className="p-3 bg-white/10 rounded-2xl border border-white/15">
+            <span className="text-[10px] font-bold text-slate-200 uppercase block">Active Commercial Trips</span>
+            <div className="text-lg font-black text-emerald-300 mt-0.5">2 Trucks on Route</div>
+            <span className="text-[10px] text-slate-300 font-semibold">1 Tata Ace, 1 Eicher</span>
           </div>
 
-          <div className="p-3 bg-white/5 rounded-2xl border border-white/10">
-            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase block">Freight Moved (This Mo.)</span>
-            <div className="text-lg font-black text-[#172033] dark:text-white mt-0.5">18.4 Tons</div>
-            <span className="text-[10px] text-teal-600 dark:text-emerald-400 font-semibold">+14% vs Last Month</span>
+          <div className="p-3 bg-white/10 rounded-2xl border border-white/15">
+            <span className="text-[10px] font-bold text-slate-200 uppercase block">Freight Moved (This Mo.)</span>
+            <div className="text-lg font-black text-white mt-0.5">18.4 Tons</div>
+            <span className="text-[10px] text-emerald-300 font-semibold">+14% vs Last Month</span>
           </div>
 
-          <div className="p-3 bg-white/5 rounded-2xl border border-white/10">
-            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase block">18% GST ITC Saved</span>
-            <div className="text-lg font-black text-[#0645A5] dark:text-[#4C8DF6] mt-0.5">₹14,250.00</div>
-            <span className="text-[10px] text-[#526075] dark:text-slate-400 font-semibold">100% Tax Deductible</span>
+          <div className="p-3 bg-white/10 rounded-2xl border border-white/15">
+            <span className="text-[10px] font-bold text-slate-200 uppercase block">18% GST ITC Saved</span>
+            <div className="text-lg font-black text-sky-300 mt-0.5">₹14,250.00</div>
+            <span className="text-[10px] text-slate-300 font-semibold">100% Tax Deductible</span>
           </div>
 
-          <div className="p-3 bg-white/5 rounded-2xl border border-white/10">
-            <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 uppercase block">Dedicated Loading Helpers</span>
-            <div className="text-lg font-black text-teal-400 mt-0.5">3 Assigned</div>
+          <div className="p-3 bg-white/10 rounded-2xl border border-white/15">
+            <span className="text-[10px] font-bold text-slate-200 uppercase block">Dedicated Loading Helpers</span>
+            <div className="text-lg font-black text-emerald-300 mt-0.5">3 Assigned</div>
             <span className="text-[10px] text-teal-600 dark:text-emerald-400 font-semibold">Ground Floor &amp; Docks</span>
           </div>
         </div>
@@ -1392,7 +1392,7 @@ export function SellerHomeView() {
               href="/sell"
               className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-[#0755C9] to-[#0645A5] hover:from-[#0645A5] hover:to-[#053887] text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <PlusCircle className="w-3.5 h-3.5 text-[#172033] dark:text-white" />
+              <PlusCircle className="w-3.5 h-3.5 text-white" />
               <span>+ Add Product</span>
             </Link>
           </div>
