@@ -1247,91 +1247,113 @@ export function SellerHomeView() {
 
   return (
     <div className="space-y-6 mb-10 w-full max-w-full overflow-hidden">
-      {/* Seller Studio Banner (Luxury Gold & Black) */}
-      <div className="p-4 sm:p-6 bg-gradient-to-br from-[#172033] via-[#12213A] to-[#1A2D4D] text-white rounded-3xl border-2 border-[#0755C9]/30 shadow-2xl shadow-[#172033]/40 relative overflow-hidden">
-        {/* Ambient Gold Glows */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#0755C9]/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Seller Studio Banner */}
+      <div className="p-4 sm:p-6 bg-gradient-to-br from-[#172033] via-[#12213A] to-[#1A2D4D] text-white rounded-3xl border border-[#0755C9]/40 shadow-2xl shadow-[#172033]/35 relative overflow-hidden">
+        {/* Ambient Glows */}
+        <div className="absolute top-0 right-0 w-80 h-80 bg-[#0755C9]/15 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-sky-500/10 rounded-full blur-2xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            {/* Store Icon Box: Guaranteed perfect square with shrink-0 aspect-square */}
-            <div className="w-12 h-12 sm:w-16 sm:h-16 shrink-0 aspect-square rounded-2xl bg-gradient-to-br from-[#0755C9] to-[#0645A5] text-white font-black flex items-center justify-center shadow-lg shadow-[#0755C9]/25">
-              <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 stroke-[2.2] text-black" />
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
+            {/* Store Icon Box: crisp white icon on royal blue gradient */}
+            <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 aspect-square rounded-2xl bg-gradient-to-br from-[#0755C9] to-[#0645A5] text-white flex items-center justify-center shadow-lg shadow-[#0755C9]/30 border border-white/15">
+              <ShoppingBag className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.2] text-white" />
             </div>
 
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-base sm:text-xl font-black text-[#172033] dark:text-white truncate max-w-full">
+                <h1 className="text-lg sm:text-xl font-black text-white leading-tight break-words">
                   {sellerProfile?.storeName || currentUser.marketplaceProfile?.shopOrDisplayName || `${currentUser.name}'s Store`}
                 </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0755C9]/15 text-[#0645A5] dark:text-[#4C8DF6] border border-[#0755C9]/30">
+                <span className="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-300/35 whitespace-nowrap">
                   Verified Merchant Store
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-teal-700 dark:text-emerald-300 border border-emerald-500/30">
+                <span className="shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/35 whitespace-nowrap">
                   4.88 ⭐ ({currentUser.totalDeals || 42} Deals)
                 </span>
               </div>
-              <p className="text-xs text-[#526075] dark:text-zinc-400 mt-1 truncate">
-                UPI Escrow Linked: <span className="font-mono text-[#0645A5] dark:text-[#4C8DF6] font-bold">{currentUser.marketplaceProfile?.payoutUpiId || 'priyapatel@okaxis'}</span> &bull; 0% Platform Commission
-              </p>
+
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-200 leading-relaxed">
+                <span className="inline-flex items-center gap-1.5 flex-wrap">
+                  <span className="text-slate-300 font-medium">UPI Escrow Linked:</span>
+                  <span className="font-mono font-bold text-sky-200 bg-white/10 border border-white/15 px-2 py-0.5 rounded-md break-all">
+                    {currentUser.marketplaceProfile?.payoutUpiId || 'priyapatel@okaxis'}
+                  </span>
+                </span>
+                <span className="text-slate-400 hidden sm:inline">&bull;</span>
+                <span className="font-semibold text-emerald-200 whitespace-nowrap">
+                  0% Platform Commission
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <Link
               href="/sell"
-              className="py-2.5 sm:py-3 px-4 sm:px-5 bg-gradient-to-r from-[#0755C9] to-[#0645A5] hover:from-[#0645A5] hover:to-[#053887] text-white font-black text-xs rounded-xl shadow-lg shadow-[#0755C9]/25 flex items-center gap-2 transition-all hover:scale-105 cursor-pointer"
+              className="h-10 px-4 sm:px-5 bg-gradient-to-r from-[#0755C9] to-[#0645A5] hover:from-[#0645A5] hover:to-[#053887] text-white font-black text-xs rounded-xl shadow-lg shadow-[#0755C9]/25 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all hover:scale-[1.02] cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4 text-[#172033] dark:text-white" />
-              <span>+ Post New Product</span>
+              <PlusCircle className="w-4 h-4 text-white shrink-0" />
+              <span>Post New Product</span>
             </Link>
 
             <button
               type="button"
               onClick={handlePreviewAsBuyer}
-              className="py-2.5 sm:py-3 px-3.5 sm:px-4 bg-slate-50/90 dark:bg-zinc-900/90 hover:bg-[#EEF5FF] dark:hover:bg-zinc-800 text-[#0645A5] dark:text-[#4C8DF6] font-bold text-xs rounded-xl border border-[#0755C9]/30 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="h-10 px-3.5 sm:px-4 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl border border-white/25 transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Eye className="w-3.5 h-3.5 text-[#0645A5] dark:text-[#4C8DF6]" />
+              <Eye className="w-3.5 h-3.5 text-sky-200 shrink-0" />
               <span>View as Buyer</span>
             </button>
           </div>
         </div>
 
-        {/* Merchant Metrics in Gold & Black */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 mt-5 pt-5 border-t border-[#E3E8F0] dark:border-zinc-800">
-          <div className="p-3 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/20">
-            <span className="text-[10px] font-bold text-[#526075] dark:text-zinc-400 uppercase block">Active Products</span>
-            <div className="text-base sm:text-lg font-black text-[#172033] dark:text-white mt-0.5">{myListings.length} Products</div>
-            <span className="text-[10px] text-[#0645A5] dark:text-[#4C8DF6] font-semibold truncate block">
+        {/* Merchant Metrics — 4 evenly sized cards with strong contrast in both themes */}
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-white/15 items-stretch">
+          <div className="h-full p-3.5 sm:p-4 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/25 flex flex-col justify-between gap-1.5 min-w-0">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide block">
+              Active Products
+            </span>
+            <div className="text-lg sm:text-xl font-black text-[#172033] dark:text-white leading-tight">
+              {myListings.length} Products
+            </div>
+            <span className="text-[11px] text-[#0645A5] dark:text-sky-300 font-semibold leading-snug">
               {myListings.length > 0 ? `${myListings.filter(l => (l.verificationStatus || 'APPROVED') === 'APPROVED').length} Approved & Live` : 'No items yet'}
             </span>
           </div>
 
-          <div className="p-3 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/20">
-            <span className="text-[10px] font-bold text-[#526075] dark:text-zinc-400 uppercase block">Product Views</span>
-            <div className="text-base sm:text-lg font-black text-[#0645A5] dark:text-[#4C8DF6] mt-0.5">
+          <div className="h-full p-3.5 sm:p-4 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/25 flex flex-col justify-between gap-1.5 min-w-0">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide block">
+              Product Views
+            </span>
+            <div className="text-lg sm:text-xl font-black text-[#0645A5] dark:text-sky-300 leading-tight">
               {myListings.reduce((acc, l) => acc + (l.views || 0), 0)} Views
             </div>
-            <span className="text-[10px] text-[#526075] dark:text-zinc-400 font-semibold truncate block">
+            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold leading-snug">
               {myListings.length > 0 ? 'Active Inquiries' : 'No views'}
             </span>
           </div>
 
-          <div className="p-3 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/20">
-            <span className="text-[10px] font-bold text-[#526075] dark:text-zinc-400 uppercase block">Escrow Balance</span>
-            <div className="text-base sm:text-lg font-black text-teal-600 dark:text-emerald-400 mt-0.5 font-mono">
+          <div className="h-full p-3.5 sm:p-4 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/25 flex flex-col justify-between gap-1.5 min-w-0">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide block">
+              Escrow Balance
+            </span>
+            <div className="text-lg sm:text-xl font-black text-emerald-700 dark:text-emerald-300 leading-tight font-mono">
               ₹{myListings.length > 0 ? (myListings[0].price * 0.9).toLocaleString('en-IN') : '0.00'}
             </div>
-            <span className="text-[10px] text-[#526075] dark:text-zinc-400 font-semibold truncate block">Auto-released on delivery</span>
+            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold leading-snug">
+              Auto-released on delivery
+            </span>
           </div>
 
-          <div className="p-3 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/20">
-            <span className="text-[10px] font-bold text-[#526075] dark:text-zinc-400 uppercase block">Buyer Negotiations</span>
-            <div className="text-base sm:text-lg font-black text-[#0645A5] dark:text-[#4C8DF6] mt-0.5 font-mono">
+          <div className="h-full p-3.5 sm:p-4 bg-[#F7F9FC] dark:bg-[#141724] rounded-2xl border border-[#0755C9]/25 flex flex-col justify-between gap-1.5 min-w-0">
+            <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide block">
+              Buyer Negotiations
+            </span>
+            <div className="text-lg sm:text-xl font-black text-[#0645A5] dark:text-sky-300 leading-tight font-mono">
               {myListings.length > 0 ? '1 Pending' : '0 Pending'}
             </div>
-            <span className="text-[10px] text-[#0645A5] dark:text-[#4C8DF6] font-semibold truncate block">
+            <span className="text-[11px] text-[#0645A5] dark:text-sky-300 font-semibold leading-snug">
               {myListings.length > 0 ? 'Review offer below' : 'No pending offers'}
             </span>
           </div>
