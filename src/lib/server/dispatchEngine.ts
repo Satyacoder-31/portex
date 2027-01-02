@@ -16,39 +16,210 @@ export interface MatchedDriverCandidate {
   score: number;
 }
 
+export interface DriverCompatibilityResult {
+  eligible: boolean;
+  vehicle: DriverVehicleRecord | null;
+  needsVehicleSwitch: boolean;
+  reason?: string;
+}
+
+const VEHICLE_SHORT_LABELS: Record<string, string> = {
+  TWO_WHEELER: '2-Wheeler',
+  THREE_WHEELER_AUTO: '3-Wheeler Auto',
+  ELECTRIC_CARGO: 'Electric Cargo 3W',
+  TATA_ACE_MINI_TRUCK: 'Tata Ace',
+  PICKUP_8FT: 'Pickup 8ft',
+  TEMPO_CLOSED: 'Closed Container 9ft',
+  EICHER_14FT: 'Eicher 14ft Truck',
+};
+
+function getShortVehicleLabel(type?: string): string {
+  if (!type) return 'Unknown Vehicle';
+  return VEHICLE_SHORT_LABELS[type] || type.replace(/_/g, ' ');
+}
+
+function getSortedCargoDims(delivery: PlatformDeliveryRecord): number[] {
+  return delivery.lengthCm && delivery.widthCm && delivery.heightCm
+    ? [delivery.lengthCm, delivery.widthCm, delivery.heightCm].sort((a, b) => b - a)
+    : (() => {
+        const parsed = parseDimensionsCm(delivery.dimensions);
+        return [parsed.lengthCm, parsed.widthCm, parsed.heightCm].sort((a, b) => b - a);
+      })();
+}
+
+function vehicleFitsCargo(veh: DriverVehicleRecord, delivery: PlatformDeliveryRecord, cargoDims: number[]): 'OK' | 'TYPE' | 'WEIGHT' | 'DIMS' {
+  if (veh.vehicleType !== delivery.vehicleType) return 'TYPE';
+  if (veh.maxPayloadKg < delivery.packageWeightKg) return 'WEIGHT';
+  const vSorted = [veh.maxLengthCm || 150, veh.maxWidthCm || 120, veh.maxHeightCm || 120].sort(
+    (a, b) => b - a
+  );
+  if (cargoDims[0] > vSorted[0] || cargoDims[1] > vSorted[1] || cargoDims[2] > vSorted[2]) {
+    return 'DIMS';
+  }
+  return 'OK';
+}
+
+export function getDriverCompatibility(
+  driver: DriverPartnerRecord | null,
+  delivery: PlatformDeliveryRecord,
+  options?: { hasActiveTrip?: boolean; preferredVehicleId?: string }
+): DriverCompatibilityResult {
+  if (!driver) {
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason: 'Sign in with a verified driver account to accept rides.',
+    };
+  }
+
+  const claimableStages = ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'];
+  if (delivery.driverId || !claimableStages.includes(delivery.status)) {
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason:
+        delivery.status === 'DELIVERED'
+          ? 'Delivery already completed.'
+          : delivery.status === 'CANCELLED'
+          ? 'Delivery was cancelled.'
+          : 'Booking already assigned to another driver.',
+    };
+  }
+
+  if (driver.kycStatus !== 'APPROVED') {
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason: `Driver KYC is ${driver.kycStatus}. Admin approval required.`,
+    };
+  }
+
+  if (!driver.isOnline || !driver.isOnDuty) {
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason: 'Switch Online & On-Duty to accept rides.',
+    };
+  }
+
+  if (options?.hasActiveTrip) {
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason: 'Complete your active trip first.',
+    };
+  }
+
+  const allVehicles = driver.vehicles || [];
+  const approvedVehicles = allVehicles.filter(v => v.kycStatus === 'APPROVED');
+  if (approvedVehicles.length === 0) {
+    const pendingSameType = allVehicles.find(v => v.vehicleType === delivery.vehicleType);
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason: pendingSameType
+        ? `Your ${getShortVehicleLabel(pendingSameType.vehicleType)} KYC is ${pendingSameType.kycStatus}.`
+        : 'No admin-approved vehicle registered on your profile.',
+    };
+  }
+
+  const cargoDims = getSortedCargoDims(delivery);
+  const sortedApproved = [...approvedVehicles].sort((a, b) => {
+    if (options?.preferredVehicleId) {
+      if (a.id === options.preferredVehicleId) return -1;
+      if (b.id === options.preferredVehicleId) return 1;
+    }
+    const aActive = a.id === driver.activeVehicleId ? 0 : 1;
+    const bActive = b.id === driver.activeVehicleId ? 0 : 1;
+    return aActive - bActive;
+  });
+
+  for (const veh of sortedApproved) {
+    if (vehicleFitsCargo(veh, delivery, cargoDims) === 'OK') {
+      return {
+        eligible: true,
+        vehicle: veh,
+        needsVehicleSwitch: veh.id !== driver.activeVehicleId,
+      };
+    }
+  }
+
+  // Provide the most specific incompatibility reason
+  const reqLabel = getShortVehicleLabel(delivery.vehicleType);
+  const approvedSameType = approvedVehicles.find(v => v.vehicleType === delivery.vehicleType);
+  if (approvedSameType) {
+    const fit = vehicleFitsCargo(approvedSameType, delivery, cargoDims);
+    if (fit === 'WEIGHT') {
+      return {
+        eligible: false,
+        vehicle: null,
+        needsVehicleSwitch: false,
+        reason: `Cargo ${delivery.packageWeightKg}kg exceeds your ${approvedSameType.maxPayloadKg}kg limit.`,
+      };
+    }
+    if (fit === 'DIMS') {
+      return {
+        eligible: false,
+        vehicle: null,
+        needsVehicleSwitch: false,
+        reason: `Cargo size (${delivery.dimensions}) exceeds your vehicle bay.`,
+      };
+    }
+  }
+
+  const unapprovedSameType = allVehicles.find(
+    v => v.vehicleType === delivery.vehicleType && v.kycStatus !== 'APPROVED'
+  );
+  if (unapprovedSameType) {
+    return {
+      eligible: false,
+      vehicle: null,
+      needsVehicleSwitch: false,
+      reason: `Your ${reqLabel} is awaiting approval (${unapprovedSameType.kycStatus}).`,
+    };
+  }
+
+  const activeVeh = approvedVehicles.find(v => v.id === driver.activeVehicleId) || approvedVehicles[0];
+  return {
+    eligible: false,
+    vehicle: null,
+    needsVehicleSwitch: false,
+    reason: `Requires ${reqLabel} (your vehicle: ${getShortVehicleLabel(activeVeh?.vehicleType || driver.vehicleType)}).`,
+  };
+}
+
 export function findEligibleVehicleForDriver(
   driver: DriverPartnerRecord,
-  delivery: PlatformDeliveryRecord
+  delivery: PlatformDeliveryRecord,
+  preferredVehicleId?: string
 ): DriverVehicleRecord | null {
   if (driver.kycStatus !== 'APPROVED') return null;
   const approvedVehicles = (driver.vehicles || []).filter(v => v.kycStatus === 'APPROVED');
   if (approvedVehicles.length === 0) return null;
 
-  const cargoDims =
-    delivery.lengthCm && delivery.widthCm && delivery.heightCm
-      ? [delivery.lengthCm, delivery.widthCm, delivery.heightCm].sort((a, b) => b - a)
-      : (() => {
-          const parsed = parseDimensionsCm(delivery.dimensions);
-          return [parsed.lengthCm, parsed.widthCm, parsed.heightCm].sort((a, b) => b - a);
-        })();
+  const cargoDims = getSortedCargoDims(delivery);
 
-  // Prioritize driver's active vehicle first, otherwise any approved matching vehicle on driver profile
+  // Prioritize preferred or driver's active vehicle first, otherwise any approved matching vehicle on driver profile
   const sortedCandidates = [...approvedVehicles].sort((a, b) => {
+    if (preferredVehicleId) {
+      if (a.id === preferredVehicleId) return -1;
+      if (b.id === preferredVehicleId) return 1;
+    }
     const aActive = a.id === driver.activeVehicleId ? 0 : 1;
     const bActive = b.id === driver.activeVehicleId ? 0 : 1;
     return aActive - bActive;
   });
 
   for (const veh of sortedCandidates) {
-    if (veh.vehicleType !== delivery.vehicleType) continue;
-    if (veh.maxPayloadKg < delivery.packageWeightKg) continue;
-    const vSorted = [veh.maxLengthCm || 150, veh.maxWidthCm || 120, veh.maxHeightCm || 120].sort(
-      (a, b) => b - a
-    );
-    if (cargoDims[0] > vSorted[0] || cargoDims[1] > vSorted[1] || cargoDims[2] > vSorted[2]) {
-      continue;
+    if (vehicleFitsCargo(veh, delivery, cargoDims) === 'OK') {
+      return veh;
     }
-    return veh;
   }
   return null;
 }
@@ -241,10 +412,11 @@ export function respondToDeliveryOffer(params: {
   driverUserId: string;
   decision: 'ACCEPT' | 'REJECT';
   offerId?: string;
+  vehicleId?: string;
 }):
   | { success: true; delivery: PlatformDeliveryRecord; message: string }
   | { success: false; status: number; error: string } {
-  const { deliveryId, driverUserId, decision, offerId } = params;
+  const { deliveryId, driverUserId, decision, offerId, vehicleId } = params;
   const nowIso = new Date().toISOString();
 
   const result = mutatePlatformDb<{
@@ -313,15 +485,6 @@ export function respondToDeliveryOffer(params: {
       return { success: false, status: 400, error: 'Switch Online & On-Duty before accepting deliveries.' };
     }
 
-    const eligibleVehicle = findEligibleVehicleForDriver(driver, del);
-    if (!eligibleVehicle) {
-      return {
-        success: false,
-        status: 403,
-        error: `No admin-approved ${del.vehicleType} vehicle on your account fits ${del.packageWeightKg}kg / ${del.dimensions}.`,
-      };
-    }
-
     // Ensure driver doesn't exceed concurrent active trip limit
     const activeCount = db.deliveries.filter(
       d =>
@@ -350,6 +513,26 @@ export function respondToDeliveryOffer(params: {
       };
     }
 
+    const compat = getDriverCompatibility(driver, del, {
+      hasActiveTrip: false,
+      preferredVehicleId: vehicleId,
+    });
+    const eligibleVehicle =
+      compat.eligible && compat.vehicle
+        ? vehicleId && compat.vehicle.id !== vehicleId
+          ? null
+          : compat.vehicle
+        : null;
+    if (!eligibleVehicle) {
+      return {
+        success: false,
+        status: 403,
+        error:
+          compat.reason ||
+          `No admin-approved ${del.vehicleType} vehicle on your account fits ${del.packageWeightKg}kg / ${del.dimensions}.`,
+      };
+    }
+
     if (offer && new Date(offer.expiresAt).getTime() < Date.now()) {
       offer.status = 'EXPIRED';
       offer.respondedAt = nowIso;
@@ -358,6 +541,19 @@ export function respondToDeliveryOffer(params: {
         status: 410,
         error: 'Dispatch request expired.',
       };
+    }
+
+    // Atomically activate the matched approved vehicle on the driver profile if needed
+    if (driver.activeVehicleId !== eligibleVehicle.id) {
+      driver.activeVehicleId = eligibleVehicle.id;
+      driver.vehicleType = eligibleVehicle.vehicleType;
+      driver.vehicleModel = eligibleVehicle.vehicleModel;
+      driver.vehicleRegNumber = eligibleVehicle.regNumber;
+      driver.maxPayloadKg = eligibleVehicle.maxPayloadKg;
+      for (const v of driver.vehicles || []) {
+        v.isActive = v.id === eligibleVehicle.id;
+      }
+      driver.updatedAt = nowIso;
     }
 
     // Atomic assignment using matched verified vehicle
@@ -408,7 +604,13 @@ export function respondToDeliveryOffer(params: {
 
   if (result.rejectedAndShouldReassign) {
     dispatchDeliveryToDrivers(deliveryId, { expandRadius: true });
-    return { success: true, delivery: result.delivery, message: 'Offer declined and reassigned.' };
+    publishRealtimeEvent({
+      type: 'delivery:update',
+      targetUserId: result.delivery.customerId,
+      entityId: result.delivery.id,
+      payload: { deliveryId: result.delivery.id, status: result.delivery.status },
+    });
+    return { success: true, delivery: result.delivery, message: 'Offer declined and returned to eligible driver pool.' };
   }
 
   publishRealtimeEvent({

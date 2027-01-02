@@ -3305,3 +3305,275 @@ test('Ola Maps client retries with fresh token on 401 and avoids dead Vercel ori
     else process.env.OLA_MAPS_API_KEY = prevApiKey;
   }
 });
+
+test('Driver Accept Ride & Vehicle Compatibility: distinct vehicle drivers, switchVehicle, atomic accept, reject pool return & active-trip block', async () => {
+  const { POST: deliveriesPost, PATCH: deliveriesPatch } = await import('@/app/api/deliveries/route');
+  const { GET: dispatchGet, POST: dispatchPost } = await import('@/app/api/dispatch/route');
+
+  const nowIso = new Date().toISOString();
+  const suffix = Date.now().toString(36);
+  const custId = `usr_acc_cust_${suffix}`;
+  const bikeDriverId = `usr_acc_bike_${suffix}`;
+  const aceDriverId = `usr_acc_ace_${suffix}`;
+  const multiDriverId = `usr_acc_multi_${suffix}`;
+
+  const mkVehicle = (
+    id: string,
+    driverId: string,
+    vehicleType: 'TWO_WHEELER' | 'TATA_ACE_MINI_TRUCK',
+    reg: string,
+    maxPayloadKg: number,
+    kycStatus: 'APPROVED' | 'PENDING_REVIEW',
+    isActive: boolean
+  ) => ({
+    id,
+    driverId,
+    vehicleType,
+    vehicleModel: vehicleType === 'TWO_WHEELER' ? 'Hero Cargo EV' : 'Tata Ace Gold',
+    regNumber: reg,
+    maxPayloadKg,
+    maxLengthCm: vehicleType === 'TWO_WHEELER' ? 60 : 240,
+    maxWidthCm: vehicleType === 'TWO_WHEELER' ? 50 : 150,
+    maxHeightCm: vehicleType === 'TWO_WHEELER' ? 50 : 150,
+    dimensionsLabel: vehicleType === 'TWO_WHEELER' ? '60x50x50 cm' : '7.2ft bed',
+    vehiclePhotos: [],
+    rcNumber: `RC_${reg}`,
+    insuranceNumber: 'INS_OK',
+    fitnessCertNo: 'FIT_OK',
+    pollutionCertNo: 'PUC_OK',
+    kycStatus,
+    isActive,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  mutatePlatformDb(db => {
+    const mkUser = (id: string, name: string, role: 'BUYER' | 'DRIVER') => ({
+      id,
+      email: `${id}@portex.test`,
+      phone: `+91 96${Math.floor(10000000 + Math.random() * 89999999)}`,
+      fullName: name,
+      passwordHash: db.users[0].passwordHash,
+      avatarUrl: '',
+      role,
+      enabledRoles: [role],
+      city: 'Lucknow',
+      isVerified: true,
+      phoneVerified: true,
+      emailVerified: true,
+      tokenVersion: 1,
+      twoFactorEnabled: false,
+      walletBalance: 1000,
+      loyaltyPoints: 0,
+      referralCode: `RF_${id.slice(-5)}`,
+      isSuspended: false,
+      notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+      createdAt: nowIso,
+    });
+    const mkDrv = (userId: string, name: string, vehicles: ReturnType<typeof mkVehicle>[]) => ({
+      id: `drv_${userId}`,
+      userId,
+      fullName: name,
+      phone: `+91 95${Math.floor(10000000 + Math.random() * 89999999)}`,
+      email: `${userId}@portex.test`,
+      avatarUrl: '',
+      isOnline: true,
+      isOnDuty: true,
+      currentLat: 26.847,
+      currentLng: 80.947,
+      currentHeading: 0,
+      currentSpeedKmph: 0,
+      rating: 4.9,
+      totalTrips: 3,
+      kycStatus: 'APPROVED' as const,
+      vehicleType: vehicles[0].vehicleType,
+      vehicleModel: vehicles[0].vehicleModel,
+      vehicleRegNumber: vehicles[0].regNumber,
+      maxPayloadKg: vehicles[0].maxPayloadKg,
+      activeVehicleId: vehicles[0].id,
+      vehicles,
+      aadhaarMasked: 'XXXX-XXXX-4321',
+      panNumber: 'ABCDE5678G',
+      drivingLicense: 'UP32-ACC-DL',
+      rcNumber: vehicles[0].rcNumber,
+      insuranceNumber: 'INS_OK',
+      fitnessCertNo: 'FIT_OK',
+      pollutionCertNo: 'PUC_OK',
+      bankAccountNo: '9876543210',
+      bankIfsc: 'SBIN0001234',
+      emergencyContact: '+91 90000 00009',
+      preferredArea: 'Lucknow',
+      totalEarnings: 0,
+      incentivesEarned: 0,
+      commissionPaid: 0,
+      updatedAt: nowIso,
+    });
+
+    db.users.push(
+      mkUser(custId, 'Accept Test Customer', 'BUYER'),
+      mkUser(bikeDriverId, 'Bike Only Driver', 'DRIVER'),
+      mkUser(aceDriverId, 'Tata Ace Driver', 'DRIVER'),
+      mkUser(multiDriverId, 'Multi Vehicle Driver', 'DRIVER')
+    );
+    db.drivers.push(
+      mkDrv(bikeDriverId, 'Bike Only Driver', [
+        mkVehicle(`v_bike_${suffix}`, bikeDriverId, 'TWO_WHEELER', `UP32BK${suffix.slice(-2).toUpperCase()}`, 20, 'APPROVED', true),
+      ]),
+      mkDrv(aceDriverId, 'Tata Ace Driver', [
+        mkVehicle(`v_ace_${suffix}`, aceDriverId, 'TATA_ACE_MINI_TRUCK', `UP32AC${suffix.slice(-2).toUpperCase()}`, 750, 'APPROVED', true),
+      ]),
+      mkDrv(multiDriverId, 'Multi Vehicle Driver', [
+        mkVehicle(`v_mb_${suffix}`, multiDriverId, 'TWO_WHEELER', `UP32MB${suffix.slice(-2).toUpperCase()}`, 20, 'APPROVED', true),
+        mkVehicle(`v_ma_${suffix}`, multiDriverId, 'TATA_ACE_MINI_TRUCK', `UP32MA${suffix.slice(-2).toUpperCase()}`, 750, 'APPROVED', false),
+        mkVehicle(`v_mp_${suffix}`, multiDriverId, 'TATA_ACE_MINI_TRUCK', `UP32MP${suffix.slice(-2).toUpperCase()}`, 750, 'PENDING_REVIEW', false),
+      ])
+    );
+  });
+
+  const dbNow = readPlatformDb();
+  const cust = dbNow.users.find(u => u.id === custId)!;
+  const bikeDrv = dbNow.users.find(u => u.id === bikeDriverId)!;
+  const aceDrv = dbNow.users.find(u => u.id === aceDriverId)!;
+  const multiDrv = dbNow.users.find(u => u.id === multiDriverId)!;
+  const h = (u: typeof cust) => ({
+    'Content-Type': 'application/json',
+    cookie: `portex_session=${createSessionForUser(u).signedToken}`,
+  });
+
+  // Create one Tata Ace delivery (200kg) and one 2-Wheeler delivery (4kg)
+  const aceDelRes = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers: h(cust),
+      body: JSON.stringify({
+        pickup: { address: 'Hazratganj, Lucknow', lat: 26.8467, lng: 80.9462 },
+        drop: { address: 'Transport Nagar, Lucknow', lat: 26.7745, lng: 80.892 },
+        vehicleType: 'TATA_ACE_MINI_TRUCK',
+        weightKg: 200,
+        packageType: 'Office Furniture Batch',
+        paymentMethod: 'CASH_ON_DELIVERY',
+      }),
+    })
+  );
+  assert.equal(aceDelRes.status, 201);
+  const aceDel = (await aceDelRes.json()).booking;
+
+  const bikeDelRes = await deliveriesPost(
+    new Request('http://localhost/api/deliveries', {
+      method: 'POST',
+      headers: h(cust),
+      body: JSON.stringify({
+        pickup: { address: 'Aliganj, Lucknow', lat: 26.8854, lng: 80.9452 },
+        drop: { address: 'Gomti Nagar, Lucknow', lat: 26.8505, lng: 81.0065 },
+        vehicleType: 'TWO_WHEELER',
+        weightKg: 4,
+        packageType: 'Document Envelope',
+        paymentMethod: 'CASH_ON_DELIVERY',
+      }),
+    })
+  );
+  assert.equal(bikeDelRes.status, 201);
+  const bikeDel = (await bikeDelRes.json()).booking;
+
+  // Bike-only driver checks All Fleet: sees Tata Ace job as incompatible WITH explicit reason
+  const bikeRadar = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(bikeDrv) }))).json();
+  const aceOnBikeAll = bikeRadar.allFleetRadarJobs.find((j: any) => j.id === aceDel.id);
+  assert.ok(aceOnBikeAll, 'All Fleet includes unassigned Tata Ace job for transparency');
+  assert.equal(aceOnBikeAll.compatibility.eligible, false);
+  assert.match(aceOnBikeAll.compatibility.reason, /Requires Tata Ace/i);
+  assert.match(aceOnBikeAll.compatibility.reason, /2-Wheeler/i);
+
+  // Bike-only driver cannot accept Tata Ace job (403 with exact reason)
+  const bikeTryAce = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(bikeDrv),
+      body: JSON.stringify({ action: 'respond', deliveryId: aceDel.id, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(bikeTryAce.status, 403);
+  assert.match((await bikeTryAce.json()).error, /Requires Tata Ace/i);
+
+  // Multi-vehicle driver (active = TWO_WHEELER) sees Tata Ace job as eligible with needsVehicleSwitch: true
+  const multiRadar = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(multiDrv) }))).json();
+  const aceOnMulti = multiRadar.openRadarJobs.find((j: any) => j.id === aceDel.id);
+  assert.ok(aceOnMulti, 'Multi-vehicle driver with approved Tata Ace receives job');
+  assert.equal(aceOnMulti.compatibility.eligible, true);
+  assert.equal(aceOnMulti.compatibility.needsVehicleSwitch, true);
+  assert.equal(aceOnMulti.compatibility.matchingVehicleId, `v_ma_${suffix}`);
+
+  // switchVehicle rejects unapproved PENDING_REVIEW vehicle with 403
+  const badSwitch = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(multiDrv),
+      body: JSON.stringify({ action: 'switchVehicle', vehicleId: `v_mp_${suffix}` }),
+    })
+  );
+  assert.equal(badSwitch.status, 403);
+
+  // Tata Ace driver rejects aceDel -> returned to pool (still visible to multiDrv, excluded from aceDrv)
+  const aceReject = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(aceDrv),
+      body: JSON.stringify({ action: 'respond', deliveryId: aceDel.id, decision: 'REJECT' }),
+    })
+  );
+  assert.equal(aceReject.status, 200);
+  const aceAfterRej = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(aceDrv) }))).json();
+  assert.equal(aceAfterRej.openRadarJobs.some((j: any) => j.id === aceDel.id), false);
+
+  // Multi-vehicle driver atomically switches to approved Tata Ace and accepts aceDel
+  const multiAccept = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(multiDrv),
+      body: JSON.stringify({
+        action: 'respond',
+        deliveryId: aceDel.id,
+        decision: 'ACCEPT',
+        vehicleId: `v_ma_${suffix}`,
+      }),
+    })
+  );
+  assert.equal(multiAccept.status, 200);
+  const acceptedJson = await multiAccept.json();
+  assert.equal(acceptedJson.delivery.status, 'DRIVER_ASSIGNED');
+  assert.equal(acceptedJson.delivery.driverId, multiDriverId);
+  assert.equal(acceptedJson.delivery.driverVehicleId, `v_ma_${suffix}`);
+
+  // Duplicate acceptance by bike driver or ace driver is blocked with 409
+  const dupAccept = await dispatchPost(
+    new Request('http://localhost/api/dispatch', {
+      method: 'POST',
+      headers: h(aceDrv),
+      body: JSON.stringify({ action: 'respond', deliveryId: aceDel.id, decision: 'ACCEPT' }),
+    })
+  );
+  assert.equal(dupAccept.status, 409);
+
+  // Assigned job must NOT appear in any driver's open or all-fleet radar
+  const multiAfterAccept = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(multiDrv) }))).json();
+  assert.equal(multiAfterAccept.openRadarJobs.some((j: any) => j.id === aceDel.id), false);
+  assert.equal(multiAfterAccept.allFleetRadarJobs.some((j: any) => j.id === aceDel.id), false);
+
+  // Multi driver now has an active trip -> bikeDel reports explicit active-trip reason
+  const bikeOnBusyMulti = multiAfterAccept.allFleetRadarJobs.find((j: any) => j.id === bikeDel.id);
+  assert.ok(bikeOnBusyMulti);
+  assert.equal(bikeOnBusyMulti.compatibility.eligible, false);
+  assert.match(bikeOnBusyMulti.compatibility.reason, /Complete your active trip first/i);
+
+  // Cancel bikeDel -> must vanish from radar completely
+  const cancelBike = await deliveriesPatch(
+    new Request('http://localhost/api/deliveries', {
+      method: 'PATCH',
+      headers: h(cust),
+      body: JSON.stringify({ id: bikeDel.id, action: 'cancel', reason: 'No longer needed' }),
+    })
+  );
+  assert.equal(cancelBike.status, 200);
+  const bikeAfterCancel = await (await dispatchGet(new Request('http://localhost/api/dispatch', { headers: h(bikeDrv) }))).json();
+  assert.equal(bikeAfterCancel.openRadarJobs.some((j: any) => j.id === bikeDel.id), false);
+  assert.equal(bikeAfterCancel.allFleetRadarJobs.some((j: any) => j.id === bikeDel.id), false);
+});

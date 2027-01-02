@@ -293,7 +293,12 @@ export default function DriverDashboardPage() {
     ['BOOKING_CREATED', 'CONFIRMED', 'SEARCHING_FOR_DRIVER'].includes(d.status) && !d.driverId;
 
   const myVehicleRadarJobs = isDriverOnline
-    ? radarJobs.filter(d => isClaimableRadarBooking(d) && isVehicleMatched(d.vehicleType, driverVehicleType))
+    ? radarJobs.filter(d =>
+        isClaimableRadarBooking(d) &&
+        (typeof d.compatibility?.eligible === 'boolean'
+          ? d.compatibility.eligible
+          : isVehicleMatched(d.vehicleType, driverVehicleType))
+      )
     : [];
 
   const allFleetRadarJobs = isDriverOnline
@@ -430,26 +435,16 @@ export default function DriverDashboardPage() {
     if (processingJobId) return;
     setProcessingJobId(jobId);
     try {
-      if (switchToVehicleId) {
-        const swRes = await fetch('/api/dispatch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'switchVehicle', vehicleId: switchToVehicleId }),
-        });
-        const swData = await swRes.json().catch(() => ({}));
-        if (!swRes.ok || !swData.success) {
-          showToast(swData.error || 'Could not switch to matching vehicle.');
-          return;
-        }
-        if (swData.driver?.vehicleType) {
-          setDriverVehicleType(swData.driver.vehicleType, { silent: true });
-        }
-      }
-
       const res = await fetch('/api/dispatch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'respond', deliveryId: jobId, decision: 'ACCEPT', offerId }),
+        body: JSON.stringify({
+          action: 'respond',
+          deliveryId: jobId,
+          decision: 'ACCEPT',
+          offerId,
+          ...(switchToVehicleId ? { vehicleId: switchToVehicleId } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
@@ -458,6 +453,9 @@ export default function DriverDashboardPage() {
         return;
       }
 
+      if (data.delivery?.vehicleType && switchToVehicleId) {
+        setDriverVehicleType(data.delivery.vehicleType, { silent: true });
+      }
       setRadarJobs(prev => prev.filter(j => j.id !== jobId));
       setAllFleetJobs(prev => prev.filter(j => j.id !== jobId));
       setDispatchOffers(prev => prev.filter(o => o.deliveryId !== jobId));
@@ -467,9 +465,10 @@ export default function DriverDashboardPage() {
           return [data.delivery, ...without];
         });
       }
+      setDashboardQueueTab('in_progress');
       setActiveTab('trips');
       confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
-      showToast(data.message || 'Ride claimed atomically! Proceed to pickup.');
+      showToast(data.message || 'Ride accepted! Moved to In Progress.');
       await loadDriverWorkspace({ silent: true, force: true });
     } catch {
       showToast('Network error claiming delivery.');
@@ -839,22 +838,29 @@ export default function DriverDashboardPage() {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {isIncomingMatched && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {isIncomingMatched && !activeTrip ? (
                     <button
                       type="button"
+                      disabled={Boolean(processingJobId)}
                       onClick={() => handleAcceptJob(incomingJob.id)}
-                      className="py-2.5 px-5 bg-[#0755C9] hover:bg-[#0645A5] text-white font-black text-xs rounded-full cursor-pointer"
+                      className="py-2.5 px-5 bg-[#16A36A] hover:bg-emerald-500 disabled:opacity-60 text-[#172033] font-black text-xs rounded-full cursor-pointer"
                     >
-                      ACCEPT (₹{incomingJob.fareAmount})
+                      Accept Ride (₹{incomingJob.fareAmount})
                     </button>
+                  ) : (
+                    <span className="text-[11px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-3 py-1.5 rounded-full">
+                      {activeTrip
+                        ? 'Complete your active trip first.'
+                        : `Requires ${reqVehicleName} (your vehicle: ${getVehicleDisplayName(driverVehicleType)})`}
+                    </span>
                   )}
                   <button
                     type="button"
                     onClick={rejectIncomingJob}
                     className="py-2.5 px-4 bg-[#1A2D4D] hover:bg-[#1E314D] text-[#B7C2D0] font-bold text-xs rounded-full cursor-pointer"
                   >
-                    Decline
+                    Reject
                   </button>
                 </div>
               </div>
@@ -1393,11 +1399,35 @@ export default function DriverDashboardPage() {
                       </thead>
                       <tbody className="divide-y divide-[#1E314D]/60">
                         {queueJobs.map(job => {
-                          const isJobMatched = isVehicleMatched(job.vehicleType, driverVehicleType);
                           const reqVehicleName = getVehicleDisplayName(job.vehicleType);
+                          const myVehicleLabel = getVehicleDisplayName(driverVehicleType);
                           const matchingApprovedVehicle = (serverDriver?.vehicles || []).find(
-                            (v: any) => v.kycStatus === 'APPROVED' && v.vehicleType === job.vehicleType
+                            (v: any) =>
+                              v.kycStatus === 'APPROVED' &&
+                              v.vehicleType === job.vehicleType &&
+                              (Number(v.maxPayloadKg) || 0) >= (Number(job.packageWeightKg) || 0)
                           );
+                          const isJobMatched = isVehicleMatched(job.vehicleType, driverVehicleType);
+                          const compat = job.compatibility;
+                          const isEligibleToAccept =
+                            typeof compat?.eligible === 'boolean'
+                              ? compat.eligible
+                              : Boolean(!activeTrip && (isJobMatched || matchingApprovedVehicle));
+                          const needsSwitch =
+                            typeof compat?.needsVehicleSwitch === 'boolean'
+                              ? compat.needsVehicleSwitch
+                              : Boolean(!isJobMatched && matchingApprovedVehicle);
+                          const switchVehicleId = compat?.matchingVehicleId || matchingApprovedVehicle?.id;
+                          const switchVehicleModel =
+                            compat?.matchingVehicleModel || matchingApprovedVehicle?.vehicleModel || '';
+                          const incompatibleReason =
+                            compat?.reason ||
+                            (activeTrip
+                              ? 'Complete your active trip first.'
+                              : !isJobMatched
+                              ? `Requires ${reqVehicleName} (your vehicle: ${myVehicleLabel}).`
+                              : 'Vehicle is not eligible for this cargo.');
+                          const isClaimable = isClaimableRadarBooking(job);
                           const offerId = dispatchOffers.find(o => o.deliveryId === job.id)?.id;
                           const isBusy = processingJobId === job.id;
                           const isMapSelected = selectedMapJob?.id === job.id;
@@ -1423,46 +1453,76 @@ export default function DriverDashboardPage() {
                               <td className="py-3 pr-3 font-black text-[#16A36A] whitespace-nowrap">
                                 ₹{Math.round(job.pricing?.driverEarning || job.pricing?.totalAmount || 380).toLocaleString('en-IN')}
                               </td>
-                              <td className="py-3 pr-3 whitespace-nowrap">
-                                <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-                                  <span className={`w-2 h-2 rounded-full ${isJobMatched ? 'bg-[#16A36A]' : 'bg-[#0755C9]'}`} />
-                                  {isJobMatched ? 'Matched' : 'Other Class'}
+                              <td className="py-3 pr-3">
+                                <span className="inline-flex items-center gap-1.5 font-semibold text-white whitespace-nowrap">
+                                  <span
+                                    className={`w-2 h-2 rounded-full ${
+                                      isEligibleToAccept ? 'bg-[#16A36A]' : 'bg-amber-400'
+                                    }`}
+                                  />
+                                  {isEligibleToAccept
+                                    ? needsSwitch
+                                      ? 'Compatible (Switch)'
+                                      : 'Matched'
+                                    : 'Incompatible'}
                                 </span>
+                                {!isEligibleToAccept && (
+                                  <span className="block text-[10px] text-amber-300 mt-0.5 leading-snug max-w-[200px]">
+                                    {incompatibleReason}
+                                  </span>
+                                )}
                               </td>
                               <td className="py-3 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
-                                <div className="inline-flex items-center gap-1.5">
-                                  {isJobMatched ? (
+                                {isClaimable ? (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    {isEligibleToAccept ? (
+                                      <button
+                                        type="button"
+                                        disabled={Boolean(processingJobId)}
+                                        onClick={() =>
+                                          handleAcceptJob(
+                                            job.id,
+                                            offerId,
+                                            needsSwitch ? switchVehicleId : undefined
+                                          )
+                                        }
+                                        title={
+                                          needsSwitch && switchVehicleModel
+                                            ? `Switches active vehicle to ${switchVehicleModel} and accepts`
+                                            : 'Accept this ride and move to In Progress'
+                                        }
+                                        className={`px-3.5 py-1.5 rounded-full disabled:opacity-60 font-black text-[11px] cursor-pointer shadow-sm whitespace-nowrap ${
+                                          needsSwitch
+                                            ? 'bg-[#0755C9] hover:bg-[#0645A5] text-white'
+                                            : 'bg-[#16A36A] hover:bg-emerald-500 text-[#172033]'
+                                        }`}
+                                      >
+                                        {isBusy ? 'Accepting...' : 'Accept Ride'}
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled
+                                        title={incompatibleReason}
+                                        className="px-3 py-1.5 rounded-full bg-[#1A2D4D]/70 text-amber-300/90 text-[10px] font-bold border border-amber-400/30 cursor-not-allowed whitespace-nowrap"
+                                      >
+                                        Unavailable
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
                                       disabled={Boolean(processingJobId)}
-                                      onClick={() => handleAcceptJob(job.id, offerId)}
-                                      className="px-4 py-1.5 rounded-full bg-[#16A36A] hover:bg-emerald-500 disabled:opacity-60 text-[#172033] font-black text-[11px] uppercase tracking-wide cursor-pointer shadow-sm"
+                                      onClick={() => handleRejectJob(job.id, offerId)}
+                                      className="px-3 py-1.5 rounded-full bg-[#1A2D4D] hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-60 text-[#B7C2D0] font-bold text-[11px] border border-[#1E314D] cursor-pointer"
                                     >
-                                      {isBusy ? 'Claiming...' : 'ACCEPT'}
+                                      {isBusy ? '...' : 'Reject'}
                                     </button>
-                                  ) : matchingApprovedVehicle ? (
-                                    <button
-                                      type="button"
-                                      disabled={Boolean(processingJobId)}
-                                      onClick={() => handleAcceptJob(job.id, offerId, matchingApprovedVehicle.id)}
-                                      className="px-3.5 py-1.5 rounded-full bg-[#0755C9] hover:bg-[#0645A5] disabled:opacity-60 text-white font-black text-[11px] uppercase tracking-wide cursor-pointer"
-                                    >
-                                      {isBusy ? 'Claiming...' : 'SWITCH & ACCEPT'}
-                                    </button>
-                                  ) : (
-                                    <span className="px-2.5 py-1 rounded-full bg-[#1A2D4D] text-[#B7C2D0] text-[10px] font-bold">
-                                      Needs {reqVehicleName.split(' ')[0]}
-                                    </span>
-                                  )}
-                                  <button
-                                    type="button"
-                                    disabled={Boolean(processingJobId)}
-                                    onClick={() => handleRejectJob(job.id, offerId)}
-                                    className="px-3 py-1.5 rounded-full bg-[#1A2D4D] hover:bg-rose-500/20 hover:text-rose-300 disabled:opacity-60 text-[#B7C2D0] font-bold text-[11px] border border-[#1E314D] cursor-pointer"
-                                  >
-                                    {isBusy ? '...' : 'Reject'}
-                                  </button>
-                                </div>
+                                  </div>
+                                ) : (
+                                  <span className="text-[11px] font-semibold text-[#B7C2D0]">
+                                    {getDeliveryStatusLabel(job.status)}
+                                  </span>
+                                )}
                               </td>
                             </tr>
                           );

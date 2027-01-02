@@ -4,6 +4,7 @@ import { sanitizeDeliveryForViewer } from '@/lib/server/deliverySecurity';
 import {
   dispatchDeliveryToDrivers,
   findEligibleVehicleForDriver,
+  getDriverCompatibility,
   respondToDeliveryOffer,
   sweepExpiredDispatchOffers,
 } from '@/lib/server/dispatchEngine';
@@ -64,16 +65,46 @@ export async function GET(request: Request) {
       })
     : [];
 
+  const hasActiveTrip = driver
+    ? db.deliveries.some(
+        d =>
+          d.driverId === driver.userId &&
+          !['DELIVERED', 'CANCELLED', 'DRAFT', 'AWAITING_PAYMENT'].includes(d.status)
+      )
+    : false;
+
+  const enrichWithCompatibility = (d: any) => {
+    const compat =
+      auth.user.role === 'ADMIN' && !driver
+        ? {
+            eligible: false,
+            vehicle: null,
+            needsVehicleSwitch: false,
+            reason: 'Admin preview mode — assign a driver from Admin Console or sign in as a Driver.',
+          }
+        : getDriverCompatibility(driver, d, { hasActiveTrip });
+    return {
+      ...sanitizeDeliveryForViewer(d, auth.user),
+      compatibility: {
+        eligible: compat.eligible,
+        reason: compat.reason || null,
+        needsVehicleSwitch: compat.needsVehicleSwitch,
+        matchingVehicleId: compat.vehicle?.id || null,
+        matchingVehicleModel: compat.vehicle?.vehicleModel || null,
+      },
+    };
+  };
+
   // Open broadcast bookings strictly compatible with driver's Admin-approved vehicles
   const openRadarJobs = claimableDeliveries
     .filter(d => {
       if (auth.user.role === 'ADMIN') return true;
       return driver ? Boolean(findEligibleVehicleForDriver(driver, d)) : false;
     })
-    .map(d => sanitizeDeliveryForViewer(d, auth.user));
+    .map(enrichWithCompatibility);
 
   // All unclaimed claimable bookings across the fleet (for "All Fleet" view when Online)
-  const allFleetRadarJobs = claimableDeliveries.map(d => sanitizeDeliveryForViewer(d, auth.user));
+  const allFleetRadarJobs = claimableDeliveries.map(enrichWithCompatibility);
 
   // Restrict fleetDeliveries for DRIVER strictly to their own assigned/booked deliveries
   const fleetDeliveries = db.deliveries
@@ -433,6 +464,42 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, driver: updated.driver });
     }
 
+    if (action === 'switchVehicle') {
+      const targetVehicleId = String(body.vehicleId || '').trim();
+      if (!targetVehicleId) {
+        return NextResponse.json({ success: false, error: 'vehicleId is required.' }, { status: 400 });
+      }
+      const switched = mutatePlatformDb<{ ok: boolean; status: number; error?: string; driver?: any }>(db => {
+        const drv = db.drivers.find(d => d.userId === auth.user.id);
+        if (!drv) return { ok: false, status: 404, error: 'Driver profile not found.' };
+        const chosenVeh = (drv.vehicles || []).find(
+          v => v.id === targetVehicleId && v.kycStatus === 'APPROVED'
+        );
+        if (!chosenVeh) {
+          return {
+            ok: false,
+            status: 403,
+            error: 'Selected vehicle is either not verified/approved by Admin or does not belong to you.',
+          };
+        }
+        drv.activeVehicleId = chosenVeh.id;
+        drv.vehicleType = chosenVeh.vehicleType;
+        drv.vehicleModel = chosenVeh.vehicleModel;
+        drv.vehicleRegNumber = chosenVeh.regNumber;
+        drv.maxPayloadKg = chosenVeh.maxPayloadKg;
+        for (const v of drv.vehicles || []) {
+          v.isActive = v.id === chosenVeh.id;
+        }
+        drv.updatedAt = nowIso;
+        return { ok: true, status: 200, driver: drv };
+      });
+      if (!switched.ok) {
+        return NextResponse.json({ success: false, error: switched.error }, { status: switched.status });
+      }
+      await flushPlatformDbToCloud();
+      return NextResponse.json({ success: true, driver: switched.driver });
+    }
+
     if (action === 'respond') {
       const deliveryId = String(body.deliveryId || '');
       const decision = body.decision === 'REJECT' ? 'REJECT' : 'ACCEPT';
@@ -444,6 +511,7 @@ export async function POST(request: Request) {
         driverUserId: auth.user.id,
         decision,
         offerId: body.offerId ? String(body.offerId) : undefined,
+        vehicleId: body.vehicleId ? String(body.vehicleId) : undefined,
       });
 
       if (!outcome.success) {
