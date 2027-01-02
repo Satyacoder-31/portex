@@ -9,14 +9,9 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "portex-db",
-      "database_id": "95101445-7630-4eb8-aec0-6f7493fa0490",
-      "migrations_dir": "d1/migrations"
-    }
-  ],
+  "vars": {
+    "SUPABASE_URL": "https://tjbebrnmbiyizucsveps.supabase.co"
+  },
   "observability": {
     "enabled": true,
     "traces": {
