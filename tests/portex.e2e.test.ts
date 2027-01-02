@@ -3953,3 +3953,155 @@ test('Admin Product Listings Moderation: real approval persistence, duplicate 40
   const buyerAfterDel = await (await listingsGet(new Request('http://localhost/api/listings', { headers: h(buyer) }))).json();
   assert.equal(buyerAfterDel.listings.some((l: any) => l.id === listingId), false);
 });
+
+test('Admin Seller KYC Approval: persists APPROVED, blocks duplicate 409, validates decision & supports reject/suspend/re-approve', async () => {
+  const { GET: adminGet, POST: adminPost } = await import('@/app/api/admin/overview/route');
+
+  const nowIso = new Date().toISOString();
+  const suffix = Date.now().toString(36);
+  const sellerUserId = `usr_sel_kyc_${suffix}`;
+  const sellerRecId = `sel_kyc_${suffix}`;
+
+  mutatePlatformDb(db => {
+    db.users.push({
+      id: sellerUserId,
+      email: `${sellerUserId}@portex.test`,
+      phone: `+91 92${Math.floor(10000000 + Math.random() * 89999999)}`,
+      fullName: 'KYC Test Merchant',
+      passwordHash: db.users[0].passwordHash,
+      avatarUrl: '',
+      role: 'SELLER',
+      enabledRoles: ['BUYER', 'SELLER'],
+      city: 'Lucknow',
+      isVerified: false,
+      phoneVerified: true,
+      emailVerified: true,
+      tokenVersion: 1,
+      twoFactorEnabled: false,
+      walletBalance: 0,
+      loyaltyPoints: 0,
+      referralCode: `SKY_${suffix.slice(-5)}`,
+      isSuspended: false,
+      notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+      createdAt: nowIso,
+    });
+    db.sellers.unshift({
+      id: sellerRecId,
+      userId: sellerUserId,
+      storeName: `Test Store ${suffix}`,
+      address: 'GP Sec 3 New Delhi',
+      identityDocType: 'AADHAAR',
+      identityDocNumber: 'XXXX-XXXX-9988',
+      panNumber: 'DATPJSSHHN',
+      bankAccountNo: '1122339665',
+      bankIfsc: 'SBIN0001234',
+      upiId: 'test@upi',
+      kycStatus: 'PENDING_REVIEW',
+      badgeType: 'PENDING',
+      totalRevenue: 0,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    } as any);
+  });
+
+  const dbNow = readPlatformDb();
+  const admin = dbNow.users.find(u => u.role === 'ADMIN')!;
+  const buyer = dbNow.users.find(u => u.role === 'BUYER')!;
+  const h = (u: typeof admin) => ({
+    'Content-Type': 'application/json',
+    cookie: `portex_session=${createSessionForUser(u).signedToken}`,
+  });
+
+  // 1. Non-admin rejected with 403
+  const nonAdminTry = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(buyer),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'APPROVED' }),
+    })
+  );
+  assert.equal(nonAdminTry.status, 403);
+
+  // 2. Invalid decision rejected with 400
+  const badDecision = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'MAYBE' }),
+    })
+  );
+  assert.equal(badDecision.status, 400);
+
+  // 3. Missing seller returns 404
+  const missingSel = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: 'usr_no_such_seller', decision: 'APPROVED' }),
+    })
+  );
+  assert.equal(missingSel.status, 404);
+
+  // 4. Approve seller succeeds and persists
+  const approveRes = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'APPROVED', notes: 'yes approve' }),
+    })
+  );
+  assert.equal(approveRes.status, 200);
+  const approveJson = await approveRes.json();
+  assert.equal(approveJson.seller.kycStatus, 'APPROVED');
+  assert.equal(approveJson.seller.reviewNotes, 'yes approve');
+
+  const ovAfter = await (await adminGet(new Request('http://localhost/api/admin/overview', { headers: h(admin) }))).json();
+  const persistedSel = ovAfter.sellers.find((s: any) => s.id === sellerRecId);
+  assert.equal(persistedSel.kycStatus, 'APPROVED');
+  assert.equal(readPlatformDb().users.find(u => u.id === sellerUserId)?.isVerified, true);
+
+  // 5. Duplicate approval blocked with 409
+  const dupRes = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'APPROVED' }),
+    })
+  );
+  assert.equal(dupRes.status, 409);
+
+  // 6. Reject updates status & note cleanly
+  const rejRes = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'REJECTED', notes: 'Re-upload PAN' }),
+    })
+  );
+  assert.equal(rejRes.status, 200);
+  assert.equal((await rejRes.json()).seller.kycStatus, 'REJECTED');
+  assert.equal(readPlatformDb().users.find(u => u.id === sellerUserId)?.isVerified, false);
+
+  // 7. Suspend marks user suspended
+  const suspRes = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'SUSPENDED', notes: 'Audit hold' }),
+    })
+  );
+  assert.equal(suspRes.status, 200);
+  assert.equal(readPlatformDb().users.find(u => u.id === sellerUserId)?.isSuspended, true);
+
+  // 8. Re-approving after rejection/suspension works and clears suspension
+  const reApprove = await adminPost(
+    new Request('http://localhost/api/admin/overview', {
+      method: 'POST',
+      headers: h(admin),
+      body: JSON.stringify({ action: 'reviewSellerKyc', userId: sellerUserId, decision: 'APPROVED', notes: 'Verified' }),
+    })
+  );
+  assert.equal(reApprove.status, 200);
+  assert.equal(readPlatformDb().users.find(u => u.id === sellerUserId)?.isSuspended, false);
+  assert.equal(readPlatformDb().users.find(u => u.id === sellerUserId)?.isVerified, true);
+});

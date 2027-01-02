@@ -94,6 +94,7 @@ export default function AdminPage() {
   const [deliveriesList, setDeliveriesList] = useState<any[]>([]);
   const [listingsList, setListingsList] = useState<any[]>([]);
   const [moderatingListingId, setModeratingListingId] = useState<string | null>(null);
+  const [reviewingSellerId, setReviewingSellerId] = useState<string | null>(null);
   const [bookingSearch, setBookingSearch] = useState('');
   const [deliveryStatusFilter, setDeliveryStatusFilter] = useState('ALL');
   const [assignDriverMap, setAssignDriverMap] = useState<Record<string, string>>({});
@@ -246,25 +247,34 @@ export default function AdminPage() {
     }
   };
 
-  const adminAction = async (payload: Record<string, unknown>, successMsg: string) => {
-    const res = await fetch('/api/admin/overview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const d = await res.json();
-    if (!res.ok || !d.success) {
-      if (res.status === 401 || res.status === 403) {
-        setAuthError(
-          d.error ||
-            'Your browser session was switched to a non-admin account in another tab. Re-authenticate as Admin.'
-        );
+  const adminAction = async (payload: Record<string, unknown>, successMsg: string): Promise<any | null> => {
+    try {
+      const res = await fetch('/api/admin/overview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.success) {
+        if (res.status === 401 || res.status === 403) {
+          setAuthError(
+            d.error ||
+              'Your browser session was switched to a non-admin account in another tab. Re-authenticate as Admin.'
+          );
+        }
+        showToast(d.error || `Admin operation failed (HTTP ${res.status}).`);
+        if (res.status === 409) {
+          await loadAdminData();
+        }
+        return null;
       }
-      showToast(d.error || 'Admin operation failed.');
-      return;
+      showToast(successMsg);
+      await loadAdminData();
+      return d;
+    } catch {
+      showToast('Network error executing admin operation. Please try again.');
+      return null;
     }
-    showToast(successMsg);
-    loadAdminData();
   };
 
   const handleAdminFormLogin = async (e: React.FormEvent) => {
@@ -2000,7 +2010,10 @@ export default function AdminPage() {
             <h3 className="font-black text-sm text-[#0645A5] dark:text-[#4C8DF6]">
               Seller Verification &amp; Onboarding Queue ({(data.sellers || []).length})
             </h3>
-            {(data.sellers || []).map((sel: any) => (
+            {(data.sellers || []).map((sel: any) => {
+              const isSellerApproved = sel.kycStatus === 'APPROVED';
+              const isReviewBusy = reviewingSellerId === sel.id;
+              return (
               <div
                 key={sel.id}
                 className="p-4 rounded-2xl bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-zinc-800 space-y-2.5"
@@ -2011,7 +2024,7 @@ export default function AdminPage() {
                       <span className="font-black text-sm text-[#172033] dark:text-white">{sel.storeName}</span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                          sel.kycStatus === 'APPROVED'
+                          isSellerApproved
                             ? 'bg-emerald-500/20 text-emerald-500'
                             : sel.kycStatus === 'REJECTED' || sel.kycStatus === 'SUSPENDED'
                             ? 'bg-rose-500/20 text-rose-400'
@@ -2026,6 +2039,9 @@ export default function AdminPage() {
                       {sel.gstin ? ` • GSTIN: ${sel.gstin}` : ''} &bull; Bank A/C: ****{String(sel.bankAccountNo || '').slice(-4)} ({sel.bankIfsc || 'N/A'})
                     </p>
                     {sel.address && <p className="text-[11px] text-slate-500 mt-0.5">Address: {sel.address}</p>}
+                    {sel.reviewNotes && (
+                      <p className="text-[11px] text-sky-400 mt-0.5">Review Note: {sel.reviewNotes}</p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap">
@@ -2036,51 +2052,116 @@ export default function AdminPage() {
                       onChange={e => setRejectionNotes(p => ({ ...p, [sel.id]: e.target.value }))}
                       className="px-2.5 py-1.5 rounded-xl bg-[#F7F9FC] dark:bg-zinc-900 border border-[#E3E8F0] dark:border-zinc-700 text-xs"
                     />
+                    {isSellerApproved ? (
+                      <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-black inline-flex items-center gap-1 select-none">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Approved</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={Boolean(reviewingSellerId)}
+                        onClick={async () => {
+                          setReviewingSellerId(sel.id);
+                          try {
+                            const out = await adminAction(
+                              { action: 'reviewSellerKyc', userId: sel.userId, decision: 'APPROVED', notes: rejectionNotes[sel.id] },
+                              `Approved seller ${sel.storeName}`
+                            );
+                            if (out?.seller) {
+                              setData((prev: any) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      sellers: (prev.sellers || []).map((s: any) =>
+                                        s.id === sel.id ? { ...s, ...out.seller } : s
+                                      ),
+                                    }
+                                  : prev
+                              );
+                              setRejectionNotes(p => ({ ...p, [sel.id]: '' }));
+                            }
+                          } finally {
+                            setReviewingSellerId(null);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-black cursor-pointer"
+                      >
+                        {isReviewBusy ? 'Approving...' : 'Approve Seller'}
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() =>
-                        adminAction(
-                          { action: 'reviewSellerKyc', userId: sel.userId, decision: 'APPROVED', notes: rejectionNotes[sel.id] },
-                          `Approved seller ${sel.storeName}`
-                        )
-                      }
-                      className="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-black cursor-pointer"
-                    >
-                      Approve Seller
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        adminAction(
-                          {
-                            action: 'reviewSellerKyc',
-                            userId: sel.userId,
-                            decision: 'REJECTED',
-                            notes: rejectionNotes[sel.id] || 'Documents require resubmission',
-                          },
-                          `Rejected seller ${sel.storeName}`
-                        )
-                      }
-                      className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-400 font-bold cursor-pointer"
+                      disabled={Boolean(reviewingSellerId)}
+                      onClick={async () => {
+                        setReviewingSellerId(sel.id);
+                        try {
+                          const out = await adminAction(
+                            {
+                              action: 'reviewSellerKyc',
+                              userId: sel.userId,
+                              decision: 'REJECTED',
+                              notes: rejectionNotes[sel.id] || 'Documents require resubmission',
+                            },
+                            `Rejected seller ${sel.storeName}`
+                          );
+                          if (out?.seller) {
+                            setData((prev: any) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    sellers: (prev.sellers || []).map((s: any) =>
+                                      s.id === sel.id ? { ...s, ...out.seller } : s
+                                    ),
+                                  }
+                                : prev
+                            );
+                            setRejectionNotes(p => ({ ...p, [sel.id]: '' }));
+                          }
+                        } finally {
+                          setReviewingSellerId(null);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 disabled:opacity-60 text-rose-400 font-bold cursor-pointer"
                     >
                       Reject
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        adminAction(
-                          { action: 'reviewSellerKyc', userId: sel.userId, decision: 'SUSPENDED', notes: rejectionNotes[sel.id] },
-                          `Suspended seller ${sel.storeName}`
-                        )
-                      }
-                      className="px-3 py-1.5 rounded-xl bg-zinc-800 text-zinc-300 font-bold cursor-pointer"
+                      disabled={Boolean(reviewingSellerId)}
+                      onClick={async () => {
+                        setReviewingSellerId(sel.id);
+                        try {
+                          const out = await adminAction(
+                            { action: 'reviewSellerKyc', userId: sel.userId, decision: 'SUSPENDED', notes: rejectionNotes[sel.id] },
+                            `Suspended seller ${sel.storeName}`
+                          );
+                          if (out?.seller) {
+                            setData((prev: any) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    sellers: (prev.sellers || []).map((s: any) =>
+                                      s.id === sel.id ? { ...s, ...out.seller } : s
+                                    ),
+                                  }
+                                : prev
+                            );
+                            setRejectionNotes(p => ({ ...p, [sel.id]: '' }));
+                          }
+                        } finally {
+                          setReviewingSellerId(null);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-60 text-zinc-300 font-bold cursor-pointer"
                     >
                       Suspend
                     </button>
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Unified Marketplace Orders (Self-Pickup + Porter Delivery) */}

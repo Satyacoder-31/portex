@@ -214,6 +214,10 @@ export async function POST(request: Request) {
   const auth = await requireUser(request, ['ADMIN']);
   if (!auth.ok) return auth.response;
 
+  // Always hydrate from cloud before admin mutations so newly registered sellers/drivers exist
+  // and flushPlatformDbToCloud() is allowed to persist writes on serverless isolates.
+  await syncPlatformDbFromCloud(true);
+
   const response = await (async (): Promise<NextResponse> => {
   try {
     const body = await request.json();
@@ -395,13 +399,39 @@ export async function POST(request: Request) {
     }
 
     if (action === 'reviewSellerKyc') {
-      const sellerUserId = String(body.userId || '');
-      const decision = body.decision as 'APPROVED' | 'REJECTED' | 'SUSPENDED';
-      const notes = body.notes ? String(body.notes) : undefined;
+      const sellerUserId = String(body.userId || '').trim();
+      const decision = String(body.decision || '').toUpperCase() as 'APPROVED' | 'REJECTED' | 'SUSPENDED';
+      const notes = body.notes ? String(body.notes).trim() || undefined : undefined;
 
-      const sel = mutatePlatformDb(db => {
+      if (!sellerUserId) {
+        return NextResponse.json({ success: false, error: 'Seller userId is required.' }, { status: 400 });
+      }
+      if (!['APPROVED', 'REJECTED', 'SUSPENDED'].includes(decision)) {
+        return NextResponse.json({ success: false, error: `Invalid KYC decision "${decision}".` }, { status: 400 });
+      }
+
+      const selResult = mutatePlatformDb<{
+        ok: boolean;
+        status: number;
+        error?: string;
+        seller?: any;
+        changed?: boolean;
+      }>(db => {
         const target = db.sellers.find(s => s.userId === sellerUserId || s.id === sellerUserId);
-        if (!target) return null;
+        if (!target) {
+          return { ok: false, status: 404, error: 'Seller profile not found.' };
+        }
+        if (decision === 'APPROVED' && target.kycStatus === 'APPROVED') {
+          return {
+            ok: false,
+            status: 409,
+            error: `Seller "${target.storeName}" is already approved.`,
+          };
+        }
+        if (target.kycStatus === decision && !notes) {
+          return { ok: true, status: 200, seller: target, changed: false };
+        }
+
         target.kycStatus = decision;
         target.reviewNotes = notes;
         target.reviewedAt = nowIso;
@@ -436,27 +466,35 @@ export async function POST(request: Request) {
           adminName: auth.user.fullName,
           action: `SELLER_KYC_${decision}`,
           module: 'MARKETPLACE',
-          details: `Seller ${target.storeName} marked ${decision}${notes ? `: ${notes}` : ''}.`,
+          details: `Seller ${target.storeName} (${target.userId}) marked ${decision}${notes ? `: ${notes}` : ''}.`,
           createdAt: nowIso,
         });
-        return target;
+        return { ok: true, status: 200, seller: target, changed: true };
       });
 
-      if (!sel) return NextResponse.json({ success: false, error: 'Seller not found.' }, { status: 404 });
+      if (!selResult.ok || !selResult.seller) {
+        return NextResponse.json(
+          { success: false, error: selResult.error || 'Seller not found.' },
+          { status: selResult.status }
+        );
+      }
 
-      sendPlatformNotification({
-        userId: sel.userId,
-        title: `Seller Verification ${decision}`,
-        message:
-          decision === 'APPROVED'
-            ? `Your store "${sel.storeName}" is now KYC Verified! You can publish Marketplace listings.`
-            : `Seller verification status: ${decision}${notes ? ` (${notes})` : ''}.`,
-        type: 'KYC',
-        actionUrl: '/dashboard?tab=seller',
-        channels: ['IN_APP', 'EMAIL'],
-      });
+      if (selResult.changed) {
+        sendPlatformNotification({
+          userId: selResult.seller.userId,
+          title: `Seller Verification ${decision}`,
+          message:
+            decision === 'APPROVED'
+              ? `Your store "${selResult.seller.storeName}" is now KYC Verified! You can publish Marketplace listings.`
+              : `Seller verification status: ${decision}${notes ? ` (${notes})` : ''}.`,
+          type: 'KYC',
+          dedupeKey: `sel_kyc_${selResult.seller.userId}_${decision}_${nowIso.slice(0, 16)}`,
+          actionUrl: '/dashboard?tab=seller',
+          channels: ['IN_APP', 'EMAIL'],
+        });
+      }
 
-      return NextResponse.json({ success: true, seller: sel });
+      return NextResponse.json({ success: true, seller: selResult.seller });
     }
 
     if (action === 'reviewBusinessVerification') {
@@ -783,7 +821,17 @@ export async function POST(request: Request) {
   })();
 
   if (response.ok) {
-    await flushPlatformDbToCloud();
+    const flushed = await flushPlatformDbToCloud();
+    if (!flushed) {
+      await syncPlatformDbFromCloud(true);
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Could not save changes to the cloud database right now. Please try again.',
+        },
+        { status: 503 }
+      );
+    }
   }
   return response;
 }
