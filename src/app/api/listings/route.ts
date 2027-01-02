@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   const viewer = auth?.user || null;
   const isAdmin = viewer?.role === 'ADMIN';
   const canSeeAll = includeAll && isAdmin;
-  const db = await syncPlatformDbFromCloud();
+  const db = await syncPlatformDbFromCloud(canSeeAll);
 
   let listings = db.listings;
 
@@ -239,9 +239,16 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'Listing ID is required.' }, { status: 400 });
     }
 
-    const res = mutatePlatformDb<{ ok: boolean; status: number; error?: string; listing?: PlatformListingRecord }>(db => {
+    const res = mutatePlatformDb<{
+      ok: boolean;
+      status: number;
+      error?: string;
+      listing?: PlatformListingRecord;
+      previousListing?: PlatformListingRecord;
+      statusChangedTo?: 'APPROVED' | 'REJECTED';
+    }>(db => {
       const target = db.listings.find(l => l.id === id);
-      if (!target) return { ok: false, status: 404, error: 'Listing not found.' };
+      if (!target) return { ok: false, status: 404, error: `Listing "${id}" was not found.` };
 
       const isAdmin = auth.user.role === 'ADMIN';
       const isOwner = target.sellerId === auth.user.id;
@@ -249,28 +256,70 @@ export async function PATCH(request: Request) {
         return { ok: false, status: 403, error: 'Forbidden.' };
       }
 
+      const previousListing: PlatformListingRecord = JSON.parse(JSON.stringify(target));
+      let statusChangedTo: 'APPROVED' | 'REJECTED' | undefined;
+
       if (partial.verificationStatus || typeof partial.isFeatured === 'boolean') {
         if (!isAdmin) {
           return { ok: false, status: 403, error: 'Only Admin can moderate or feature listings.' };
         }
+
+        const isOnlyApprovalRequest =
+          partial.verificationStatus === 'APPROVED' &&
+          typeof partial.isFeatured !== 'boolean' &&
+          typeof partial.title !== 'string' &&
+          typeof partial.description !== 'string' &&
+          typeof partial.price !== 'number' &&
+          !partial.recommendedVehicle &&
+          !partial.status;
+
         if (partial.verificationStatus === 'APPROVED') {
+          if (target.verificationStatus === 'APPROVED' && target.status === 'ACTIVE' && isOnlyApprovalRequest) {
+            return {
+              ok: false,
+              status: 409,
+              error: 'This listing is already approved and live on the marketplace.',
+            };
+          }
+          // Verify seller linkage stays intact and reflects real user/seller records
+          const sellerUser = db.users.find(u => u.id === target.sellerId);
+          const sellerRec = db.sellers.find(s => s.userId === target.sellerId);
+          if (!sellerUser && !sellerRec) {
+            return {
+              ok: false,
+              status: 400,
+              error: `Cannot approve listing "${target.title}": linked seller (${target.sellerId}) does not exist.`,
+            };
+          }
+          if (target.verificationStatus !== 'APPROVED' || target.status !== 'ACTIVE') {
+            statusChangedTo = 'APPROVED';
+          }
           target.verificationStatus = 'APPROVED';
           target.status = 'ACTIVE';
           target.moderationReason = undefined;
+          target.sellerIsVerified = Boolean(sellerUser?.isVerified || sellerRec?.kycStatus === 'APPROVED');
         } else if (partial.verificationStatus === 'REJECTED') {
+          if (target.verificationStatus !== 'REJECTED') {
+            statusChangedTo = 'REJECTED';
+          }
           target.verificationStatus = 'REJECTED';
           target.status = 'REJECTED';
           target.moderationReason = partial.moderationReason ? String(partial.moderationReason) : 'Did not pass policy review';
         }
+
         if (typeof partial.isFeatured === 'boolean') target.isFeatured = partial.isFeatured;
 
         db.adminLogs.unshift({
           id: `alog_${Date.now()}`,
           adminId: auth.user.id,
           adminName: auth.user.fullName,
-          action: 'MODERATE_LISTING',
+          action: statusChangedTo
+            ? `MODERATE_LISTING_${statusChangedTo}`
+            : typeof partial.isFeatured === 'boolean'
+            ? (partial.isFeatured ? 'FEATURE_LISTING' : 'UNFEATURE_LISTING')
+            : 'MODERATE_LISTING',
           module: 'MARKETPLACE',
-          details: `Listing "${target.title}" -> ${target.verificationStatus}`,
+          details: `Listing "${target.title}" (${target.id}) • seller=${target.sellerId} -> ${target.verificationStatus}${typeof partial.isFeatured === 'boolean' ? ` • featured=${target.isFeatured}` : ''}`,
           createdAt: new Date().toISOString(),
         });
       }
@@ -287,28 +336,45 @@ export async function PATCH(request: Request) {
       }
       target.updatedAt = new Date().toISOString();
 
-      return { ok: true, status: 200, listing: target };
+      return { ok: true, status: 200, listing: target, previousListing, statusChangedTo };
     });
 
     if (!res.ok || !res.listing) {
       return NextResponse.json({ success: false, error: res.error }, { status: res.status });
     }
 
-    if (res.listing.verificationStatus === 'APPROVED' || res.listing.verificationStatus === 'REJECTED') {
+    const flushed = await flushPlatformDbToCloud();
+    if (!flushed) {
+      if (res.previousListing) {
+        mutatePlatformDb(db => {
+          const idx = db.listings.findIndex(l => l.id === id);
+          if (idx >= 0) db.listings[idx] = res.previousListing!;
+        });
+      }
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Could not persist listing update to the database right now. Please try again.',
+        },
+        { status: 503 }
+      );
+    }
+
+    if (res.statusChangedTo === 'APPROVED' || res.statusChangedTo === 'REJECTED') {
       sendPlatformNotification({
         userId: res.listing.sellerId,
-        title: `Listing ${res.listing.verificationStatus}: ${res.listing.title}`,
+        title: `Listing ${res.statusChangedTo}: ${res.listing.title}`,
         message:
-          res.listing.verificationStatus === 'APPROVED'
+          res.statusChangedTo === 'APPROVED'
             ? 'Your product is now live on the PORTEX Marketplace!'
             : `Moderation reason: ${res.listing.moderationReason || 'Review policy guidelines'}`,
         type: 'MARKETPLACE',
+        dedupeKey: `lst_mod_${res.listing.id}_${res.statusChangedTo}`,
         actionUrl: `/listings/${res.listing.id}`,
         channels: ['IN_APP', 'EMAIL'],
       });
     }
 
-    await flushPlatformDbToCloud();
     return NextResponse.json({ success: true, listing: res.listing });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
@@ -325,21 +391,42 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: false, error: 'Listing ID is required.' }, { status: 400 });
   }
 
-  await syncPlatformDbFromCloud();
-  const res = mutatePlatformDb<{ ok: boolean; status: number; error?: string }>(db => {
-    const target = db.listings.find(l => l.id === id);
-    if (!target) return { ok: false, status: 404, error: 'Listing not found.' };
+  await syncPlatformDbFromCloud(true);
+  const res = mutatePlatformDb<{
+    ok: boolean;
+    status: number;
+    error?: string;
+    removed?: PlatformListingRecord;
+    removedIndex?: number;
+  }>(db => {
+    const idx = db.listings.findIndex(l => l.id === id);
+    if (idx < 0) return { ok: false, status: 404, error: 'Listing not found.' };
+    const target = db.listings[idx];
     if (target.sellerId !== auth.user.id && auth.user.role !== 'ADMIN') {
       return { ok: false, status: 403, error: 'Forbidden.' };
     }
-    db.listings = db.listings.filter(l => l.id !== id);
-    return { ok: true, status: 200 };
+    const removed = JSON.parse(JSON.stringify(target)) as PlatformListingRecord;
+    db.listings.splice(idx, 1);
+    return { ok: true, status: 200, removed, removedIndex: idx };
   });
 
   if (!res.ok) {
     return NextResponse.json({ success: false, error: res.error }, { status: res.status });
   }
 
-  await flushPlatformDbToCloud();
+  const flushed = await flushPlatformDbToCloud();
+  if (!flushed) {
+    if (res.removed) {
+      mutatePlatformDb(db => {
+        if (!db.listings.some(l => l.id === res.removed!.id)) {
+          db.listings.splice(res.removedIndex ?? 0, 0, res.removed!);
+        }
+      });
+    }
+    return NextResponse.json(
+      { success: false, error: 'Could not delete listing from the database right now. Please try again.' },
+      { status: 503 }
+    );
+  }
   return NextResponse.json({ success: true });
 }

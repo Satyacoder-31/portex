@@ -93,6 +93,7 @@ export default function AdminPage() {
   const [data, setData] = useState<any>(null);
   const [deliveriesList, setDeliveriesList] = useState<any[]>([]);
   const [listingsList, setListingsList] = useState<any[]>([]);
+  const [moderatingListingId, setModeratingListingId] = useState<string | null>(null);
   const [bookingSearch, setBookingSearch] = useState('');
   const [deliveryStatusFilter, setDeliveryStatusFilter] = useState('ALL');
   const [assignDriverMap, setAssignDriverMap] = useState<Record<string, string>>({});
@@ -2126,14 +2127,21 @@ export default function AdminPage() {
 
           <div className="space-y-3">
             <h3 className="font-black text-sm text-[#0645A5] dark:text-[#4C8DF6]">Product Listings Moderation ({listingsList.length})</h3>
-            {listingsList.map(l => (
+            {listingsList.map(l => {
+              const isApproved = l.verificationStatus === 'APPROVED' && l.status !== 'REJECTED';
+              const isBusy = moderatingListingId === l.id;
+              return (
               <div key={l.id} className="p-4 rounded-2xl bg-white dark:bg-[#12213A] border border-[#E3E8F0] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <img src={l.images?.[0]} alt={l.title} className="w-12 h-12 rounded-xl object-cover border border-[#E3E8F0] dark:border-zinc-700" />
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#172033] dark:text-white">{l.title}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] font-bold">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        isApproved
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                          : 'bg-zinc-800 text-white'
+                      }`}>
                         {l.verificationStatus} &bull; {l.status}
                       </span>
                     </div>
@@ -2141,62 +2149,109 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
+                  {isApproved ? (
+                    <span className="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-black inline-flex items-center gap-1 select-none">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Approved</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={Boolean(moderatingListingId)}
+                      onClick={async () => {
+                        setModeratingListingId(l.id);
+                        try {
+                          const res = await fetch('/api/listings', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: l.id, verificationStatus: 'APPROVED' }),
+                          });
+                          const json = await res.json().catch(() => ({}));
+                          if (!res.ok || !json?.success) {
+                            showToast(json?.error || `Failed to approve listing (HTTP ${res.status}).`);
+                            if (res.status === 409) await loadAdminData();
+                            return;
+                          }
+                          if (json.listing) {
+                            setListingsList(prev =>
+                              prev.map(item => (item.id === l.id ? json.listing : item))
+                            );
+                          }
+                          showToast('Listing approved & live on Buyer TradeSquare!');
+                          await Promise.all([loadAdminData(), syncFromServer()]);
+                        } catch {
+                          showToast('Network error approving listing. Please try again.');
+                        } finally {
+                          setModeratingListingId(null);
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-black font-black cursor-pointer"
+                    >
+                      {isBusy ? 'Approving...' : 'Approve'}
+                    </button>
+                  )}
                   <button
                     type="button"
+                    disabled={Boolean(moderatingListingId)}
                     onClick={async () => {
-                      const res = await fetch('/api/listings', {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: l.id, verificationStatus: 'APPROVED' }),
-                      });
-                      const json = await res.json().catch(() => ({}));
-                      if (!res.ok || !json?.success) {
-                        showToast(json?.error || 'Failed to approve listing.');
-                        return;
+                      setModeratingListingId(l.id);
+                      try {
+                        const res = await fetch('/api/listings', {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ id: l.id, isFeatured: !l.isFeatured }),
+                        });
+                        const json = await res.json().catch(() => ({}));
+                        if (!res.ok || !json?.success) {
+                          showToast(json?.error || `Failed updating featured status (HTTP ${res.status}).`);
+                          return;
+                        }
+                        if (json.listing) {
+                          setListingsList(prev =>
+                            prev.map(item => (item.id === l.id ? json.listing : item))
+                          );
+                        }
+                        showToast(json.listing?.isFeatured ? 'Listing marked as Featured.' : 'Listing unfeatured.');
+                        await Promise.all([loadAdminData(), syncFromServer()]);
+                      } catch {
+                        showToast('Network error updating featured status.');
+                      } finally {
+                        setModeratingListingId(null);
                       }
-                      showToast('Listing approved & synced to Buyer TradeSquare!');
-                      await Promise.all([loadAdminData(), syncFromServer()]);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-500 text-black font-black cursor-pointer"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await fetch('/api/listings', {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: l.id, isFeatured: !l.isFeatured }),
-                      });
-                      if (!res.ok) {
-                        showToast('Failed updating featured status.');
-                        return;
-                      }
-                      await Promise.all([loadAdminData(), syncFromServer()]);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#0755C9]/20 text-[#0645A5] dark:text-[#4C8DF6] font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-[#0755C9]/20 text-[#0645A5] dark:text-[#4C8DF6] disabled:opacity-60 font-bold cursor-pointer"
                   >
                     {l.isFeatured ? 'Unfeature' : 'Feature'}
                   </button>
                   <button
                     type="button"
+                    disabled={Boolean(moderatingListingId)}
                     onClick={async () => {
-                      const res = await fetch(`/api/listings?id=${l.id}`, { method: 'DELETE' });
-                      if (!res.ok) {
-                        showToast('Failed removing listing.');
-                        return;
+                      setModeratingListingId(l.id);
+                      try {
+                        const res = await fetch(`/api/listings?id=${encodeURIComponent(l.id)}`, { method: 'DELETE' });
+                        const json = await res.json().catch(() => ({}));
+                        if (!res.ok || !json?.success) {
+                          showToast(json?.error || `Failed removing listing (HTTP ${res.status}).`);
+                          return;
+                        }
+                        setListingsList(prev => prev.filter(item => item.id !== l.id));
+                        showToast('Listing removed.');
+                        await Promise.all([loadAdminData(), syncFromServer()]);
+                      } catch {
+                        showToast('Network error removing listing.');
+                      } finally {
+                        setModeratingListingId(null);
                       }
-                      showToast('Listing removed.');
-                      await Promise.all([loadAdminData(), syncFromServer()]);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 disabled:opacity-60 font-bold cursor-pointer"
                   >
                     Remove
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

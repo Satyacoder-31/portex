@@ -3794,3 +3794,162 @@ test('Seller Messages & Notification Navigation: exact /chat?conv=<id> routing, 
   assert.equal(markAllData.unreadCount, 0);
   assert.equal(markAllData.notifications.every((n: any) => n.isRead), true);
 });
+
+test('Admin Product Listings Moderation: real approval persistence, duplicate 409 block, seller linkage, independent feature & delete', async () => {
+  const { GET: listingsGet, PATCH: listingsPatch, DELETE: listingsDelete } = await import('@/app/api/listings/route');
+
+  const nowIso = new Date().toISOString();
+  const suffix = Date.now().toString(36);
+  const sellerId = `usr_mod_sel_${suffix}`;
+  const listingId = `lst_mod_ok_${suffix}`;
+  const orphanListingId = `lst_mod_orphan_${suffix}`;
+
+  mutatePlatformDb(db => {
+    db.users.push({
+      id: sellerId,
+      email: `${sellerId}@portex.test`,
+      phone: `+91 93${Math.floor(10000000 + Math.random() * 89999999)}`,
+      fullName: 'Moderation Seller',
+      passwordHash: db.users[0].passwordHash,
+      avatarUrl: '',
+      role: 'SELLER',
+      enabledRoles: ['BUYER', 'SELLER'],
+      city: 'Lucknow',
+      isVerified: true,
+      phoneVerified: true,
+      emailVerified: true,
+      tokenVersion: 1,
+      twoFactorEnabled: false,
+      walletBalance: 0,
+      loyaltyPoints: 0,
+      referralCode: `MOD_${suffix.slice(-5)}`,
+      isSuspended: false,
+      notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+      createdAt: nowIso,
+    });
+    const base = {
+      description: 'Test product awaiting moderation.',
+      price: 12500,
+      category: 'Electronics & Mobiles',
+      condition: 'LIKE_NEW' as const,
+      images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=400&q=80'],
+      weightKg: 2,
+      dimensions: '25x20x15 cm',
+      location: { address: 'Hazratganj', city: 'Lucknow', state: 'UP', pincode: '226001', lat: 26.8467, lng: 80.9462 },
+      sellerName: 'Moderation Seller',
+      sellerAvatar: '',
+      sellerPhone: '+91 93000 00000',
+      sellerVerified: true,
+      sellerRating: 4.9,
+      eligibleForDelivery: true,
+      recommendedVehicle: 'TWO_WHEELER' as const,
+      status: 'PENDING_APPROVAL' as const,
+      verificationStatus: 'PENDING' as const,
+      views: 0,
+      likes: 0,
+      isFeatured: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    db.listings.unshift(
+      { ...base, id: listingId, title: 'Pending Admin Approval Item', sellerId } as any,
+      { ...base, id: orphanListingId, title: 'Orphan Seller Item', sellerId: 'usr_nonexistent_ghost' } as any
+    );
+  });
+
+  const dbNow = readPlatformDb();
+  const admin = dbNow.users.find(u => u.role === 'ADMIN')!;
+  const buyer = dbNow.users.find(u => u.role === 'BUYER')!;
+  const seller = dbNow.users.find(u => u.id === sellerId)!;
+  const h = (u: typeof admin) => ({
+    'Content-Type': 'application/json',
+    cookie: `portex_session=${createSessionForUser(u).signedToken}`,
+  });
+
+  // 1. Before approval: buyer cannot see it; seller & admin can
+  const buyerBefore = await (await listingsGet(new Request('http://localhost/api/listings', { headers: h(buyer) }))).json();
+  assert.equal(buyerBefore.listings.some((l: any) => l.id === listingId), false);
+  const sellerBefore = await (await listingsGet(new Request('http://localhost/api/listings', { headers: h(seller) }))).json();
+  assert.equal(sellerBefore.listings.some((l: any) => l.id === listingId), true);
+  const adminBefore = await (await listingsGet(new Request('http://localhost/api/listings?includeAll=true', { headers: h(admin) }))).json();
+  assert.equal(adminBefore.listings.some((l: any) => l.id === listingId), true);
+
+  // 2. Non-admin cannot approve
+  const sellerTry = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: h(seller),
+      body: JSON.stringify({ id: listingId, verificationStatus: 'APPROVED' }),
+    })
+  );
+  assert.equal(sellerTry.status, 403);
+
+  // 3. Orphan seller listing fails with meaningful 400 error
+  const orphanApprove = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: orphanListingId, verificationStatus: 'APPROVED' }),
+    })
+  );
+  assert.equal(orphanApprove.status, 400);
+  assert.match((await orphanApprove.json()).error, /linked seller/i);
+
+  // 4. Admin approves valid listing -> persisted, visible to buyer & seller, sellerId intact
+  const approveRes = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: listingId, verificationStatus: 'APPROVED' }),
+    })
+  );
+  assert.equal(approveRes.status, 200);
+  const approvedListing = (await approveRes.json()).listing;
+  assert.equal(approvedListing.verificationStatus, 'APPROVED');
+  assert.equal(approvedListing.status, 'ACTIVE');
+  assert.equal(approvedListing.sellerId, sellerId);
+
+  const buyerAfter = await (await listingsGet(new Request('http://localhost/api/listings', { headers: h(buyer) }))).json();
+  assert.equal(buyerAfter.listings.some((l: any) => l.id === listingId), true);
+  const sellerAfter = await (await listingsGet(new Request('http://localhost/api/listings', { headers: h(seller) }))).json();
+  assert.equal(sellerAfter.listings.some((l: any) => l.id === listingId), true);
+
+  // 5. Duplicate approval blocked with 409 Conflict (no duplicate notification)
+  const sellerNotifsBeforeDup = readPlatformDb().notifications.filter(
+    n => n.userId === sellerId && n.title.includes('Pending Admin Approval Item')
+  ).length;
+  const dupApprove = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: listingId, verificationStatus: 'APPROVED' }),
+    })
+  );
+  assert.equal(dupApprove.status, 409);
+
+  // 6. Feature / Unfeature works independently without sending duplicate approval notification
+  const featRes = await listingsPatch(
+    new Request('http://localhost/api/listings', {
+      method: 'PATCH',
+      headers: h(admin),
+      body: JSON.stringify({ id: listingId, isFeatured: true }),
+    })
+  );
+  assert.equal(featRes.status, 200);
+  assert.equal((await featRes.json()).listing.isFeatured, true);
+  const sellerNotifsAfterFeat = readPlatformDb().notifications.filter(
+    n => n.userId === sellerId && n.title.includes('Pending Admin Approval Item')
+  ).length;
+  assert.equal(sellerNotifsAfterFeat, sellerNotifsBeforeDup, 'Featuring must not send duplicate approval notification');
+
+  // 7. Delete works independently and removes listing from buyer & admin views
+  const delRes = await listingsDelete(
+    new Request(`http://localhost/api/listings?id=${encodeURIComponent(listingId)}`, {
+      method: 'DELETE',
+      headers: h(admin),
+    })
+  );
+  assert.equal(delRes.status, 200);
+  const buyerAfterDel = await (await listingsGet(new Request('http://localhost/api/listings', { headers: h(buyer) }))).json();
+  assert.equal(buyerAfterDel.listings.some((l: any) => l.id === listingId), false);
+});
