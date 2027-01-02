@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
@@ -741,7 +741,7 @@ export default function OlaMapsNavigation({
     ) : null;
 
   return (
-    <div className="space-y-4 w-full max-w-full">
+    <div className="space-y-4 w-full max-w-full min-w-0">
       <LocationPermissionModal
         open={permModalOpen}
         status={permStatus}
@@ -760,14 +760,14 @@ export default function OlaMapsNavigation({
       {!navigationActive && (
         <>
       {/* Live Driver GPS Permission & Google Maps-Style Explorer Strip */}
-      <div className="px-4 py-2.5 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="px-4 py-2.5 rounded-2xl bg-[#0e0e14] border border-zinc-800 flex flex-wrap items-center justify-between gap-2.5 text-xs min-w-0">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           {permStatus === 'granted' ? (
             <LocateFixed className="w-4 h-4 text-emerald-400 shrink-0" />
           ) : (
             <ShieldAlert className="w-4 h-4 text-sky-400 shrink-0" />
           )}
-          <span className="text-zinc-200 font-semibold truncate">
+          <span className="text-zinc-100 font-semibold break-words leading-snug">
             {permStatus === 'granted'
               ? driverGpsPoint
                 ? `Live Driver GPS Active (${driverGpsPoint[1].toFixed(4)}, ${driverGpsPoint[0].toFixed(4)}${gpsAccuracy ? ` ±${gpsAccuracy}m` : ''})`
@@ -780,7 +780,7 @@ export default function OlaMapsNavigation({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
           {permStatus !== 'granted' ? (
             <button
               type="button"
@@ -843,58 +843,64 @@ export default function OlaMapsNavigation({
                 )}
               </div>
 
-              <h2 className="text-sm sm:text-base font-black text-white mt-1 leading-snug">
-                {activeStep?.instruction}
-              </h2>
-              <p className="text-[11px] text-zinc-400 mt-0.5 flex items-center gap-2 flex-wrap">
-                <span>Road: <strong className="text-sky-300">{activeStep?.roadName}</strong></span>
-                <span>&bull;</span>
-                <span>Next: {nextStep?.instruction?.slice(0, 52)}</span>
-              </p>
+              <div className="mt-2 p-2.5 rounded-xl bg-white/8 border border-white/15">
+                <h2 className="text-sm sm:text-base font-black text-white leading-snug break-words">
+                  {activeStep?.instruction}
+                </h2>
+                <p className="text-[11px] text-zinc-200 mt-1 flex items-center gap-2 flex-wrap">
+                  <span>Road: <strong className="text-sky-300">{activeStep?.roadName}</strong></span>
+                  {nextStep?.instruction && (
+                    <>
+                      <span className="text-zinc-500">&bull;</span>
+                      <span className="text-zinc-300 break-words">Next: {nextStep.instruction}</span>
+                    </>
+                  )}
+                </p>
+              </div>
             </div>
           </div>
 
           {/* Telemetry Numbers & Voice Toggle */}
-          <div className="flex items-center gap-2.5 self-end sm:self-auto flex-wrap">
-            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-[#FF9800]/20 text-center">
-              <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">Speed</span>
-              <span className="text-base sm:text-lg font-black text-sky-400 font-mono">
-                {isRideActive ? speed : 0} <span className="text-[10px] font-normal text-zinc-400">km/h</span>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch gap-2 w-full md:w-auto shrink-0">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-sky-400/25 text-center min-w-[74px]">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-300 block leading-tight">Speed</span>
+              <span className="text-base sm:text-lg font-black text-sky-400 font-mono tabular-nums">
+                {isRideActive ? speed : 0} <span className="text-[10px] font-normal text-zinc-300">km/h</span>
               </span>
             </div>
 
             {isPrePickup && driverToPickupKm !== null && (
-              <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-emerald-500/30 text-center">
-                <span className="text-[9px] font-bold uppercase text-emerald-400 block leading-tight">To Pickup</span>
-                <span className="text-base sm:text-lg font-black text-emerald-300 font-mono">
-                  {driverToPickupKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
+              <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-emerald-400/35 text-center min-w-[74px]">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-300 block leading-tight">To Pickup</span>
+                <span className="text-base sm:text-lg font-black text-emerald-300 font-mono tabular-nums">
+                  {driverToPickupKm} <span className="text-[10px] font-normal text-zinc-300">km</span>
                 </span>
               </div>
             )}
 
-            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-[#FF9800]/20 text-center">
-              <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-white/15 text-center min-w-[78px]">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-300 block leading-tight">
                 {isPrePickup ? 'Route Dist' : 'Remaining'}
               </span>
-              <span className="text-base sm:text-lg font-black text-white font-mono">
-                {isPrePickup ? totalDistanceKm : distanceRemainingKm} <span className="text-[10px] font-normal text-zinc-400">km</span>
+              <span className="text-base sm:text-lg font-black text-white font-mono tabular-nums">
+                {isPrePickup ? totalDistanceKm : distanceRemainingKm} <span className="text-[10px] font-normal text-zinc-300">km</span>
               </span>
             </div>
 
-            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-[#FF9800]/20 text-center">
-              <span className="text-[9px] font-bold uppercase text-zinc-400 block leading-tight">ETA</span>
-              <span className="text-base sm:text-lg font-black text-emerald-400 font-mono">
-                {etaMinsRemaining} <span className="text-[10px] font-normal text-zinc-400">min</span>
+            <div className="px-3 py-2 rounded-2xl bg-[#13131a] border border-emerald-400/30 text-center min-w-[72px]">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-300 block leading-tight">ETA</span>
+              <span className="text-base sm:text-lg font-black text-emerald-400 font-mono tabular-nums">
+                {etaMinsRemaining} <span className="text-[10px] font-normal text-zinc-300">min</span>
               </span>
             </div>
 
             <button
               type="button"
               onClick={() => setVoiceEnabled(!voiceEnabled)}
-              className={`p-2.5 rounded-2xl border transition-colors cursor-pointer ${
+              className={`col-span-2 sm:col-span-1 px-3 py-2.5 rounded-2xl border transition-colors cursor-pointer flex items-center justify-center ${
                 voiceEnabled
-                  ? 'bg-[#FF9800]/20 text-sky-400 border-[#FF9800]/40'
-                  : 'bg-zinc-900 text-zinc-500 border-zinc-800'
+                  ? 'bg-[#FF9800]/20 text-sky-300 border-[#FF9800]/45'
+                  : 'bg-zinc-900 text-zinc-400 border-zinc-800'
               }`}
               title={voiceEnabled ? 'Mute navigation voice' : 'Enable voice turn-by-turn guidance'}
             >
