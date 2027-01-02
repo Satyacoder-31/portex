@@ -10,7 +10,7 @@
     "binding": "ASSETS"
   },
   "vars": {
-    "SUPABASE_URL": "https://tjbebrnmbiyizucsveps.supabase.co"
+    "SUPABASE_URL": "https://syoxtejxftwckatdczkt.supabase.co"
   },
   "observability": {
     "enabled": true,
