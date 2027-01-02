@@ -718,6 +718,8 @@ export interface PlatformNotificationRecord {
   channel: 'IN_APP' | 'SMS' | 'EMAIL' | 'PUSH' | 'WHATSAPP';
   type: string;
   actionUrl?: string;
+  conversationId?: string;
+  dedupeKey?: string;
   isRead: boolean;
   providerStatus: 'DELIVERED' | 'SANDBOX_LOGGED';
   createdAt: string;

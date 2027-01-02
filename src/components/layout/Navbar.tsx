@@ -36,6 +36,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
+import { getTabSessionToken } from '@/lib/client/tabSession';
 import { UserRole } from '@/types';
 import { CATEGORIES } from '@/lib/data/mockData';
 import { GoogleLogo } from '@/components/auth/GoogleAccountChooserModal';
@@ -80,6 +81,7 @@ export default function Navbar() {
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [notificationsList, setNotificationsList] = useState<any[]>([]);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [serverUnreadChats, setServerUnreadChats] = useState<number | null>(null);
 
   const loadNotifications = React.useCallback(async () => {
     try {
@@ -94,29 +96,108 @@ export default function Navbar() {
     } catch { }
   }, []);
 
-  useEffect(() => {
-    if (isLoggedIn) {
-      loadNotifications();
-      const timer = setInterval(loadNotifications, 12000);
-      const activeDisplayName =
-        userRole === 'ENTERPRISE'
-          ? businessProfile?.companyName || currentUser.name
-          : userRole === 'SELLER'
-            ? sellerProfile?.storeName || currentUser.name
-            : buyerProfile?.displayName || currentUser.name;
-      const activeDisplayAvatar =
-        userRole === 'ENTERPRISE'
-          ? businessProfile?.businessLogoUrl || currentUser.avatar
-          : userRole === 'SELLER'
-            ? sellerProfile?.profilePhotoUrl || sellerProfile?.shopLogoUrl || currentUser.avatar
-            : buyerProfile?.profilePhotoUrl || currentUser.avatar;
-      const commerceRoles = (['BUYER', 'SELLER', 'ENTERPRISE'] as const).filter(r =>
-        enabledRoles.includes(r)
-      );
+  const loadUnreadChatCount = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/chat', { cache: 'no-store' });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d?.success && Array.isArray(d.conversations)) {
+        const total = d.conversations.reduce((sum: number, c: any) => {
+          const unreadMap = c.unreadBy || {};
+          const mine = Number(unreadMap[currentUser.id] || 0);
+          return sum + (Number.isFinite(mine) ? mine : 0);
+        }, 0);
+        setServerUnreadChats(total);
+      }
+    } catch { }
+  }, [currentUser.id]);
 
-      return () => clearInterval(timer);
+  const resolveNotificationUrl = (n: any): string => {
+    const rawUrl = String(n?.actionUrl || '').trim();
+    const convId =
+      n?.conversationId ||
+      (rawUrl.match(/[?&]conv=([^&#]+)/)?.[1]
+        ? decodeURIComponent(rawUrl.match(/[?&]conv=([^&#]+)/)![1])
+        : undefined);
+    if (convId && (!rawUrl || rawUrl === '/chat' || rawUrl === '/negotiations')) {
+      return `/chat?conv=${encodeURIComponent(convId)}`;
     }
-  }, [isLoggedIn, loadNotifications]);
+    return rawUrl || '/dashboard';
+  };
+
+  const handleNotificationClick = async (n: any) => {
+    const targetUrl = resolveNotificationUrl(n);
+    setShowNotifDropdown(false);
+    if (!n.isRead && n.id) {
+      setNotificationsList(prev => prev.map(item => (item.id === n.id ? { ...item, isRead: true } : item)));
+      setUnreadNotifs(prev => Math.max(0, prev - 1));
+      try {
+        const res = await fetch('/api/notifications', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: n.id }),
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d?.success) {
+            if (Array.isArray(d.notifications)) setNotificationsList(d.notifications);
+            if (typeof d.unreadCount === 'number') setUnreadNotifs(d.unreadCount);
+          }
+        }
+      } catch {
+        void loadNotifications();
+      }
+    }
+    router.push(targetUrl);
+  };
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setNotificationsList([]);
+      setUnreadNotifs(0);
+      setServerUnreadChats(0);
+      return;
+    }
+
+    loadNotifications();
+    loadUnreadChatCount();
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadNotifications();
+      loadUnreadChatCount();
+    }, 10000);
+
+    let sse: EventSource | null = null;
+    try {
+      const token = getTabSessionToken();
+      const url = token
+        ? `/api/realtime/stream?token=${encodeURIComponent(token)}`
+        : '/api/realtime/stream';
+      sse = new EventSource(url);
+      sse.addEventListener('notification:new', () => {
+        void loadNotifications();
+        void loadUnreadChatCount();
+      });
+      sse.addEventListener('chat:message', () => {
+        void loadNotifications();
+        void loadUnreadChatCount();
+      });
+    } catch { }
+
+    const onSync = () => {
+      void loadNotifications();
+      void loadUnreadChatCount();
+    };
+    window.addEventListener('portex:chat-read', onSync);
+    window.addEventListener('portex:notifications-updated', onSync);
+
+    return () => {
+      clearInterval(timer);
+      sse?.close();
+      window.removeEventListener('portex:chat-read', onSync);
+      window.removeEventListener('portex:notifications-updated', onSync);
+    };
+  }, [isLoggedIn, loadNotifications, loadUnreadChatCount]);
 
   useEffect(() => {
     const handler = (e: any) => {
@@ -225,7 +306,9 @@ export default function Navbar() {
   };
 
   const activeDeliveriesCount = deliveries.filter(d => d.status !== 'DELIVERED').length;
-  const unreadMessagesCount = conversations.reduce((acc, c) => acc + c.unreadCount, 0);
+  const unreadMessagesCount = isLoggedIn
+    ? (serverUnreadChats ?? 0)
+    : conversations.reduce((acc, c) => acc + c.unreadCount, 0);
 
   const cities = [
     { name: 'Lucknow', state: 'Uttar Pradesh', hub: 'Central Hub' },
@@ -412,12 +495,27 @@ export default function Navbar() {
                       <button
                         type="button"
                         onClick={async () => {
-                          await fetch('/api/notifications', {
-                            method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ markAll: true }),
-                          });
-                          loadNotifications();
+                          setNotificationsList(prev => prev.map(item => ({ ...item, isRead: true })));
+                          setUnreadNotifs(0);
+                          try {
+                            const res = await fetch('/api/notifications', {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ markAll: true }),
+                            });
+                            if (res.ok) {
+                              const d = await res.json();
+                              if (d?.success && Array.isArray(d.notifications)) {
+                                setNotificationsList(d.notifications);
+                                setUnreadNotifs(typeof d.unreadCount === 'number' ? d.unreadCount : 0);
+                              }
+                            } else {
+                              void loadNotifications();
+                            }
+                          } catch {
+                            void loadNotifications();
+                          }
+                          window.dispatchEvent(new CustomEvent('portex:notifications-updated'));
                         }}
                         className="text-[11px] font-bold text-[#0645A5] dark:text-[#4C8DF6] hover:underline cursor-pointer"
                       >
@@ -428,19 +526,24 @@ export default function Navbar() {
                       {notificationsList.length === 0 ? (
                         <p className="text-[#64748B] dark:text-[#B7C2D0] py-4 text-center">No notifications yet.</p>
                       ) : (
-                        notificationsList.slice(0, 8).map(n => (
-                          <Link
+                        notificationsList.slice(0, 12).map(n => (
+                          <button
                             key={n.id}
-                            href={n.actionUrl || '/dashboard'}
-                            onClick={() => setShowNotifDropdown(false)}
-                            className={`block p-2.5 rounded-xl border transition-colors ${n.isRead
+                            type="button"
+                            onClick={() => handleNotificationClick(n)}
+                            className={`w-full text-left block p-2.5 rounded-xl border transition-colors cursor-pointer ${n.isRead
                               ? 'bg-[#F7F9FC] dark:bg-[#172033]/50 border-transparent'
                               : 'bg-[#0755C9]/10 dark:bg-[#1A2D4D] border-[#0755C9]/30'
                               }`}
                           >
-                            <div className="font-bold text-[#172033] dark:text-white">{n.title}</div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="font-bold text-[#172033] dark:text-white">{n.title}</div>
+                              {!n.isRead && (
+                                <span className="w-2 h-2 rounded-full bg-[#0755C9] shrink-0 mt-1" />
+                              )}
+                            </div>
                             <div className="text-[11px] text-[#64748B] dark:text-[#B7C2D0] mt-0.5 line-clamp-2">{n.message}</div>
-                          </Link>
+                          </button>
                         ))
                       )}
                     </div>

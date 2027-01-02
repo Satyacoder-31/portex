@@ -3577,3 +3577,220 @@ test('Driver Accept Ride & Vehicle Compatibility: distinct vehicle drivers, swit
   assert.equal(bikeAfterCancel.openRadarJobs.some((j: any) => j.id === bikeDel.id), false);
   assert.equal(bikeAfterCancel.allFleetRadarJobs.some((j: any) => j.id === bikeDel.id), false);
 });
+
+test('Seller Messages & Notification Navigation: exact /chat?conv=<id> routing, dedupe, markRead sync, seller reply & markAllRead', async () => {
+  const { GET: chatGet, POST: chatPost, PATCH: chatPatch } = await import('@/app/api/chat/route');
+  const { GET: notifGet, PATCH: notifPatch } = await import('@/app/api/notifications/route');
+  const { sendPlatformNotification } = await import('@/lib/server/notificationService');
+
+  const nowIso = new Date().toISOString();
+  const suffix = Date.now().toString(36);
+  const sellerId = `usr_nc_seller_${suffix}`;
+  const buyer1Id = `usr_nc_buyer1_${suffix}`;
+  const buyer2Id = `usr_nc_buyer2_${suffix}`;
+  const listingId = `lst_nc_${suffix}`;
+
+  mutatePlatformDb(db => {
+    const mkUser = (id: string, name: string, role: 'BUYER' | 'SELLER') => ({
+      id,
+      email: `${id}@portex.test`,
+      phone: `+91 94${Math.floor(10000000 + Math.random() * 89999999)}`,
+      fullName: name,
+      passwordHash: db.users[0].passwordHash,
+      avatarUrl: '',
+      role,
+      enabledRoles: [role],
+      city: 'Lucknow',
+      isVerified: true,
+      phoneVerified: true,
+      emailVerified: true,
+      tokenVersion: 1,
+      twoFactorEnabled: false,
+      walletBalance: 500,
+      loyaltyPoints: 0,
+      referralCode: `NC_${id.slice(-5)}`,
+      isSuspended: false,
+      notifPrefs: { sms: true, email: true, push: true, whatsapp: false },
+      createdAt: nowIso,
+    });
+    db.users.push(
+      mkUser(sellerId, 'Notification Test Seller', 'SELLER'),
+      mkUser(buyer1Id, 'Buyer One', 'BUYER'),
+      mkUser(buyer2Id, 'Buyer Two', 'BUYER')
+    );
+    db.listings.unshift({
+      id: listingId,
+      title: 'Sony Camera Test Body',
+      description: 'Clean camera body with box.',
+      price: 38000,
+      category: 'Electronics & Mobiles',
+      condition: 'LIKE_NEW',
+      images: ['https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=400&q=80'],
+      weightKg: 1.5,
+      dimensions: '20x15x12 cm',
+      location: { address: 'Hazratganj', city: 'Lucknow', state: 'UP', pincode: '226001', lat: 26.8467, lng: 80.9462 },
+      sellerId,
+      sellerName: 'Notification Test Seller',
+      sellerAvatar: '',
+      sellerPhone: '+91 94000 00000',
+      sellerVerified: true,
+      sellerRating: 4.9,
+      eligibleForDelivery: true,
+      recommendedVehicle: 'TWO_WHEELER',
+      status: 'ACTIVE',
+      verificationStatus: 'APPROVED',
+      views: 1,
+      likes: 0,
+      isFeatured: false,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    } as any);
+  });
+
+  const dbNow = readPlatformDb();
+  const seller = dbNow.users.find(u => u.id === sellerId)!;
+  const buyer1 = dbNow.users.find(u => u.id === buyer1Id)!;
+  const buyer2 = dbNow.users.find(u => u.id === buyer2Id)!;
+  const h = (u: typeof seller) => ({
+    'Content-Type': 'application/json',
+    cookie: `portex_session=${createSessionForUser(u).signedToken}`,
+  });
+
+  // 1. Buyer 1 starts conversation & sends a message
+  const c1Res = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: h(buyer1),
+      body: JSON.stringify({
+        action: 'createOrGet',
+        listingId,
+        listingTitle: 'Sony Camera Test Body',
+        listingPrice: 38000,
+      }),
+    })
+  );
+  assert.equal(c1Res.status, 201);
+  const conv1Id = (await c1Res.json()).conversation.id as string;
+
+  const b1MsgRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: h(buyer1),
+      body: JSON.stringify({ action: 'sendMessage', conversationId: conv1Id, content: 'Is it available?' }),
+    })
+  );
+  assert.equal(b1MsgRes.status, 201);
+
+  // 2. Buyer 2 starts separate conversation & sends a message
+  const c2Res = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: h(buyer2),
+      body: JSON.stringify({
+        action: 'createOrGet',
+        listingId,
+        listingTitle: 'Sony Camera Test Body',
+        listingPrice: 38000,
+      }),
+    })
+  );
+  assert.equal(c2Res.status, 201);
+  const conv2Id = (await c2Res.json()).conversation.id as string;
+  assert.notEqual(conv1Id, conv2Id);
+
+  const b2MsgRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: h(buyer2),
+      body: JSON.stringify({ action: 'sendMessage', conversationId: conv2Id, content: 'Warranty available?' }),
+    })
+  );
+  assert.equal(b2MsgRes.status, 201);
+
+  // 3. Verify Seller notifications point to EXACT /chat?conv=<id> (never generic /chat or /negotiations)
+  const sellerNotifsBefore = await (await notifGet(new Request('http://localhost/api/notifications', { headers: h(seller) }))).json();
+  const c1Notif = sellerNotifsBefore.notifications.find((n: any) => n.conversationId === conv1Id && n.message.includes('Is it available'));
+  const c2Notif = sellerNotifsBefore.notifications.find((n: any) => n.conversationId === conv2Id && n.message.includes('Warranty available'));
+  assert.ok(c1Notif, 'Seller must receive notification for Buyer 1 message');
+  assert.ok(c2Notif, 'Seller must receive notification for Buyer 2 message');
+  assert.equal(c1Notif.actionUrl, `/chat?conv=${encodeURIComponent(conv1Id)}`);
+  assert.equal(c2Notif.actionUrl, `/chat?conv=${encodeURIComponent(conv2Id)}`);
+
+  // Buyer 1 must NOT receive Seller's private notifications
+  const b1Notifs = await (await notifGet(new Request('http://localhost/api/notifications', { headers: h(buyer1) }))).json();
+  assert.equal(b1Notifs.notifications.some((n: any) => n.conversationId === conv2Id), false);
+
+  // 4. Duplicate notification prevention
+  const beforeCount = sellerNotifsBefore.notifications.length;
+  sendPlatformNotification({
+    userId: sellerId,
+    title: c1Notif.title,
+    message: c1Notif.message,
+    type: 'CHAT',
+    conversationId: conv1Id,
+    actionUrl: c1Notif.actionUrl,
+    channels: ['IN_APP'],
+  });
+  const afterDup = await (await notifGet(new Request('http://localhost/api/notifications', { headers: h(seller) }))).json();
+  assert.equal(afterDup.notifications.length, beforeCount, 'Duplicate unread chat notification must be suppressed');
+
+  // 5. Clicking single notification marks ONLY that notification read
+  const readOneRes = await notifPatch(
+    new Request('http://localhost/api/notifications', {
+      method: 'PATCH',
+      headers: h(seller),
+      body: JSON.stringify({ id: c1Notif.id }),
+    })
+  );
+  assert.equal(readOneRes.status, 200);
+  const afterReadOne = await readOneRes.json();
+  assert.equal(afterReadOne.notifications.find((n: any) => n.id === c1Notif.id).isRead, true);
+  assert.equal(afterReadOne.notifications.find((n: any) => n.id === c2Notif.id).isRead, false);
+
+  // 6. Opening conversation 2 (markRead) clears unreadBy, marks messages read, AND marks conv2 notifications read
+  const markConv2Res = await chatPatch(
+    new Request('http://localhost/api/chat', {
+      method: 'PATCH',
+      headers: h(seller),
+      body: JSON.stringify({ conversationId: conv2Id, action: 'markRead' }),
+    })
+  );
+  assert.equal(markConv2Res.status, 200);
+
+  const sellerChatAfter = await (await chatGet(new Request('http://localhost/api/chat', { headers: h(seller) }))).json();
+  const conv2Server = sellerChatAfter.conversations.find((c: any) => c.id === conv2Id);
+  assert.equal(conv2Server.unreadBy[sellerId] || 0, 0);
+  const sellerNotifsAfterOpen = await (await notifGet(new Request('http://localhost/api/notifications', { headers: h(seller) }))).json();
+  assert.equal(
+    sellerNotifsAfterOpen.notifications.filter((n: any) => n.conversationId === conv2Id && !n.isRead).length,
+    0,
+    'Opening conversation 2 must clear its unread notifications'
+  );
+
+  // 7. Seller replies to Buyer 2 -> Buyer 2 gets exact /chat?conv=<conv2Id> notification and sees reply
+  const sellerReplyRes = await chatPost(
+    new Request('http://localhost/api/chat', {
+      method: 'POST',
+      headers: h(seller),
+      body: JSON.stringify({ action: 'sendMessage', conversationId: conv2Id, content: 'Yes, 3 months warranty left.' }),
+    })
+  );
+  assert.equal(sellerReplyRes.status, 201);
+  const b2NotifsAfter = await (await notifGet(new Request('http://localhost/api/notifications', { headers: h(buyer2) }))).json();
+  const b2ReplyNotif = b2NotifsAfter.notifications.find((n: any) => n.conversationId === conv2Id);
+  assert.ok(b2ReplyNotif, 'Buyer 2 receives notification for seller reply');
+  assert.equal(b2ReplyNotif.actionUrl, `/chat?conv=${encodeURIComponent(conv2Id)}`);
+
+  // 8. Mark All Read clears every remaining unread notification for Seller
+  const markAllRes = await notifPatch(
+    new Request('http://localhost/api/notifications', {
+      method: 'PATCH',
+      headers: h(seller),
+      body: JSON.stringify({ markAll: true }),
+    })
+  );
+  assert.equal(markAllRes.status, 200);
+  const markAllData = await markAllRes.json();
+  assert.equal(markAllData.unreadCount, 0);
+  assert.equal(markAllData.notifications.every((n: any) => n.isRead), true);
+});

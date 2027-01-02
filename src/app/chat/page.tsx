@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Send,
   Image as ImageIcon,
@@ -28,23 +28,83 @@ import {
   Check,
 } from 'lucide-react';
 import { usePortex } from '@/lib/store/portexStore';
+import { getTabSessionToken } from '@/lib/client/tabSession';
 import RequestDeliveryModal from '@/components/marketplace/RequestDeliveryModal';
 import MakeOfferModal from '@/components/marketplace/MakeOfferModal';
 import { compressImageFile } from '@/lib/utils/imageUpload';
 
+function formatShortTime(iso?: string): string {
+  if (!iso) return 'Just now';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function mapServerConversation(c: any, meId: string) {
+  const isParticipant1 = c.participant1Id === meId;
+  const contactId = isParticipant1 ? c.participant2Id : c.participant1Id;
+  const contactName = isParticipant1 ? c.participant2Name : c.participant1Name;
+  const contactAvatar =
+    (isParticipant1 ? c.participant2Avatar : c.participant1Avatar) ||
+    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80';
+  const contactRole = isParticipant1 ? c.participant2Role : c.participant1Role;
+  const unreadCount = Number((c.unreadBy && c.unreadBy[meId]) || 0);
+  return {
+    id: c.id,
+    contactId,
+    contactName: contactName || 'PORTEX User',
+    contactAvatar,
+    contactRole: contactRole || (c.deliveryId ? 'Driver' : 'Marketplace'),
+    listingId: c.listingId,
+    listingTitle: c.listingTitle,
+    listingPrice: c.listingPrice,
+    listingImage: c.listingImage || c.listingSummary?.image,
+    deliveryId: c.deliveryId,
+    lastMessage: c.lastMessage || '',
+    lastTimestamp: formatShortTime(c.updatedAt),
+    updatedAt: c.updatedAt || '',
+    unreadCount,
+    isOnline: Boolean(c.partnerStatus?.isOnline),
+    maskedPartnerPhone: c.maskedPartnerPhone,
+    isAdInactive: c.listingSummary?.status === 'EXPIRED',
+    chatExpiresInDays: undefined,
+    agreedPrice: c.agreedPrice,
+  };
+}
+
+function mapServerMessage(m: any) {
+  return {
+    id: m.id,
+    conversationId: m.conversationId,
+    senderId: m.senderId,
+    senderName: m.senderName,
+    content: m.content,
+    imageUrl: m.imageUrl,
+    offerAmount: m.offerAmount,
+    offerStatus: m.offerStatus,
+    isOffer: typeof m.offerAmount === 'number' && m.offerAmount > 0,
+    isAutoReply: Boolean(m.isAutoReply),
+    isRead: Boolean(m.isRead),
+    timestamp: formatShortTime(m.createdAt),
+    createdAt: m.createdAt,
+  };
+}
+
 function ChatContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const convParam = searchParams.get('conv');
   const listingParam = searchParams.get('listingId');
   const deliveryParam = searchParams.get('deliveryId');
 
   const {
-    conversations,
-    messages,
-    sendMessage,
-    respondToOffer,
+    conversations: storeConversations,
+    messages: storeMessages,
+    sendMessage: storeSendMessage,
+    respondToOffer: storeRespondToOffer,
     getOrCreateConversation,
     currentUser,
+    isLoggedIn,
     listings,
     deliveries,
     showToast,
@@ -52,15 +112,125 @@ function ChatContent() {
     renewListing,
   } = usePortex();
 
-  const [activeConvId, setActiveConvId] = useState<string>(conversations[0]?.id || 'conv-1');
-  const [showMobileThread, setShowMobileThread] = useState<boolean>(false);
+  const [serverConvs, setServerConvs] = useState<any[] | null>(null);
+  const [serverMsgs, setServerMsgs] = useState<Record<string, any[]>>({});
+  const [serverLoaded, setServerLoaded] = useState(false);
+  const [activeConvId, setActiveConvId] = useState<string>(convParam || '');
+  const [showMobileThread, setShowMobileThread] = useState<boolean>(Boolean(convParam));
   const [inputText, setInputText] = useState('');
+  const [sending, setSending] = useState(false);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [selectedOfferPrice, setSelectedOfferPrice] = useState<number | undefined>(undefined);
   const [showOfferModal, setShowOfferModal] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [selectedConvIds, setSelectedConvIds] = useState<string[]>([]);
   const isSelectionMode = selectedConvIds.length > 0;
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const messageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const pendingScrollTargetRef = useRef<{ convId: string; firstUnreadId?: string } | null>(null);
+  const markedReadInFlightRef = useRef<Set<string>>(new Set());
+
+  const isServerBacked = isLoggedIn && serverConvs !== null;
+  const conversations = isServerBacked ? serverConvs! : storeConversations;
+  const messages = isServerBacked ? serverMsgs : storeMessages;
+
+  const markConversationRead = useCallback(
+    async (convId: string) => {
+      if (!convId || !isLoggedIn || markedReadInFlightRef.current.has(convId)) return;
+      markedReadInFlightRef.current.add(convId);
+      setServerConvs(prev =>
+        prev ? prev.map(c => (c.id === convId ? { ...c, unreadCount: 0 } : c)) : prev
+      );
+      setServerMsgs(prev => ({
+        ...prev,
+        [convId]: (prev[convId] || []).map(m =>
+          m.senderId !== currentUser.id ? { ...m, isRead: true } : m
+        ),
+      }));
+      try {
+        await fetch('/api/chat', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ conversationId: convId, action: 'markRead' }),
+        });
+        window.dispatchEvent(new CustomEvent('portex:chat-read', { detail: { conversationId: convId } }));
+      } catch {
+        // retry on next sync
+      } finally {
+        markedReadInFlightRef.current.delete(convId);
+      }
+    },
+    [isLoggedIn, currentUser.id]
+  );
+
+  const loadServerChats = useCallback(async () => {
+    if (!isLoggedIn) {
+      setServerConvs(null);
+      setServerMsgs({});
+      setServerLoaded(true);
+      return;
+    }
+    try {
+      const res = await fetch('/api/chat', { cache: 'no-store' });
+      if (res.status === 401) {
+        setServerConvs(null);
+        setServerLoaded(true);
+        return;
+      }
+      if (!res.ok) {
+        setServerLoaded(true);
+        return;
+      }
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.conversations)) {
+        const mappedConvs = data.conversations.map((c: any) =>
+          mapServerConversation(c, currentUser.id)
+        );
+        const mappedMsgs: Record<string, any[]> = {};
+        for (const [cid, list] of Object.entries(data.messages || {})) {
+          mappedMsgs[cid] = Array.isArray(list) ? list.map(mapServerMessage) : [];
+        }
+        setServerConvs(mappedConvs);
+        setServerMsgs(mappedMsgs);
+      }
+    } catch {
+      // keep existing state
+    } finally {
+      setServerLoaded(true);
+    }
+  }, [isLoggedIn, currentUser.id]);
+
+  // Initial load + live SSE stream + lightweight polling for incoming messages
+  useEffect(() => {
+    loadServerChats();
+    if (!isLoggedIn) return;
+
+    const pollTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      void loadServerChats();
+    }, 4000);
+
+    let sse: EventSource | null = null;
+    try {
+      const token = getTabSessionToken();
+      const url = token
+        ? `/api/realtime/stream?token=${encodeURIComponent(token)}`
+        : '/api/realtime/stream';
+      sse = new EventSource(url);
+      sse.addEventListener('chat:message', () => {
+        void loadServerChats();
+      });
+    } catch {
+      // polling remains active
+    }
+
+    return () => {
+      clearInterval(pollTimer);
+      sse?.close();
+    };
+  }, [isLoggedIn, loadServerChats]);
 
   const toggleSelectConversation = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
@@ -85,23 +255,37 @@ function ChatContent() {
     setSelectedConvIds([]);
   };
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-
-  // Handle URL query parameters to route to corresponding conversation
+  // Handle URL query parameters to route deterministically to the EXACT conversation
   useEffect(() => {
+    if (isLoggedIn && !serverLoaded) return;
+
     if (convParam) {
       const found = conversations.find(c => c.id === convParam);
       if (found) {
+        const threadMsgs = messages[found.id] || [];
+        const firstUnread = threadMsgs.find(m => m.senderId !== currentUser.id && !m.isRead);
+        pendingScrollTargetRef.current = { convId: found.id, firstUnreadId: firstUnread?.id };
         setActiveConvId(found.id);
         setShowMobileThread(true);
+        if (isServerBacked && (found.unreadCount > 0 || Boolean(firstUnread))) {
+          void markConversationRead(found.id);
+        }
         return;
       }
+      // Keep waiting without overwriting activeConvId with conversations[0] while a fresh thread may still be syncing
+      setActiveConvId(convParam);
+      return;
     }
 
     if (listingParam) {
+      const existingByListing = conversations.find(c => c.listingId === listingParam);
+      if (existingByListing) {
+        setActiveConvId(existingByListing.id);
+        setShowMobileThread(true);
+        return;
+      }
       const targetListing = listings.find(l => l.id === listingParam);
-      if (targetListing) {
+      if (targetListing && !isServerBacked) {
         const conv = getOrCreateConversation({
           listingId: targetListing.id,
           contactId: targetListing.sellerId,
@@ -119,10 +303,16 @@ function ChatContent() {
     }
 
     if (deliveryParam) {
+      const existingByDel = conversations.find(c => c.deliveryId === deliveryParam);
+      if (existingByDel) {
+        setActiveConvId(existingByDel.id);
+        setShowMobileThread(true);
+        return;
+      }
       const targetDelivery = deliveries.find(
         d => d.id === deliveryParam || d.trackingNumber === deliveryParam
       );
-      if (targetDelivery) {
+      if (targetDelivery && !isServerBacked) {
         const conv = getOrCreateConversation({
           deliveryId: targetDelivery.id,
           contactId: targetDelivery.driverId || 'drv-301',
@@ -135,37 +325,110 @@ function ChatContent() {
         });
         setActiveConvId(conv.id);
         setShowMobileThread(true);
+        return;
       }
     }
-  }, [convParam, listingParam, deliveryParam, listings, deliveries]);
 
-  // Scroll ONLY the internal messages container to bottom without moving the page window downward
+    if (!activeConvId && conversations.length > 0) {
+      setActiveConvId(conversations[0].id);
+    }
+  }, [
+    convParam,
+    listingParam,
+    deliveryParam,
+    serverLoaded,
+    isLoggedIn,
+    isServerBacked,
+    conversations.length,
+    listings,
+    deliveries,
+    currentUser.id,
+  ]);
+
+  // If the currently open conversation receives new unread messages while focused, mark them read automatically
   useEffect(() => {
-    if (messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+    if (!isServerBacked || !activeConvId) return;
+    const activeSummary = serverConvs?.find(c => c.id === activeConvId);
+    const activeThreadMsgs = serverMsgs[activeConvId] || [];
+    const hasUnreadFromOther = activeThreadMsgs.some(
+      m => m.senderId !== currentUser.id && !m.isRead
+    );
+    if ((activeSummary?.unreadCount || 0) > 0 || hasUnreadFromOther) {
+      void markConversationRead(activeConvId);
+    }
+  }, [isServerBacked, activeConvId, serverMsgs, serverConvs, currentUser.id, markConversationRead]);
+
+  // Scroll to the first unread message when opening a thread, otherwise scroll to latest message inside container
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const pending = pendingScrollTargetRef.current;
+    if (pending && pending.convId === activeConvId && pending.firstUnreadId) {
+      const targetEl = messageRefs.current[pending.firstUnreadId];
+      if (targetEl) {
+        container.scrollTop = Math.max(0, targetEl.offsetTop - container.offsetTop - 24);
+        pendingScrollTargetRef.current = null;
+        return;
+      }
+    }
+
+    container.scrollTop = container.scrollHeight;
+    if (pending && pending.convId === activeConvId) {
+      pendingScrollTargetRef.current = null;
     }
   }, [messages, activeConvId]);
 
-  const activeConv = conversations.find(c => c.id === activeConvId) || conversations[0] || {
-    id: 'conv-1',
-    contactId: 'usr_seller_1',
-    contactName: 'Seller Support',
-    contactAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-    contactRole: 'Verified Seller',
-    lastMessage: 'Hello! Feel free to chat with us.',
-    lastTimestamp: 'Just now',
-    unreadCount: 0,
-    isOnline: true,
-  };
+  const activeConv =
+    conversations.find(c => c.id === activeConvId) ||
+    (convParam ? null : conversations[0]) || {
+      id: activeConvId || 'empty',
+      contactId: '',
+      contactName: convParam && !serverLoaded ? 'Loading conversation...' : 'Select a conversation',
+      contactAvatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+      contactRole: 'Verified Seller',
+      lastMessage: 'Choose a thread from the list to view messages.',
+      lastTimestamp: '',
+      unreadCount: 0,
+      isOnline: false,
+    };
 
   const activeMessages = messages[activeConv.id] || [];
-  const associatedListing = listings.find(l => l.id === activeConv?.listingId) || (activeConv?.listingTitle ? listings[0] : null);
+  const associatedListing = listings.find(l => l.id === activeConv?.listingId) || null;
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    const text = inputText.trim();
+    if (!text || sending || activeConv.id === 'empty') return;
 
-    sendMessage(activeConv.id, inputText.trim());
+    if (isServerBacked) {
+      setSending(true);
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sendMessage',
+            conversationId: activeConv.id,
+            content: text,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Could not send message.');
+          return;
+        }
+        setInputText('');
+        await loadServerChats();
+      } catch {
+        showToast('Network error sending message.');
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
+    storeSendMessage(activeConv.id, text);
     setInputText('');
 
     setTimeout(() => {
@@ -175,13 +438,60 @@ function ChatContent() {
     }, 30);
   };
 
-  const handleQuickSend = (text: string) => {
-    sendMessage(activeConv.id, text);
+  const handleQuickSend = async (text: string) => {
+    if (isServerBacked) {
+      if (sending || activeConv.id === 'empty') return;
+      setSending(true);
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sendMessage',
+            conversationId: activeConv.id,
+            content: text,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Could not send message.');
+          return;
+        }
+        await loadServerChats();
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+    storeSendMessage(activeConv.id, text);
     setTimeout(() => {
       if (messagesContainerRef.current) {
         messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
       }
     }, 30);
+  };
+
+  const handleOfferDecision = async (conversationId: string, messageId: string, status: 'ACCEPTED' | 'DECLINED') => {
+    if (isServerBacked) {
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'respondOffer', conversationId, messageId, status }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          showToast(data.error || 'Could not update offer.');
+          return;
+        }
+        showToast(status === 'ACCEPTED' ? 'Offer accepted & price locked!' : 'Offer declined.');
+        await loadServerChats();
+      } catch {
+        showToast('Network error updating offer.');
+      }
+      return;
+    }
+    storeRespondToOffer(conversationId, messageId, status);
   };
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -192,8 +502,28 @@ function ChatContent() {
     try {
       const file = files[0];
       const compressedDataUrl = await compressImageFile(file, 900, 900, 0.82);
-      sendMessage(activeConv.id, '📷 Photo attachment', undefined, compressedDataUrl);
-      showToast('Photo uploaded and sent!');
+      if (isServerBacked && activeConv.id !== 'empty') {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sendMessage',
+            conversationId: activeConv.id,
+            content: '📷 Photo attachment',
+            imageUrl: compressedDataUrl,
+          }),
+        });
+        if (res.ok) {
+          await loadServerChats();
+          showToast('Photo uploaded and sent!');
+        } else {
+          const d = await res.json().catch(() => ({}));
+          showToast(d.error || 'Could not send photo.');
+        }
+      } else {
+        storeSendMessage(activeConv.id, '📷 Photo attachment', undefined, compressedDataUrl);
+        showToast('Photo uploaded and sent!');
+      }
     } catch {
       showToast('Could not attach image. Please try again.');
     } finally {
@@ -203,8 +533,15 @@ function ChatContent() {
   };
 
   const selectConversation = (id: string) => {
+    const threadMsgs = messages[id] || [];
+    const firstUnread = threadMsgs.find(m => m.senderId !== currentUser.id && !m.isRead);
+    pendingScrollTargetRef.current = { convId: id, firstUnreadId: firstUnread?.id };
     setActiveConvId(id);
     setShowMobileThread(true);
+    if (isServerBacked) {
+      void markConversationRead(id);
+      router.replace(`/chat?conv=${encodeURIComponent(id)}`, { scroll: false });
+    }
   };
 
   const openDeliveryWithOffer = (offerAmount?: number) => {
@@ -354,11 +691,18 @@ function ChatContent() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline justify-between mb-0.5">
+                    <div className="flex items-baseline justify-between mb-0.5 gap-1">
                       <h4 className="font-bold text-xs sm:text-sm text-[#172033] dark:text-white truncate">
                         {c.contactName}
                       </h4>
-                      <span className="text-[10px] text-slate-400 flex-shrink-0 ml-1">{c.lastTimestamp}</span>
+                      <div className="flex items-center gap-1 flex-shrink-0 ml-1">
+                        {c.unreadCount > 0 && (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#0755C9] text-white text-[10px] font-black flex items-center justify-center">
+                            {c.unreadCount > 9 ? '9+' : c.unreadCount}
+                          </span>
+                        )}
+                        <span className="text-[10px] text-slate-400">{c.lastTimestamp}</span>
+                      </div>
                     </div>
 
                     <div className="text-[10px] text-[#526075] dark:text-slate-400 flex items-center gap-1 mb-0.5 font-medium">
@@ -609,6 +953,9 @@ function ChatContent() {
               return (
                 <div
                   key={msg.id}
+                  ref={el => {
+                    messageRefs.current[msg.id] = el;
+                  }}
                   className={`flex flex-col ${isMine ? 'items-end' : 'items-start'} space-y-1`}
                 >
                   <span className="text-[10px] text-slate-400 px-1 font-medium">
@@ -672,14 +1019,14 @@ function ChatContent() {
                           <div className="grid grid-cols-2 gap-2 pt-1">
                             <button
                               type="button"
-                              onClick={() => respondToOffer(activeConv.id, msg.id, 'ACCEPTED')}
+                              onClick={() => handleOfferDecision(activeConv.id, msg.id, 'ACCEPTED')}
                               className="py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm cursor-pointer"
                             >
                               Accept
                             </button>
                             <button
                               type="button"
-                              onClick={() => respondToOffer(activeConv.id, msg.id, 'DECLINED')}
+                              onClick={() => handleOfferDecision(activeConv.id, msg.id, 'DECLINED')}
                               className="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-bold border border-slate-700 cursor-pointer"
                             >
                               Decline

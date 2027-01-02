@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { MessageSquare, Wallet, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
 import NegotiationChatModal from '@/components/marketplace/NegotiationChatModal';
 import { CHAT_FREE_MESSAGES, CHAT_UNLOCK_FEE } from '@/lib/utils/wallet';
@@ -20,14 +21,22 @@ type Conv = {
   updatedAt: string;
 };
 
-export default function NegotiationsPage() {
+function NegotiationsContent() {
+  const searchParams = useSearchParams();
+  const convParam = searchParams.get('conv');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [conversations, setConversations] = useState<Conv[]>([]);
   const [wallet, setWallet] = useState(0);
   const [freeLeft, setFreeLeft] = useState<Record<string, { left: number; unlocked: boolean }>>({});
-  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [activeConvId, setActiveConvId] = useState<string | null>(convParam);
   const [meId, setMeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (convParam) {
+      setActiveConvId(convParam);
+    }
+  }, [convParam]);
 
   const loadInbox = useCallback(async (quiet = false) => {
     try {
@@ -210,5 +219,19 @@ export default function NegotiationsPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function NegotiationsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-4xl mx-auto px-4 py-12 text-center text-xs text-slate-500">
+          <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" /> Loading negotiations…
+        </div>
+      }
+    >
+      <NegotiationsContent />
+    </Suspense>
   );
 }

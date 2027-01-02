@@ -595,7 +595,9 @@ export async function POST(request: Request) {
           ? `${auth.user.fullName} started a negotiation for "${conv.listingTitle}".`
           : `${auth.user.fullName} started a new negotiation.`,
         type: 'CHAT',
-        actionUrl: conv.listingId ? '/negotiations' : '/chat',
+        conversationId: convId,
+        dedupeKey: `chat_conv_${convId}_start`,
+        actionUrl: `/chat?conv=${encodeURIComponent(convId)}`,
         channels: ['IN_APP'],
       });
 
@@ -978,7 +980,7 @@ export async function POST(request: Request) {
         );
       }
 
-      if (res.recipientId) {
+      if (res.recipientId && res.recipientId !== auth.user.id) {
         publishRealtimeEvent({
           type: 'chat:message',
           targetUserId: res.recipientId,
@@ -990,9 +992,9 @@ export async function POST(request: Request) {
           title: `New message from ${auth.user.fullName}`,
           message: res.msg.content.slice(0, 120),
           type: 'CHAT',
-          actionUrl: readPlatformDb().conversations.find(c => c.id === conversationId)?.listingId
-            ? '/negotiations'
-            : '/chat',
+          conversationId,
+          dedupeKey: `chat_msg_${res.msg.id}`,
+          actionUrl: `/chat?conv=${encodeURIComponent(conversationId)}`,
           channels: ['IN_APP'],
         });
       }
@@ -1207,19 +1209,38 @@ export async function PATCH(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    await syncPlatformDbFromCloud();
     const body = await request.json();
     const { conversationId, action } = body;
 
     const updated = mutatePlatformDb(db => {
       const conv = db.conversations.find(c => c.id === conversationId);
       if (!conv) return null;
-      if (conv.participant1Id !== auth.user.id && conv.participant2Id !== auth.user.id) return null;
+      const lst = conv.listingId ? db.listings.find(l => l.id === conv.listingId) : undefined;
+      const isParticipant =
+        conv.participant1Id === auth.user.id ||
+        conv.participant2Id === auth.user.id ||
+        lst?.sellerId === auth.user.id ||
+        auth.user.role === 'ADMIN';
+      if (!isParticipant) return null;
 
       if (action === 'markRead') {
+        if (!conv.unreadBy) conv.unreadBy = {};
         conv.unreadBy[auth.user.id] = 0;
         const msgs = db.messages[conversationId] || [];
         msgs.forEach(m => {
           if (m.senderId !== auth.user.id) m.isRead = true;
+        });
+        // Mark matching chat notifications for this exact conversation as read
+        db.notifications.forEach(n => {
+          if (n.userId !== auth.user.id || n.isRead) return;
+          const matchesConv =
+            n.conversationId === conversationId ||
+            (n.actionUrl && n.actionUrl.includes(`conv=${encodeURIComponent(conversationId)}`)) ||
+            (n.actionUrl && n.actionUrl.includes(`conv=${conversationId}`));
+          if (matchesConv) {
+            n.isRead = true;
+          }
         });
       } else if (action === 'block') {
         if (!conv.blockedByIds.includes(auth.user.id)) conv.blockedByIds.push(auth.user.id);
@@ -1246,6 +1267,14 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'Conversation not found.' }, { status: 404 });
     }
     await flushPlatformDbToCloud();
+    if (action === 'markRead') {
+      publishRealtimeEvent({
+        type: 'notification:new',
+        targetUserId: auth.user.id,
+        entityId: conversationId,
+        payload: { conversationId, kind: 'notifications:read' },
+      });
+    }
     return NextResponse.json({ success: true, conversation: updated });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });

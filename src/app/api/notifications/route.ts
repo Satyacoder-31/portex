@@ -4,6 +4,12 @@ import { flushPlatformDbToCloud, mutatePlatformDb, readPlatformDb, syncPlatformD
 
 export const dynamic = 'force-dynamic';
 
+function extractConvIdFromActionUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  const match = url.match(/[?&]conv=([^&#]+)/);
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
 export async function GET(request: Request) {
   const auth = await getAuthContext(request);
   if (!auth?.user) {
@@ -11,7 +17,16 @@ export async function GET(request: Request) {
   }
 
   const db = await syncPlatformDbFromCloud();
-  const list = db.notifications.filter(n => n.userId === auth.user.id);
+  const list = db.notifications
+    .filter(n => n.userId === auth.user.id)
+    .map(n => {
+      const convId = n.conversationId || extractConvIdFromActionUrl(n.actionUrl);
+      const actionUrl =
+        convId && (!n.actionUrl || n.actionUrl === '/chat' || n.actionUrl === '/negotiations')
+          ? `/chat?conv=${encodeURIComponent(convId)}`
+          : n.actionUrl;
+      return convId ? { ...n, conversationId: convId, actionUrl } : n;
+    });
   const unreadCount = list.filter(n => !n.isRead).length;
 
   return NextResponse.json({ success: true, notifications: list, unreadCount, authenticated: true });
@@ -24,17 +39,43 @@ export async function PATCH(request: Request) {
   try {
     await syncPlatformDbFromCloud();
     const body = await request.json();
+    const targetConvId = body.conversationId ? String(body.conversationId).trim() : undefined;
+    const targetId = body.id ? String(body.id).trim() : undefined;
+    const markAll = Boolean(body.markAll);
+
+    if (!markAll && !targetId && !targetConvId) {
+      return NextResponse.json(
+        { success: false, error: 'Provide id, conversationId, or markAll.' },
+        { status: 400 }
+      );
+    }
+
     mutatePlatformDb(db => {
       db.notifications.forEach(n => {
         if (n.userId !== auth.user.id) return;
-        if (body.markAll || n.id === body.id) {
+        const nConvId = n.conversationId || extractConvIdFromActionUrl(n.actionUrl);
+        if (markAll || (targetId && n.id === targetId) || (targetConvId && nConvId === targetConvId)) {
           n.isRead = true;
         }
       });
     });
 
     await flushPlatformDbToCloud();
-    return NextResponse.json({ success: true });
+
+    const db = readPlatformDb();
+    const list = db.notifications
+      .filter(n => n.userId === auth.user.id)
+      .map(n => {
+        const convId = n.conversationId || extractConvIdFromActionUrl(n.actionUrl);
+        const actionUrl =
+          convId && (!n.actionUrl || n.actionUrl === '/chat' || n.actionUrl === '/negotiations')
+            ? `/chat?conv=${encodeURIComponent(convId)}`
+            : n.actionUrl;
+        return convId ? { ...n, conversationId: convId, actionUrl } : n;
+      });
+    const unreadCount = list.filter(n => !n.isRead).length;
+
+    return NextResponse.json({ success: true, notifications: list, unreadCount });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 400 });
   }
